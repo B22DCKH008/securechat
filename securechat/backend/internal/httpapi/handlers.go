@@ -47,6 +47,16 @@ func (a *api) listConversations(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"conversations": convs})
 }
 
+func (a *api) lookupUser(w http.ResponseWriter, r *http.Request) {
+	u, err := a.Messaging.LookupUser(r.Context(), r.URL.Query().Get("username"))
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"userId": u.ID, "username": u.Username})
+}
+
 func (a *api) createConversation(w http.ResponseWriter, r *http.Request) {
 	uid, _ := auth.UserID(r.Context())
 	var req struct {

@@ -60,6 +60,10 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /v1/auth/login", a.authLimit(http.HandlerFunc(a.login)))
 	mux.Handle("POST /v1/auth/refresh", a.authLimit(http.HandlerFunc(a.refresh)))
 	mux.Handle("POST /v1/auth/logout", d.Auth.Middleware(http.HandlerFunc(a.logout)))
+	mux.Handle("POST /v1/auth/recover", a.authLimit(http.HandlerFunc(a.recover)))
+	// Password checks are bcrypt-bound: the auth IP limit applies after the token check.
+	mux.Handle("POST /v1/auth/password", d.Auth.Middleware(a.authLimit(http.HandlerFunc(a.changePassword))))
+	mux.Handle("POST /v1/auth/recovery-code", d.Auth.Middleware(a.authLimit(http.HandlerFunc(a.newRecoveryCode))))
 
 	authed := func(h http.HandlerFunc) http.Handler { return d.Auth.Middleware(a.rateLimit(h)) }
 	mux.Handle("GET /v1/conversations", authed(a.listConversations))
@@ -78,6 +82,7 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("GET /v1/attachments/{id}", authed(a.downloadAttachment))
 	mux.Handle("PUT /v1/keys/bundle", authed(a.uploadKeys))
 	mux.Handle("GET /v1/keys/status", authed(a.keyStatus))
+	mux.Handle("GET /v1/users/lookup", authed(a.lookupUser))
 	mux.Handle("GET /v1/users/{id}/devices/{deviceId}/identity", authed(a.peerIdentity))
 	mux.Handle("GET /v1/users/{id}/devices/{deviceId}/bundle", authed(a.claimBundle))
 

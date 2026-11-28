@@ -23,7 +23,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/Credentials" }
       responses:
-        "201": { description: registered, content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } } }
+        "201": { description: "registered; the response alone carries recoveryCode (shown once)", content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } } }
         "400": { description: invalid username or password }
         "409": { description: username already exists including a passwordless dev account }
         "429": { description: too many attempts }
@@ -67,6 +67,88 @@ paths:
       responses:
         "204": { description: logged out }
         "401": { description: no active session }
+        "503": { description: authentication unavailable }
+  /v1/auth/password:
+    post:
+      summary: Change password; every other session family of the user is revoked, the caller's stays valid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string, maxLength: 1024 }
+                newPassword: { type: string, maxLength: 1024, description: "12 to 1024 UTF-8 bytes" }
+      responses:
+        "204": { description: changed }
+        "400": { description: invalid new password }
+        "401": { description: no active session or passwordless account }
+        "403": { description: "wrong current password (error: wrong_password); not 401 so clients keep the session" }
+        "429": { description: too many attempts }
+        "503": { description: authentication unavailable }
+  /v1/auth/recovery-code:
+    post:
+      summary: Issue a new 6-digit recovery code (replaces the previous one, clears failures and any lock)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string, maxLength: 1024 }
+      responses:
+        "200": { description: issued, content: { application/json: { schema: { $ref: "#/components/schemas/RecoveryCode" } } } }
+        "401": { description: no active session or passwordless account }
+        "403": { description: "wrong current password (error: wrong_password)" }
+        "429": { description: too many attempts }
+        "503": { description: authentication unavailable }
+  /v1/auth/recover:
+    post:
+      summary: Reset a forgotten password with the 6-digit recovery code; the code rotates and all sessions are revoked
+      description: |
+        Every 5 wrong codes lock recovery for the account (15 min, then 1 h, then 24 h);
+        the 20th wrong code disables it until a new code is issued with POST /v1/auth/recovery-code.
+        While locked, even the right code is refused. Malformed codes are not counted.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, recoveryCode, newPassword]
+              additionalProperties: false
+              properties:
+                username: { type: string, pattern: "^[a-zA-Z0-9_]{3,32}$" }
+                recoveryCode: { type: string, maxLength: 32, description: "6 digits; spaces and dashes are ignored" }
+                newPassword: { type: string, maxLength: 1024, description: "12 to 1024 UTF-8 bytes" }
+      responses:
+        "200": { description: "password reset; log in again; keep the NEW recovery code", content: { application/json: { schema: { $ref: "#/components/schemas/RecoveryCode" } } } }
+        "400": { description: invalid new password }
+        "401":
+          description: "wrong_recovery_code (unknown usernames look the same) or recovery_disabled (no code, or 20 wrong tries)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [wrong_recovery_code, recovery_disabled] }
+                  attemptsBeforeLock: { type: integer, description: "wrong_recovery_code only: tries left before the next lock" }
+        "429":
+          description: "recovery_locked (Retry-After header set) or rate_limited"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [recovery_locked, rate_limited] }
+                  retryAfterSeconds: { type: integer }
         "503": { description: authentication unavailable }
   /v1/auth/dev-login:
     post:
@@ -338,6 +420,24 @@ paths:
       summary: My device's published identity and remaining one-time pre-keys (consumes nothing)
       responses:
         "200": { description: "{deviceId, identityKey: base64 | null, oneTimePreKeys: integer}" }
+  /v1/users/lookup:
+    get:
+      summary: Find a user by exact (case-sensitive) username to start a direct chat
+      parameters:
+        - { name: username, in: query, required: true, schema: { type: string, pattern: "^[a-zA-Z0-9_]{3,32}$" } }
+      responses:
+        "200":
+          description: found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, username]
+                properties:
+                  userId: { type: string, format: uuid }
+                  username: { type: string }
+        "400": { description: invalid username }
+        "404": { description: no such user }
   /v1/users/{id}/devices/{deviceId}/identity:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -399,6 +499,12 @@ components:
         accessToken: { type: string }
         refreshToken: { type: string }
         expiresAt: { type: string, format: date-time }
+        recoveryCode: { type: string, pattern: "^[0-9]{6}$", description: "register only: 6 digits, shown once" }
+    RecoveryCode:
+      type: object
+      required: [recoveryCode]
+      properties:
+        recoveryCode: { type: string, pattern: "^[0-9]{6}$", description: "6 digits, stored only as bcrypt" }
     Receipt:
       type: object
       properties:
@@ -420,6 +526,7 @@ components:
         lastSeq: { type: integer }
         joinedSeq: { type: integer, description: "groups: the caller sees messages with seq > joinedSeq (omitted when 0)" }
         members: { type: array, items: { type: string, format: uuid } }
+        memberUsernames: { type: object, additionalProperties: { type: string }, description: "member id -> username (GET /v1/conversations only)" }
         createdAt: { type: string, format: date-time }
     Member:
       type: object
@@ -428,6 +535,7 @@ components:
         role: { type: string, enum: [owner, member] }
         joinedSeq: { type: integer, format: int64 }
         joinedAt: { type: string, format: date-time }
+        username: { type: string }
     RecipientCiphertext:
       type: object
       additionalProperties: false

@@ -42,7 +42,10 @@ func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain
 	rows, err := db.Query(ctx, `
 		SELECT c.id, c.kind, c.title, c.created_by, c.last_seq, m.joined_seq, c.created_at,
 		       ARRAY(SELECT m2.user_id FROM conversation_members m2 WHERE m2.conversation_id = c.id
-		             ORDER BY m2.joined_at, m2.user_id)
+		             ORDER BY m2.joined_at, m2.user_id),
+		       (SELECT COALESCE(jsonb_object_agg(u.id::text, u.username), '{}'::jsonb)
+		        FROM conversation_members m3 JOIN users u ON u.id = m3.user_id
+		        WHERE m3.conversation_id = c.id)
 		FROM conversations c
 		JOIN conversation_members m ON m.conversation_id = c.id
 		WHERE m.user_id = $1
@@ -54,7 +57,7 @@ func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain
 	var out []domain.Conversation
 	for rows.Next() {
 		var c domain.Conversation
-		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.Members); err != nil {
+		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.Members, &c.MemberUsernames); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
