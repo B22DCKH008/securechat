@@ -4,6 +4,7 @@
  */
 import type { ControllableAnalyzer } from '../ai';
 import { createCryptoProvider, type CryptoProvider } from '../crypto';
+import { MediaService } from '../features/media/mediaService';
 import { ChatService } from '../features/messages/chatService';
 import { openStorage, type ChatStorage } from '../storage';
 import type { ApiClient } from '../transport/rest';
@@ -15,6 +16,7 @@ import { WsClient } from '../transport/ws';
 export interface Session {
   user: { userId: string; deviceId: number };
   chat: ChatService;
+  media: MediaService;
   ws: WsClient;
   crypto: CryptoProvider;
   storage: ChatStorage;
@@ -68,6 +70,7 @@ export async function startSession(
   return {
     user,
     chat,
+    media: new MediaService(api),
     ws,
     crypto,
     storage,

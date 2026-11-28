@@ -26,6 +26,15 @@ import type { ApiMessage, ApiReceipt, Conversation } from '../../transport/types
 import type { ChatStorage, LocalMessage } from '../../storage';
 import { assessRisk, type RiskAnalyzer } from '../../ai';
 import {
+  analyzableText,
+  encodeMedia,
+  encodeReaction,
+  encodeText,
+  isReaction,
+  type MediaRef,
+  type ReactionOp,
+} from './content';
+import {
   errorText,
   fromWsEvent,
   fromWsReceipt,
@@ -163,7 +172,31 @@ export class ChatService extends Emitter<Events> {
 
   // ---------------------------------------------------------------- gửi
   /** Mã hóa, lưu cục bộ rồi gửi. Trả về bản ghi local ngay khi đã lưu (trước khi server nhận). */
-  async sendText(
+  sendText(
+    conversationId: string,
+    text: string,
+    risk?: LocalMessage['risk'],
+  ): Promise<LocalMessage> {
+    return this.sendContent(conversationId, encodeText(text), risk);
+  }
+
+  /** File phải được upload trước (MediaService.upload); khóa file đi trong nội dung được mã hóa. */
+  sendMedia(conversationId: string, media: MediaRef): Promise<LocalMessage> {
+    return this.sendContent(conversationId, encodeMedia(media));
+  }
+
+  /** Reaction là một tin E2EE thường: đi qua đúng đường gửi, retry và đồng bộ của tin chữ. */
+  sendReaction(
+    conversationId: string,
+    targetMessageId: string,
+    emoji: string,
+    op: ReactionOp = 'add',
+  ): Promise<LocalMessage> {
+    return this.sendContent(conversationId, encodeReaction(targetMessageId, emoji, op));
+  }
+
+  /** `text` là nội dung đã mã hóa định dạng (content.ts), cũng là thứ được lưu cục bộ. */
+  private async sendContent(
     conversationId: string,
     text: string,
     risk?: LocalMessage['risk'],
@@ -412,8 +445,10 @@ export class ChatService extends Emitter<Events> {
       error,
     };
     await this.d.storage.putMessage(local);
-    void this.sendReceipt(m.messageId, 'delivered');
-    if (text !== null) void this.analyzeIncoming(local.id, m.conversationId, text);
+    // Reaction không cần receipt (tiết kiệm một transaction mỗi người nhận) và không hiện thành tin.
+    if (!isReaction(text)) void this.sendReceipt(m.messageId, 'delivered');
+    const scannable = text === null ? null : analyzableText(text);
+    if (scannable !== null) void this.analyzeIncoming(local.id, m.conversationId, scannable);
   }
 
   private async analyzeIncoming(id: string, conversationId: string, text: string): Promise<void> {
@@ -450,6 +485,7 @@ export class ChatService extends Emitter<Events> {
         m.direction === 'in' &&
         m.messageId &&
         m.status === 'received' &&
+        !isReaction(m.text) &&
         !readIds.has(m.messageId)
       ) {
         readIds.add(m.messageId);

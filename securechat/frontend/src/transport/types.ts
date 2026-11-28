@@ -94,3 +94,19 @@ export interface PublicKeyBundle {
   signedPreKeySignature: string;
   oneTimePreKeys?: { keyId: number; publicKey: string }[];
 }
+
+/** Chỗ upload đã ký, ràng buộc đúng kích thước bản mã (backend: POST /v1/conversations/{id}/attachments). */
+export interface AttachmentUpload {
+  attachmentId: string;
+  uploadUrl: string;
+  uploadFields: Record<string, string>;
+  urlExpiresAt: string;
+}
+
+export interface AttachmentDownload {
+  attachmentId: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  urlExpiresAt: string;
+  expiresAt: string;
+}

@@ -13,6 +13,7 @@ import {
 } from '../helpers/chatHarness';
 import type { RiskAnalyzer } from '../../src/ai';
 import { MOCK_SCHEME } from '../../src/crypto/mockProvider';
+import { encodeMedia, encodeReaction, parseContent } from '../../src/features/messages/content';
 
 async function started(opts?: Parameters<typeof harness>[0]) {
   const h = harness(opts);
@@ -451,5 +452,69 @@ describe('AI trên tin nhận', () => {
     await settle();
     expect((await storage.listMessages(CONV))[0]!.text).toBe('tin 1');
     expect(errors).toHaveBeenCalled();
+  });
+});
+
+describe('reaction và media', () => {
+  const ref = {
+    kind: 'image' as const,
+    mime: 'image/png' as const,
+    attachmentId: '11111111-2222-3333-4444-555555555555',
+    key: btoa('k'.repeat(32)),
+    iv: btoa('i'.repeat(12)),
+    sha256: btoa('h'.repeat(32)),
+    size: 10,
+  };
+  const wire = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+
+  it('reaction đi như tin thường, server không thấy trường nào riêng', async () => {
+    const { svc, ws, storage } = await started();
+    await svc.sendReaction(CONV, 'm1', '👍');
+    await settle();
+    expect(Object.keys(ws.sent[0]!).sort()).toEqual(
+      ['ciphertext', 'clientCreatedAt', 'clientMessageId', 'conversationId', 'protocolMeta'].sort(),
+    );
+    expect(ws.sent[0]!.protocolMeta).toEqual({ scheme: MOCK_SCHEME });
+    expect((await storage.listMessages(CONV))[0]!.status).toBe('sent');
+  });
+
+  it('nhận reaction: lưu, tiến cursor, không ack delivered/read, không chạy AI', async () => {
+    const analyzer: RiskAnalyzer = {
+      init: async () => {},
+      analyzeMessage: vi.fn(async () => ({ status: 'unavailable' as const })),
+      analyzeUrl: vi.fn(async (url: string) => ({ status: 'unavailable' as const, url })),
+    };
+    const { svc, ws, storage } = await started({ analyzer });
+    ws.fire('message', wsMessage(1, { ciphertext: wire(encodeReaction('m0', '❤️', 'add')) }));
+    await settle();
+    expect((await storage.getCursor(CONV)).seq).toBe(1);
+    await svc.markRead(CONV);
+    expect(ws.acks).toEqual([]);
+    expect(analyzer.analyzeMessage).not.toHaveBeenCalled();
+  });
+
+  it('media: gửi tham chiếu trong nội dung; nhận thì ack delivered và read', async () => {
+    const { svc, ws, storage } = await started();
+    await svc.sendMedia(CONV, ref);
+    await settle();
+    expect(parseContent((await storage.listMessages(CONV))[0]!.text!)).toEqual({
+      type: 'media',
+      media: ref,
+    });
+    ws.fire('message', wsMessage(2, { ciphertext: wire(encodeMedia(ref)) }));
+    await settle();
+    await svc.markRead(CONV);
+    expect(ws.acks.map((a) => a.state)).toEqual(['delivered', 'read']);
+  });
+
+  it('chữ gõ giống nội dung có cấu trúc được bọc lại thành chữ', async () => {
+    const { svc, storage } = await started();
+    const forged = encodeReaction('m1', '👍', 'add');
+    await svc.sendText(CONV, forged);
+    await settle();
+    expect(parseContent((await storage.listMessages(CONV))[0]!.text!)).toEqual({
+      type: 'text',
+      text: forged,
+    });
   });
 });

@@ -2,6 +2,8 @@
 import { TokenManager, type TokenStore, MemoryTokenStore } from './tokenManager';
 import type {
   Accepted,
+  AttachmentDownload,
+  AttachmentUpload,
   ApiMessage,
   Conversation,
   Credentials,
@@ -154,6 +156,17 @@ export class ApiClient {
   }
   sync(req: SyncRequest): Promise<SyncResponse> {
     return this.request('POST', '/v1/sync', req);
+  }
+
+  // ---- file đính kèm (chỉ bản mã; khóa nằm trong tin E2EE)
+  createAttachment(conversationId: string, sizeBytes: number): Promise<AttachmentUpload> {
+    return this.request('POST', `/v1/conversations/${conversationId}/attachments`, { sizeBytes });
+  }
+  completeAttachment(attachmentId: string): Promise<void> {
+    return this.request('POST', `/v1/attachments/${attachmentId}/complete`);
+  }
+  getAttachment(attachmentId: string): Promise<AttachmentDownload> {
+    return this.request('GET', `/v1/attachments/${attachmentId}`);
   }
 
   // ---- khóa công khai (SC2)
