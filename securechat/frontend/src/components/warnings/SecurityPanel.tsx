@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SafetyInfo } from '../../crypto';
+import { Icon } from '../ui/Icon';
 
 export interface SecurityChat {
   safetyInfo(conversationId: string): Promise<SafetyInfo | null>;
@@ -77,7 +78,8 @@ export function SecurityPanel({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        🔒 Mã hóa đầu-cuối · Mã an toàn
+        <Icon name="lock" size={14} />
+        Mã an toàn
       </button>
       {open &&
         (info.current ? (

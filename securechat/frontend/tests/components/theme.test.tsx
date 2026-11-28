@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyTheme, useSettings } from '../../src/app/settings';
+import { AccountMenu } from '../../src/components/ui/AccountMenu';
+import { MODE_TEXT } from '../../src/components/warnings/AiStatus';
+
+describe('giao diện sáng/tối', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useSettings.setState({ theme: 'system', aiEnabled: true });
+    applyTheme('system');
+  });
+  afterEach(cleanup);
+
+  it('applyTheme: system bỏ data-theme để CSS theo hệ điều hành; light/dark ghi đè', () => {
+    const root = document.documentElement;
+    applyTheme('dark');
+    expect(root.dataset.theme).toBe('dark');
+    applyTheme('light');
+    expect(root.dataset.theme).toBe('light');
+    applyTheme('system');
+    expect(root.dataset.theme).toBeUndefined();
+  });
+
+  it('chọn trong menu tài khoản thì lưu lại, giữ nguyên cài đặt cảnh báo', () => {
+    render(<AccountMenu onLogout={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Tối/ }));
+    expect(useSettings.getState().theme).toBe('dark');
+    expect(JSON.parse(localStorage.getItem('securechat.settings')!)).toEqual({
+      aiEnabled: true,
+      theme: 'dark',
+    });
+  });
+
+  it('menu tài khoản có nút đăng xuất', () => {
+    const onLogout = vi.fn();
+    render(<AccountMenu onLogout={onLogout} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
+    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }));
+    expect(onLogout).toHaveBeenCalledOnce();
+  });
+});
+
+describe('chữ của chế độ cảnh báo', () => {
+  it('không bao giờ nói "an toàn"; lỗi thì nói rõ là không hoạt động', () => {
+    for (const t of Object.values(MODE_TEXT)) expect(t.toLowerCase()).not.toContain('an toàn');
+    expect(MODE_TEXT.failed).toMatch(/không hoạt động/);
+    expect(MODE_TEXT.disabled).toMatch(/tắt/);
+  });
+});

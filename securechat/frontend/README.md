@@ -33,6 +33,13 @@ Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backen
 
 Biến môi trường (tệp `.env`, không bắt buộc): `VITE_API_URL`, `VITE_WS_URL` (mặc định cùng origin), `VITE_E2EE=signal|mock` (mặc định `signal`; `mock` không mã hóa), `VITE_AI_TIMEOUT_MS`.
 
+### Giao diện
+
+- Phong cách "Xanh trời": màu chính `#3450F0`, font Plus Jakarta Sans tự host qua gói `@fontsource/plus-jakarta-sans` (không gọi Google Fonts, để trình duyệt không gửi yêu cầu ra ngoài). Mọi màu đặt ở biến CSS đầu `src/app/styles.css`.
+- Sáng/tối: mặc định theo cài đặt của hệ điều hành hoặc trình duyệt (`prefers-color-scheme`). Người dùng chọn "Theo máy", "Sáng" hoặc "Tối" ở nút tài khoản trên màn danh sách chat; lựa chọn lưu trong `localStorage` và ghi lên `<html data-theme>`.
+- Logo "chìa khóa trò chuyện" (`components/ui/Logo.tsx`, `public/logo.svg` làm biểu tượng tab). Màu cam của logo chỉ dùng trong logo; cảnh báo thật dùng đỏ (lừa đảo, link xấu) và vàng (spam).
+- Backend chưa trả tên hiển thị, nên người dùng tự đặt **tên gợi nhớ** cho từng người (nút bút chì ở phòng chat, `features/contacts/nicknames.ts`). Tên chỉ lưu trong `localStorage` của trình duyệt, theo từng tài khoản, không gửi lên server và bị xóa khi đăng xuất. Chưa đặt tên thì hiện 8 ký tự đầu của ID; ảnh đại diện lấy chữ đầu của tên (hoặc 2 ký tự đầu của ID), màu cố định theo ID.
+
 ## 2. Cấu trúc mã nguồn
 
 ```
@@ -41,7 +48,8 @@ src/
   pages/                 LoginPage, ChatListPage, ChatRoomPage, BenchPage (/bench)
   components/
     chat/                MessageList, MessageBubble (trạng thái gửi), Composer (kiểm tra AI trước khi gửi)
-    warnings/            RiskBanner, SendWarningDialog, E2eeBanner, AiStatus, riskText (nội dung cảnh báo)
+    warnings/            RiskBanner, SendWarningDialog, E2eeBanner, AiStatus (chữ "chế độ cảnh báo"), riskText (nội dung cảnh báo)
+    ui/                  Logo, Icon (icon nét), AccountMenu (chọn giao diện, đăng xuất), peer (ID rút gọn, màu ảnh đại diện)
   features/
     auth/                authStore (zustand), validation (khớp ràng buộc của backend)
     messages/            chatService.ts (điều phối), model.ts (hàm thuần), hooks.ts
@@ -88,6 +96,7 @@ Vi phạm các ràng buộc sau được xem là lỗi.
 - Refresh token xoay vòng và chỉ dùng một lần; dùng lại sẽ thu hồi cả phiên. Vì vậy `TokenManager` chạy refresh theo kiểu single-flight, thay token nguyên tử, và chỉ thử lại đúng một lần khi nhận 401.
 - Trạng thái receipt đơn điệu (`sent`, `delivered`, `read`), và `receiptSeq` có cursor riêng.
 - Khi AI lỗi, quá hạn hoặc bị tắt thì `status` khác `ok`, và giao diện hiển thị "AI chưa kiểm tra được". Giao diện không bao giờ hiển thị "an toàn".
+- Với người dùng, giao diện gọi tính năng này là "chế độ cảnh báo", không dùng chữ "AI": "Chế độ cảnh báo đang bật", "Đang chuẩn bị chế độ cảnh báo…" khi đang nạp model, "Chế độ cảnh báo tạm không hoạt động" khi lỗi, "Chế độ cảnh báo đang tắt" khi người dùng tắt (`components/warnings/AiStatus.tsx`). Trang `/bench` vẫn gọi là AI vì là trang kỹ thuật.
 - Chỉ lưu và ghi log loại dữ liệu nhạy cảm phát hiện được, không lưu giá trị.
 
 ## 5. Model AI
