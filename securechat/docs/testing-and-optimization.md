@@ -11,7 +11,9 @@ scale và gây lỗi dưới đây **chưa chạy** trừ khi có bằng chứng
 | Unit Go | `cd backend && go test ./...` |
 | Linux race + PostgreSQL, Kafka, Redis, kho S3 thật | `docker compose -p <tên> -f docker-compose.yml -f compose.test.yml run --rm be1-test` |
 | Frontend | `cd frontend && npm run typecheck && npm test && npm run build` |
-| Frontend với backend thật | `npm run test:e2e` (xem `frontend/e2e/live.e2e.ts`) |
+| Frontend với backend thật (Signal) | `npm run test:e2e` (xem `frontend/e2e/live.e2e.ts`) |
+| Trình duyệt thật | `node e2e/browser-smoke.mjs` (hướng dẫn ở đầu file) |
+| Quét plaintext phía server | `E2E_MARKER=<12+ ký tự> npm run test:e2e` rồi `./scripts/scan-plaintext.sh <marker>`, kèm đối chứng dương |
 | Tải thăm dò | `bench/k6/send_messages.js`, `bench/k6/reconnect_storm.js` |
 | Tính đúng đắn của dữ liệu | `bench/sql/invariants.sql` |
 
@@ -30,7 +32,7 @@ reconnect. Đó **không phải** giới hạn của hệ thống: kịch bản 
 | Fan-out nhóm | RS31–RS33 | pairwise, tối đa 32 | đo theo cỡ nhóm |
 | Phân rã độ trễ | EXP11 | metric `securechat_stage_accepted_to_*` | chưa báo cáo phân rã |
 | Kafka/Redis/DB lỗi | RS38, RS39, KF8, EXP12 | outbox, fail-open | khi có người nhận WS |
-| Quét plaintext | SC7, KF12 | redaction | cần Signal thật |
+| Quét plaintext | SC7, KF12 | Signal, redaction, script quét | Redis lúc có dữ liệu; chụp mạng chiều về; sau khi gây lỗi (retry/DLQ có bản ghi) |
 
 ## 3. Nguyên tắc đo
 

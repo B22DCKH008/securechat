@@ -2,11 +2,10 @@
 
 ## Trạng thái và giới hạn quan trọng
 
-**Mã hóa tin nhắn của frontend vẫn là `MockCryptoProvider`.** File được mã hóa thật
-bằng AES-256-GCM trước khi upload, nhưng **khóa file nằm trong nội dung tin**, mà
-tin chưa được mã hóa thật. Vì vậy hiện tại server vẫn đọc được khóa file, nội dung
-tin và reaction. Chỉ được gọi là E2EE sau khi `SignalCryptoProvider` hoạt động.
-Khi đó phần media và reaction không cần đổi.
+Frontend mặc định mã hóa tin bằng Signal Protocol ([e2ee.md](security/e2ee.md)),
+nên reaction và khóa file đi trong phần được mã hóa đầu-cuối. Với
+`VITE_E2EE=mock` thì không có bảo vệ nào. Server vẫn thấy kích thước và thời điểm:
+không có padding nên có thể đoán reaction hay media qua độ dài.
 
 ## Định dạng nội dung (nằm trong phần mã hóa)
 
@@ -29,7 +28,7 @@ Allowlist MIME: JPEG, PNG, GIF, WebP, MP4, WebM. Không có SVG hay HTML.
 ## Reaction: không cần code backend
 
 Reaction là tin E2EE thường, nên đi qua đúng đường message + seq + outbox, Kafka,
-WebSocket, sync và retry. Server không phân biệt được.
+WebSocket, sync và retry. Server không có trường nào để phân biệt (nhưng có thể đoán qua kích thước).
 
 Quy tắc phía client (`timeline.ts`): mỗi người một reaction trên một tin, thao tác
 có `seq` lớn nhất thắng; người thả là `senderId` do server gán; chỉ gắn vào tin gốc

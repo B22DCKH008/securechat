@@ -13,7 +13,8 @@ và Redis transport. Xem
 [kế hoạch](docs/PROJECT_PLAN.md), [bàn giao BE1](docs/be1-handoff.md),
 [bàn giao BE2](docs/be2-handoff.md), kiểm chứng [BE1](docs/verification-be1.md) và
 [BE2](docs/verification-be2.md). Frontend React có chat, cảnh báo AI, reaction và
-gửi ảnh/video ([frontend](frontend/README.md)); mã hóa tin vẫn là bản mô phỏng.
+gửi ảnh/video ([frontend](frontend/README.md)). Chat 1:1 mã hóa đầu-cuối bằng
+Signal Protocol: [thiết kế và giới hạn](docs/security/e2ee.md).
 Thiết kế media/reaction: [media-and-reactions.md](docs/media-and-reactions.md).
 Hướng dẫn kiểm thử và tối ưu: [testing-and-optimization.md](docs/testing-and-optimization.md).
 

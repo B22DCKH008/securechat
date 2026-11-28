@@ -67,8 +67,8 @@ trong [BE2 handoff](be2-handoff.md#group-chat--pairwise-fan-out-rs31-rs34-kf17-2
 
 | Tính năng | Trạng thái | Nơi implement | Ghi chú |
 |---|---|---|---|
-| Reaction emoji | ✅ client | `frontend/src/features/messages/content.ts`, `timeline.ts` | Tin E2EE thường; không đổi backend. E2EE thật chờ Signal |
-| Ảnh/video | ✅ / 🟡 | `service/attachments`, migration 000005, `features/media` | File mã hóa ở client; khóa file chỉ được bảo vệ khi có Signal; chưa resumable/chunked; chưa thử trình duyệt thật |
+| Reaction emoji | ✅ client | `frontend/src/features/messages/content.ts`, `timeline.ts` | Tin E2EE thường; không đổi backend |
+| Ảnh/video | ✅ / 🟡 | `service/attachments`, migration 000005, `features/media` | File mã hóa ở client, khóa đi trong tin Signal; chưa resumable/chunked; đã thử Chrome headless |
 
 Xem [thiết kế](media-and-reactions.md), [kiểm thử và tối ưu](testing-and-optimization.md)
 và [verification](verification-media.md).
@@ -90,12 +90,12 @@ và [verification](verification-media.md).
 ## F. E2EE & security
 | ID | Trạng thái | Code | Ghi chú |
 |---|---|---|---|
-| SC1/SC2 | 🟡 | `service/keys`, `prekey_bundles`, `one_time_prekeys` | server chỉ lưu public key; ⬜ FE1 tích hợp thư viện; ⬜ identity key change |
-| SC3 | ✅ (server) | sync trả ciphertext + protocolMeta | |
+| SC1/SC2 | ✅ / 🟡 | `frontend/src/crypto/signalProvider.ts`, `service/keys` | Thư viện Signal cộng đồng (GPL-3.0, chưa kiểm toán, đã chặn lỗi identity); TOFU + mã an toàn; xem [e2ee](security/e2ee.md) |
+| SC3 | ✅ | sync trả ciphertext; E2E offline → sync → giải mã | Trừ khi người nhận đã đăng xuất (khóa bị xóa) |
 | SC5 | ✅ | `store.IsMember` trên mọi đường | |
-| SC6/SC8 | 🟡 | `docs/security/*` | điền nội dung |
-| SC7 | 🟡 | `logger` redaction, route template access log, `scripts/scan-plaintext.sh` | BE1: raw-path leak đã sửa, regression PASS; FE1/BE2: kiểm tra plaintext toàn luồng còn mở |
-| SC9 | ⬜ | | FE1 |
+| SC6/SC8 | 🟡 | `docs/security/*` | metadata cập nhật; threat model còn phần deploy |
+| SC7 | ✅ / 🟡 | `scripts/scan-plaintext.sh`, `e2e/browser-smoke.mjs` | DB, Kafka, log sạch kèm đối chứng dương; Redis rỗng lúc quét; chưa chụp mạng chiều về |
+| SC9 | ✅ / 🟡 | `ChatService.retryDecrypt`, `SecurityPanel` | Giữ ciphertext và thử lại; chưa có đặt lại phiên hay yêu cầu gửi lại |
 
 ## J. Kafka pipeline
 | ID | Trạng thái | Code |
