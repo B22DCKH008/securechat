@@ -1086,6 +1086,67 @@ button.link.danger-link {
   gap: 8px;
 }
 
+/* ---------------------------------------------------------------- tài khoản: mật khẩu, mã khôi phục */
+.menu-item.neutral {
+  color: var(--text);
+}
+.menu-user {
+  margin: 0 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.menu-user strong {
+  color: var(--text);
+}
+.recovery-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px 12px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+}
+.recovery-digits {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ink);
+  user-select: all;
+}
+.recovery-code .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+input.code-input {
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+button.link.forgot-link {
+  align-self: flex-end;
+  margin-top: -8px;
+  font-size: 0.85rem;
+  min-height: 32px;
+}
+.notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 0.88rem;
+}
+.room-sub .handle {
+  color: var(--muted);
+}
+.dialog .field-error {
+  margin-top: -4px;
+}
+
 /* ---------------------------------------------------------------- trang đo /bench */
 .table-wrap {
   overflow-x: auto;

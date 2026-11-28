@@ -20,7 +20,7 @@ npm run dev                     # http://localhost:5173, proxy /v1 và /ws tới
 
 Yêu cầu Node từ 22.12 trở lên. Model demo đã được commit trong `public/models/` nên sau khi clone có thể chạy ngay. Các tệp `.mjs` và `.wasm` của onnxruntime-web được Vite nạp trực tiếp từ `node_modules` (`src/ai/runtime/ortAssets.ts`, dùng `import ... ?url`), không cần sao chép thủ công.
 
-Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backend/`). Địa chỉ backend đổi bằng biến `VITE_BACKEND`, ví dụ `VITE_BACKEND=http://host:port npm run dev`. Để thử, đăng ký hai tài khoản (mật khẩu tối thiểu 12 ký tự) ở hai trình duyệt hoặc hai profile khác nhau. Backend chưa có API tìm người dùng nên cần nhập UUID của nhau ở màn hình danh sách hội thoại (màn hình có hiển thị sẵn "ID của bạn").
+Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backend/`). Địa chỉ backend đổi bằng biến `VITE_BACKEND`, ví dụ `VITE_BACKEND=http://host:port npm run dev`. Để thử, đăng ký hai tài khoản (mật khẩu tối thiểu 12 ký tự) ở hai trình duyệt hoặc hai profile khác nhau. Để mở chat, gõ **tên đăng nhập** của người kia (khớp chính xác, phân biệt chữ hoa/thường) hoặc UUID của họ vào ô ở màn hình danh sách hội thoại.
 
 | Lệnh                                     | Chức năng                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -38,7 +38,11 @@ Biến môi trường (tệp `.env`, không bắt buộc): `VITE_API_URL`, `VITE
 - Phong cách "Xanh trời": màu chính `#3450F0`, font Plus Jakarta Sans tự host qua gói `@fontsource/plus-jakarta-sans` (không gọi Google Fonts, để trình duyệt không gửi yêu cầu ra ngoài). Mọi màu đặt ở biến CSS đầu `src/app/styles.css`.
 - Sáng/tối: mặc định theo cài đặt của hệ điều hành hoặc trình duyệt (`prefers-color-scheme`). Người dùng chọn "Theo máy", "Sáng" hoặc "Tối" ở nút tài khoản trên màn danh sách chat; lựa chọn lưu trong `localStorage` và ghi lên `<html data-theme>`.
 - Logo "chìa khóa trò chuyện" (`components/ui/Logo.tsx`, `public/logo.svg` làm biểu tượng tab). Màu cam của logo chỉ dùng trong logo; cảnh báo thật dùng đỏ (lừa đảo, link xấu) và vàng (spam).
-- Backend chưa trả tên hiển thị, nên người dùng tự đặt **tên gợi nhớ** cho từng người (nút bút chì ở phòng chat, `features/contacts/nicknames.ts`). Tên chỉ lưu trong `localStorage` của trình duyệt, theo từng tài khoản, không gửi lên server và bị xóa khi đăng xuất. Chưa đặt tên thì hiện 8 ký tự đầu của ID; ảnh đại diện lấy chữ đầu của tên (hoặc 2 ký tự đầu của ID), màu cố định theo ID.
+- Tên hiển thị theo thứ tự: **tên gợi nhớ** (người dùng tự đặt, nút bút chì ở phòng chat, `features/contacts/nicknames.ts`) > **tên đăng nhập** (backend trả trong `memberUsernames`) > 8 ký tự đầu của ID. Tên gợi nhớ chỉ lưu trong `localStorage`, theo từng tài khoản, không gửi lên server và bị xóa khi đăng xuất. Ảnh đại diện lấy chữ đầu của tên, màu cố định theo ID.
+- Tài khoản (`components/account/`, `features/auth/account.ts`):
+  - Đăng ký xong hiện **mã khôi phục 6 số** đúng một lần (chỉ giữ trong bộ nhớ, không ghi vào kho token).
+  - Menu tài khoản: **Đổi mật khẩu** (máy này vẫn đăng nhập, thiết bị khác bị đăng xuất) và **Tạo mã khôi phục mới**.
+  - Màn đăng nhập có **Quên mật khẩu?**: tên đăng nhập + mã 6 số + mật khẩu mới. Hiện số lần thử còn lại / thời gian bị khóa do backend trả về; thành công thì hiện mã mới.
 
 ## 2. Cấu trúc mã nguồn
 
@@ -49,9 +53,10 @@ src/
   components/
     chat/                MessageList, MessageBubble (trạng thái gửi), Composer (kiểm tra AI trước khi gửi)
     warnings/            RiskBanner, SendWarningDialog, E2eeBanner, AiStatus (chữ "chế độ cảnh báo"), riskText (nội dung cảnh báo)
-    ui/                  Logo, Icon (icon nét), AccountMenu (chọn giao diện, đăng xuất), peer (ID rút gọn, màu ảnh đại diện)
+    ui/                  Logo, Icon (icon nét), AccountMenu (giao diện, đổi mật khẩu, mã khôi phục, đăng xuất), peer (tên hiển thị, màu ảnh đại diện)
+    account/             ChangePasswordDialog, RecoveryCodeDialog, RecoveryCodeNotice, RecoverForm (quên mật khẩu), PasswordField, Modal
   features/
-    auth/                authStore (zustand), validation (khớp ràng buộc của backend)
+    auth/                authStore (zustand), validation (khớp ràng buộc của backend), account (mã khôi phục, thông báo lỗi)
     messages/            chatService.ts (điều phối), model.ts (hàm thuần), hooks.ts
   crypto/                types (CryptoProvider), signalProvider, signalStore, safetyNumber, mockProvider, index
   transport/             protocol.ts (khung WebSocket, không sửa), ws.ts, rest.ts, tokenManager.ts, backoff.ts, limits.ts, types.ts

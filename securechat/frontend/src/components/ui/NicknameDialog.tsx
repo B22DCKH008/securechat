@@ -4,13 +4,15 @@ import { shortId } from './peer';
 
 interface Props {
   peerId: string;
+  /** Cách gọi người này trong nhãn (vd. @username); mặc định là ID rút gọn. */
+  peerLabel?: string;
   current?: string;
   onSave(name: string): void;
   onClose(): void;
 }
 
 /** Đặt hoặc đổi tên gợi nhớ cho một người. Tên chỉ lưu trên máy này, người kia không thấy. */
-export function NicknameDialog({ peerId, current, onSave, onClose }: Props) {
+export function NicknameDialog({ peerId, peerLabel, current, onSave, onClose }: Props) {
   const [name, setName] = useState(current ?? '');
   const inputId = useId();
   const submit = (e: FormEvent) => {
@@ -35,7 +37,7 @@ export function NicknameDialog({ peerId, current, onSave, onClose }: Props) {
       >
         <h2 id={`${inputId}-title`}>{current ? 'Đổi tên gợi nhớ' : 'Đặt tên gợi nhớ'}</h2>
         <div className="field">
-          <label htmlFor={inputId}>Tên gợi nhớ cho {shortId(peerId)}</label>
+          <label htmlFor={inputId}>Tên gợi nhớ cho {peerLabel ?? shortId(peerId)}</label>
           <input
             id={inputId}
             value={name}

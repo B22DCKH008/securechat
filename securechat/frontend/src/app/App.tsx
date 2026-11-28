@@ -6,9 +6,10 @@ import { BenchPage } from '../pages/BenchPage';
 import { ChatListPage } from '../pages/ChatListPage';
 import { ChatRoomPage } from '../pages/ChatRoomPage';
 import { LoginPage } from '../pages/LoginPage';
+import { RecoveryCodeNotice } from '../components/account/RecoveryCodeNotice';
 
 export function App() {
-  const { status, session, restore } = useAuth();
+  const { status, session, restore, recoveryCode, dismissRecoveryCode } = useAuth();
   const theme = useSettings((s) => s.theme);
   useEffect(() => {
     void restore();
@@ -31,6 +32,9 @@ export function App() {
           <Route path="*" element={<LoginPage />} />
         )}
       </Routes>
+      {session && recoveryCode && (
+        <RecoveryCodeNotice code={recoveryCode} onDone={dismissRecoveryCode} />
+      )}
     </BrowserRouter>
   );
 }

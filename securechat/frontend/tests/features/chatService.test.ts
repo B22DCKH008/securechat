@@ -591,3 +591,13 @@ describe('hội thoại mới do người khác mở', () => {
     expect(h.api.listConversations.mock.calls.length).toBe(calls);
   });
 });
+
+describe('tên đăng nhập trong hội thoại', () => {
+  it('mở chat theo tên: giữ tên người kia dù API mở hội thoại không trả tên', async () => {
+    const { svc } = await started();
+    const c = await svc.openWith(PEER, 'bob_2');
+    expect(c.memberUsernames).toEqual({ [PEER]: 'bob_2' });
+    const [stored] = await svc.listConversations();
+    expect(stored!.memberUsernames?.[PEER]).toBe('bob_2');
+  });
+});

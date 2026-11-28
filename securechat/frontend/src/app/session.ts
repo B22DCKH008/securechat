@@ -6,6 +6,7 @@ import type { ControllableAnalyzer } from '../ai';
 import { createCryptoProvider, type CryptoProvider, type PublishResult } from '../crypto';
 import { MediaService } from '../features/media/mediaService';
 import { ChatService } from '../features/messages/chatService';
+import { forgetUsername } from '../features/auth/account';
 import { useNicknames } from '../features/contacts/nicknames';
 import { openStorage, type ChatStorage } from '../storage';
 import type { ApiClient } from '../transport/rest';
@@ -118,6 +119,7 @@ export async function startSession(
       await storage.clear();
       await crypto.wipe();
       useNicknames.getState().clear(user.userId);
+      forgetUsername(user.userId);
     },
   };
 }

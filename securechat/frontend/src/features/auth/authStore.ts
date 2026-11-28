@@ -3,6 +3,7 @@ import { analyzer, api } from '../../app/services';
 import { startSession, type Session } from '../../app/session';
 import { ApiError } from '../../transport/rest';
 import type { Credentials, Tokens } from '../../transport/types';
+import { rememberUsername } from './account';
 
 type Status = 'booting' | 'anon' | 'authed';
 
@@ -11,6 +12,9 @@ interface AuthState {
   session: Session | null;
   error: string | null;
   busy: boolean;
+  /** Mã khôi phục vừa nhận khi đăng ký; chỉ giữ trong bộ nhớ đến khi người dùng xác nhận đã lưu. */
+  recoveryCode: string | null;
+  dismissRecoveryCode(): void;
   /** Khôi phục phiên từ token đã lưu (khi tải lại trang). */
   restore(): Promise<void>;
   login(c: Credentials): Promise<void>;
@@ -47,6 +51,8 @@ export const useAuth = create<AuthState>((set, get) => {
     session: null,
     error: null,
     busy: false,
+    recoveryCode: null,
+    dismissRecoveryCode: () => set({ recoveryCode: null }),
 
     async restore() {
       const t = api.tokens.current;
@@ -61,7 +67,9 @@ export const useAuth = create<AuthState>((set, get) => {
     async login(c) {
       set({ busy: true, error: null });
       try {
-        await enter(await api.login(c));
+        const t = await api.login(c);
+        rememberUsername(t.userId, c.username);
+        await enter(t);
       } catch (e) {
         set({ error: authErrorText(e) });
       } finally {
@@ -72,7 +80,10 @@ export const useAuth = create<AuthState>((set, get) => {
     async register(c) {
       set({ busy: true, error: null });
       try {
-        await enter(await api.register(c));
+        const t = await api.register(c);
+        rememberUsername(t.userId, c.username);
+        set({ recoveryCode: t.recoveryCode ?? null });
+        await enter(t);
       } catch (e) {
         set({ error: authErrorText(e) });
       } finally {
@@ -89,7 +100,7 @@ export const useAuth = create<AuthState>((set, get) => {
         /* vẫn đăng xuất cục bộ */
       }
       await s?.wipe();
-      set({ status: 'anon', session: null, busy: false, error: null });
+      set({ status: 'anon', session: null, busy: false, error: null, recoveryCode: null });
     },
   };
 });

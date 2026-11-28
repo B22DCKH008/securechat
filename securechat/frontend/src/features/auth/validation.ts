@@ -14,6 +14,15 @@ export function validatePassword(p: string): string | null {
   return null;
 }
 
+/** Ô "mở chat": nhận tên đăng nhập hoặc ID (UUID). */
+export type PeerQuery = { kind: 'id'; id: string } | { kind: 'username'; username: string };
+export function parsePeerQuery(input: string): PeerQuery | string {
+  const v = input.trim().replace(/^@/, '');
+  if (UUID_RE.test(v)) return { kind: 'id', id: v.toLowerCase() };
+  if (USERNAME_RE.test(v)) return { kind: 'username', username: v };
+  return 'Nhập tên đăng nhập (3–32 ký tự: chữ không dấu, số, _) hoặc ID người nhận';
+}
+
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validatePeerId(id: string): string | null {
   return UUID_RE.test(id.trim())

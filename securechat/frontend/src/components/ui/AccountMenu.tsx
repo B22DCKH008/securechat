@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSettings, type ThemeChoice } from '../../app/settings';
+import { ChangePasswordDialog, type ChangePasswordApi } from '../account/ChangePasswordDialog';
+import { RecoveryCodeDialog, type RecoveryCodeApi } from '../account/RecoveryCodeDialog';
 import { Icon, type IconName } from './Icon';
 
 const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
@@ -8,10 +10,17 @@ const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
   { value: 'dark', label: 'Tối', icon: 'moon' },
 ];
 
-/** Nút tài khoản: chọn giao diện sáng/tối và đăng xuất. */
-export function AccountMenu({ onLogout }: { onLogout(): void }) {
+interface Props {
+  api: ChangePasswordApi & RecoveryCodeApi;
+  username?: string;
+  onLogout(): void;
+}
+
+/** Nút tài khoản: giao diện sáng/tối, đổi mật khẩu, mã khôi phục, đăng xuất. */
+export function AccountMenu({ api, username, onLogout }: Props) {
   const { theme, setTheme } = useSettings();
   const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useState<'password' | 'recovery' | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const labelId = useId();
 
@@ -43,6 +52,11 @@ export function AccountMenu({ onLogout }: { onLogout(): void }) {
       </button>
       {open && (
         <div className="menu">
+          {username && (
+            <p className="menu-user">
+              Đang đăng nhập: <strong>@{username}</strong>
+            </p>
+          )}
           <p className="menu-label" id={labelId}>
             Giao diện
           </p>
@@ -61,12 +75,37 @@ export function AccountMenu({ onLogout }: { onLogout(): void }) {
               </label>
             ))}
           </div>
+          <p className="menu-label">Tài khoản</p>
+          <button
+            type="button"
+            className="menu-item neutral"
+            onClick={() => {
+              setOpen(false);
+              setDialog('password');
+            }}
+          >
+            <Icon name="lock" />
+            Đổi mật khẩu
+          </button>
+          <button
+            type="button"
+            className="menu-item neutral"
+            onClick={() => {
+              setOpen(false);
+              setDialog('recovery');
+            }}
+          >
+            <Icon name="key" />
+            Tạo mã khôi phục mới
+          </button>
           <button type="button" className="menu-item" onClick={onLogout}>
             <Icon name="logout" />
             Đăng xuất
           </button>
         </div>
       )}
+      {dialog === 'password' && <ChangePasswordDialog api={api} onClose={() => setDialog(null)} />}
+      {dialog === 'recovery' && <RecoveryCodeDialog api={api} onClose={() => setDialog(null)} />}
     </div>
   );
 }

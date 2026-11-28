@@ -1,4 +1,4 @@
-/** Backend chưa có tên hiển thị: dùng ID rút gọn và 2 ký tự đầu của ID làm ảnh đại diện. */
+/** Chưa biết tên thì dùng ID rút gọn. */
 export function shortId(id: string | undefined): string {
   if (!id) return '—';
   return id.length > 8 ? `${id.slice(0, 8)}…` : id;
@@ -25,4 +25,9 @@ export function avatarClass(id: string | undefined): string {
   let h = 0;
   for (const ch of id ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `av-${h % 6}`;
+}
+
+/** Tên hiển thị một người: tên gợi nhớ (chỉ mình thấy) > tên đăng nhập > ID rút gọn. */
+export function peerTitle(id: string | undefined, nickname?: string, username?: string): string {
+  return nickname ?? username ?? shortId(id);
 }

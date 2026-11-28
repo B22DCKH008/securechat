@@ -151,9 +151,20 @@ export class ChatService extends Emitter<Events> {
     return list;
   }
 
-  /** Mở (hoặc tạo) hội thoại 1:1 với người dùng `peerUserId` (UUID). */
-  async openWith(peerUserId: string): Promise<Conversation> {
-    const c = await this.d.api.openConversation(peerUserId);
+  /**
+   * Mở (hoặc tạo) hội thoại 1:1 với người dùng `peerUserId` (UUID). `peerUsername` (nếu biết,
+   * vd. vừa tìm theo tên) được giữ lại vì API mở hội thoại không trả tên thành viên.
+   */
+  async openWith(peerUserId: string, peerUsername?: string): Promise<Conversation> {
+    const opened = await this.d.api.openConversation(peerUserId);
+    const names = {
+      ...this.convCache.get(opened.id)?.memberUsernames,
+      ...opened.memberUsernames,
+      ...(peerUsername ? { [peerUserId]: peerUsername } : {}),
+    };
+    const c: Conversation = Object.keys(names).length
+      ? { ...opened, memberUsernames: names }
+      : opened;
     this.convCache.set(c.id, c);
     await this.d.storage.putConversation(c);
     this.emit('conversations', undefined);

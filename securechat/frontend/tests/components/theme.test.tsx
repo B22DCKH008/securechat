@@ -5,6 +5,8 @@ import { applyTheme, useSettings } from '../../src/app/settings';
 import { AccountMenu } from '../../src/components/ui/AccountMenu';
 import { MODE_TEXT } from '../../src/components/warnings/AiStatus';
 
+const fakeApi = { changePassword: vi.fn(), newRecoveryCode: vi.fn() };
+
 describe('giao diện sáng/tối', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -24,7 +26,7 @@ describe('giao diện sáng/tối', () => {
   });
 
   it('chọn trong menu tài khoản thì lưu lại, giữ nguyên cài đặt cảnh báo', () => {
-    render(<AccountMenu onLogout={() => {}} />);
+    render(<AccountMenu api={fakeApi} onLogout={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
     fireEvent.click(screen.getByRole('radio', { name: /Tối/ }));
     expect(useSettings.getState().theme).toBe('dark');
@@ -36,7 +38,7 @@ describe('giao diện sáng/tối', () => {
 
   it('menu tài khoản có nút đăng xuất', () => {
     const onLogout = vi.fn();
-    render(<AccountMenu onLogout={onLogout} />);
+    render(<AccountMenu api={fakeApi} onLogout={onLogout} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
     fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }));
     expect(onLogout).toHaveBeenCalledOnce();
