@@ -77,6 +77,8 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /v1/attachments/{id}/complete", authed(a.completeAttachment))
 	mux.Handle("GET /v1/attachments/{id}", authed(a.downloadAttachment))
 	mux.Handle("PUT /v1/keys/bundle", authed(a.uploadKeys))
+	mux.Handle("GET /v1/keys/status", authed(a.keyStatus))
+	mux.Handle("GET /v1/users/{id}/devices/{deviceId}/identity", authed(a.peerIdentity))
 	mux.Handle("GET /v1/users/{id}/devices/{deviceId}/bundle", authed(a.claimBundle))
 
 	return requestLogger(d.Log, mux)

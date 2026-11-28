@@ -310,6 +310,10 @@ paths:
   /v1/keys/bundle:
     put:
       summary: Upload my PUBLIC Signal pre-key bundle (SC2)
+      description: |
+        One-time pre-keys are appended. If identityKey differs from the stored one,
+        all previous one-time pre-keys of the device are deleted first. At most 100
+        pre-keys per upload with unique key IDs; keys <= 64 B, signature <= 128 B.
       requestBody:
         content:
           application/json:
@@ -329,6 +333,24 @@ paths:
       responses:
         "204": { description: stored }
 
+  /v1/keys/status:
+    get:
+      summary: My device's published identity and remaining one-time pre-keys (consumes nothing)
+      responses:
+        "200": { description: "{deviceId, identityKey: base64 | null, oneTimePreKeys: integer}" }
+  /v1/users/{id}/devices/{deviceId}/identity:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: deviceId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: A peer's public identity key without consuming a one-time pre-key
+      description: |
+        Used to notice a reinstalled peer before encrypting with an old session.
+        The server is not trusted: a change must be confirmed by the user through
+        the safety number.
+      responses:
+        "200": { description: "{identityKey: base64}" }
+        "404": { description: no bundle }
   /v1/users/{id}/devices/{deviceId}/bundle:
     get:
       summary: Claim a peer's bundle (consumes one one-time pre-key)
