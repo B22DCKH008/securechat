@@ -34,6 +34,18 @@ func writeError(w http.ResponseWriter, log *slog.Logger, err error) {
 		writeJSON(w, http.StatusForbidden, errorBody{"forbidden"})
 	case errors.Is(err, domain.ErrNotFound), errors.Is(err, domain.ErrNoPreKeyBundle):
 		writeJSON(w, http.StatusNotFound, errorBody{"not_found"})
+	case errors.Is(err, domain.ErrAttachmentTooLarge):
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorBody{"attachment_too_large"})
+	case errors.Is(err, domain.ErrQuotaExceeded):
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorBody{"quota_exceeded"})
+	case errors.Is(err, domain.ErrUploadIncomplete):
+		writeJSON(w, http.StatusConflict, errorBody{"upload_incomplete"})
+	case errors.Is(err, domain.ErrAttachmentsDisabled):
+		writeJSON(w, http.StatusServiceUnavailable, errorBody{"attachments_disabled"})
+	case errors.Is(err, domain.ErrStorageUnavailable):
+		// The cause can contain internal endpoints: log it, never return it.
+		log.Warn("object storage unavailable", "err", err)
+		writeJSON(w, http.StatusServiceUnavailable, errorBody{"storage_unavailable"})
 	case errors.Is(err, domain.ErrRateLimited):
 		writeJSON(w, http.StatusTooManyRequests, errorBody{"rate_limited"})
 	default:

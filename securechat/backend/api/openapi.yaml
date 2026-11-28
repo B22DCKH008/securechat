@@ -258,6 +258,55 @@ paths:
                         leftSeq: { type: integer, format: int64 }
                         leftAt: { type: string, format: date-time }
 
+  /v1/conversations/{id}/attachments:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      summary: Reserve an encrypted upload (members only)
+      description: |
+        The client encrypts the file first and sends only the ciphertext size. The
+        response is a signed S3 POST bound to a server-chosen key and that EXACT
+        size: send uploadFields as multipart fields, then the blob as the LAST
+        field named "file". Treat any non-2xx (including redirects) as failure.
+        The file key, name, type and hash travel inside the E2EE message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sizeBytes]
+              additionalProperties: false
+              properties:
+                sizeBytes: { type: integer, format: int64, minimum: 1, description: ciphertext bytes }
+      responses:
+        "201": { description: upload slot, content: { application/json: { schema: { $ref: "#/components/schemas/AttachmentUpload" } } } }
+        "400": { description: invalid_input }
+        "403": { description: forbidden (not a member) }
+        "413": { description: attachment_too_large or quota_exceeded }
+        "429": { description: rate_limited }
+        "503": { description: attachments_disabled or storage_unavailable }
+  /v1/attachments/{id}/complete:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      summary: Verify the uploaded size and make the attachment readable (uploader only, idempotent)
+      responses:
+        "200": { description: "{attachmentId, status: ready, sizeBytes, expiresAt}" }
+        "404": { description: not_found (unknown, expired or not the uploader) }
+        "409": { description: upload_incomplete (object missing or wrong size) }
+        "503": { description: attachments_disabled or storage_unavailable }
+  /v1/attachments/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      summary: Short-lived signed download URL
+      description: |
+        Allowed for the uploader and for current members whose joinedSeq is not
+        later than the conversation seq at upload time. A group sender that gets
+        membership_changed must upload again so new members can read the file.
+        An already issued URL works until it expires, even after removal.
+      responses:
+        "200": { description: download slot, content: { application/json: { schema: { $ref: "#/components/schemas/AttachmentDownload" } } } }
+        "404": { description: not_found (unknown, pending, expired or not allowed) }
+        "503": { description: attachments_disabled or storage_unavailable }
   /v1/keys/bundle:
     put:
       summary: Upload my PUBLIC Signal pre-key bundle (SC2)
@@ -294,6 +343,23 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
+    AttachmentUpload:
+      type: object
+      required: [attachmentId, uploadUrl, uploadFields, urlExpiresAt]
+      properties:
+        attachmentId: { type: string, format: uuid }
+        uploadUrl: { type: string }
+        uploadFields: { type: object, additionalProperties: { type: string } }
+        urlExpiresAt: { type: string, format: date-time }
+    AttachmentDownload:
+      type: object
+      required: [attachmentId, sizeBytes, downloadUrl, urlExpiresAt, expiresAt]
+      properties:
+        attachmentId: { type: string, format: uuid }
+        sizeBytes: { type: integer, format: int64 }
+        downloadUrl: { type: string }
+        urlExpiresAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
     Credentials:
       type: object
       required: [username, password]

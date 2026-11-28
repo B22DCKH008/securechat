@@ -17,6 +17,7 @@ import (
 	"github.com/securechat/backend/internal/auth"
 	"github.com/securechat/backend/internal/domain"
 	"github.com/securechat/backend/internal/metrics"
+	"github.com/securechat/backend/internal/service/attachments"
 	"github.com/securechat/backend/internal/service/keys"
 	"github.com/securechat/backend/internal/service/messaging"
 )
@@ -26,15 +27,17 @@ type Limiter interface {
 }
 
 type Deps struct {
-	Messaging  *messaging.Service
-	Keys       *keys.Service
-	Auth       *auth.Service
-	Limiter    Limiter
-	WS         http.Handler
-	DevLogin   func(ctx context.Context, username string) (uuid.UUID, error) // nil = disabled
-	Ready      func(ctx context.Context) error
-	Log        *slog.Logger
-	InstanceID string
+	Messaging *messaging.Service
+	// Attachments is nil when no object store is configured.
+	Attachments *attachments.Service
+	Keys        *keys.Service
+	Auth        *auth.Service
+	Limiter     Limiter
+	WS          http.Handler
+	DevLogin    func(ctx context.Context, username string) (uuid.UUID, error) // nil = disabled
+	Ready       func(ctx context.Context) error
+	Log         *slog.Logger
+	InstanceID  string
 }
 
 type api struct{ Deps }
@@ -70,6 +73,9 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /v1/conversations/{id}/messages", authed(a.sendMessage))
 	mux.Handle("POST /v1/messages/{id}/receipts", authed(a.receipt))
 	mux.Handle("POST /v1/sync", authed(a.sync))
+	mux.Handle("POST /v1/conversations/{id}/attachments", authed(a.createAttachment))
+	mux.Handle("POST /v1/attachments/{id}/complete", authed(a.completeAttachment))
+	mux.Handle("GET /v1/attachments/{id}", authed(a.downloadAttachment))
 	mux.Handle("PUT /v1/keys/bundle", authed(a.uploadKeys))
 	mux.Handle("GET /v1/users/{id}/devices/{deviceId}/bundle", authed(a.claimBundle))
 
