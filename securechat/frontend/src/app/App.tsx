@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../features/auth/authStore';
+import { applyTheme, useSettings } from './settings';
 import { BenchPage } from '../pages/BenchPage';
 import { ChatListPage } from '../pages/ChatListPage';
 import { ChatRoomPage } from '../pages/ChatRoomPage';
@@ -8,9 +9,11 @@ import { LoginPage } from '../pages/LoginPage';
 
 export function App() {
   const { status, session, restore } = useAuth();
+  const theme = useSettings((s) => s.theme);
   useEffect(() => {
     void restore();
   }, [restore]);
+  useEffect(() => applyTheme(theme), [theme]);
 
   if (status === 'booting') return <p className="empty">Đang tải…</p>;
 

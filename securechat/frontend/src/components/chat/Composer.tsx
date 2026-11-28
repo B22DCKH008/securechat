@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { assessRisk, type ControllableAnalyzer, type RiskAssessment } from '../../ai';
 import { MEDIA_TYPES } from '../../features/messages/content';
+import { Icon } from '../ui/Icon';
 import { notesForOutgoing, type RiskNote } from '../warnings/riskText';
 import { SendWarningDialog } from '../warnings/SendWarningDialog';
 
@@ -91,12 +92,13 @@ export function Composer({ analyzer, aiEnabled, disabled, onSend, onAttach }: Pr
           />
           <button
             type="button"
-            className="attach"
-            aria-label="Đính kèm ảnh hoặc video"
+            className="icon-btn attach"
+            aria-label={uploading ? 'Đang tải lên…' : 'Đính kèm ảnh hoặc video'}
+            aria-busy={uploading}
             disabled={disabled || uploading}
             onClick={() => filePicker.current?.click()}
           >
-            {uploading ? 'Đang tải lên…' : '📎'}
+            <Icon name="plus" />
           </button>
         </>
       )}
@@ -104,7 +106,7 @@ export function Composer({ analyzer, aiEnabled, disabled, onSend, onAttach }: Pr
         ref={area}
         value={text}
         maxLength={MAX_CHARS}
-        rows={2}
+        rows={1}
         placeholder="Nhập tin nhắn…"
         aria-label="Nhập tin nhắn"
         disabled={disabled}
@@ -117,8 +119,13 @@ export function Composer({ analyzer, aiEnabled, disabled, onSend, onAttach }: Pr
           }
         }}
       />
-      <button type="submit" className="primary" disabled={disabled || checking || !text.trim()}>
+      <button
+        type="submit"
+        className="primary send"
+        disabled={disabled || checking || !text.trim()}
+      >
         {checking ? 'Đang kiểm tra…' : 'Gửi'}
+        {!checking && <Icon name="send" size={18} />}
       </button>
       {attachError && (
         <p className="bubble-error" role="alert">

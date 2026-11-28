@@ -51,34 +51,40 @@ export function MessageBubble({
   const mine = m.direction === 'out';
   return (
     <li className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
-      <div className={`bubble ${m.status === 'undecryptable' ? 'bubble-broken' : ''}`}>
-        {m.text !== null ? (
-          <Body text={m.text} loadMedia={loadMedia} />
-        ) : (
-          <p className="bubble-text muted">{m.error ?? 'Không giải mã được tin này'}</p>
-        )}
-        {!mine && m.status === 'undecryptable' && m.sealed && onRetryDecrypt && (
-          <button type="button" className="link" onClick={onRetryDecrypt}>
-            Thử giải mã lại
-          </button>
-        )}
-        {!mine && <RiskBanner risk={m.risk} />}
-        <Reactions
-          reactions={reactions}
-          onReact={
-            onReact && m.messageId && m.text !== null
-              ? (emoji, op) => onReact(m.messageId!, emoji, op)
-              : undefined
-          }
-        />
-        <div className="bubble-meta">
-          <span>{time(m.createdAt)}</span>
-          {mine && <span className={`st st-${m.status}`}>{statusLabel(m)}</span>}
-          {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
-            <button type="button" className="link" onClick={() => onRetry?.(m.id)}>
-              Thử lại
-            </button>
-          )}
+      <div className="bubble-stack">
+        <div className={`bubble ${m.status === 'undecryptable' ? 'bubble-broken' : ''}`}>
+          <div className="bubble-content">
+            {m.text !== null ? (
+              <Body text={m.text} loadMedia={loadMedia} />
+            ) : (
+              <p className="bubble-text muted">{m.error ?? 'Không giải mã được tin này'}</p>
+            )}
+            {!mine && m.status === 'undecryptable' && m.sealed && onRetryDecrypt && (
+              <button type="button" className="link" onClick={onRetryDecrypt}>
+                Thử giải mã lại
+              </button>
+            )}
+          </div>
+          {!mine && <RiskBanner risk={m.risk} />}
+        </div>
+        <div className="bubble-foot">
+          <div className="bubble-meta">
+            <span>{time(m.createdAt)}</span>
+            {mine && <span className={`st st-${m.status}`}>{statusLabel(m)}</span>}
+            {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
+              <button type="button" className="link" onClick={() => onRetry?.(m.id)}>
+                Thử lại
+              </button>
+            )}
+          </div>
+          <Reactions
+            reactions={reactions}
+            onReact={
+              onReact && m.messageId && m.text !== null
+                ? (emoji, op) => onReact(m.messageId!, emoji, op)
+                : undefined
+            }
+          />
         </div>
         {mine && m.status === 'failed' && m.error && <div className="bubble-error">{m.error}</div>}
       </div>

@@ -6,6 +6,7 @@ import type { ControllableAnalyzer } from '../ai';
 import { createCryptoProvider, type CryptoProvider, type PublishResult } from '../crypto';
 import { MediaService } from '../features/media/mediaService';
 import { ChatService } from '../features/messages/chatService';
+import { useNicknames } from '../features/contacts/nicknames';
 import { openStorage, type ChatStorage } from '../storage';
 import type { ApiClient } from '../transport/rest';
 import { defaultTransportConfig } from '../transport/config';
@@ -42,8 +43,9 @@ export async function startSession(
   { api, analyzer }: StartSessionDeps,
 ): Promise<Session> {
   const user = { userId: tokens.userId, deviceId: tokens.deviceId };
+  useNicknames.getState().load(user.userId);
   // Nạp model AI ở nền ngay khi đăng nhập (khoảng 2 MB, có thể mất vài giây trên máy yếu), để lần gửi tin
-  // đầu tiên không phải chờ. Lỗi nạp được ghi vào trạng thái analyzer và hiện ở AiStatus.
+  // đầu tiên không phải chờ. Lỗi nạp được ghi vào trạng thái analyzer và hiện ở AiStatus và ModePill.
   void analyzer.init();
   const { storage, persistent } = await openStorage(user.userId);
   const crypto = createCryptoProvider({
@@ -115,6 +117,7 @@ export async function startSession(
       stop();
       await storage.clear();
       await crypto.wipe();
+      useNicknames.getState().clear(user.userId);
     },
   };
 }

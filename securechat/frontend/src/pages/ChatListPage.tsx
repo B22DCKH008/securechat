@@ -7,6 +7,10 @@ import { validatePeerId } from '../features/auth/validation';
 import { peerOf } from '../features/messages/model';
 import { useConversations, useWsStatus } from '../features/messages/hooks';
 import { AiStatus } from '../components/warnings/AiStatus';
+import { AccountMenu } from '../components/ui/AccountMenu';
+import { Icon } from '../components/ui/Icon';
+import { avatarClass, avatarText, shortId } from '../components/ui/peer';
+import { useNicknames } from '../features/contacts/nicknames';
 import { E2eeBanner } from '../components/warnings/E2eeBanner';
 import type { Session } from '../app/session';
 
@@ -28,6 +32,7 @@ export function ChatListPage({ session }: { session: Session }) {
   const [peerId, setPeerId] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const names = useNicknames((st) => st.names);
 
   useEffect(() => {
     void session.chat.refreshConversations().catch(() => undefined);
@@ -48,11 +53,15 @@ export function ChatListPage({ session }: { session: Session }) {
 
   return (
     <main className="page">
-      <header className="topbar">
-        <h1>Tin nhắn</h1>
-        <button type="button" onClick={() => void logout()}>
-          Đăng xuất
-        </button>
+      <header className="topbar list-head">
+        <div>
+          <h1>Tin nhắn</h1>
+          <span className="conn">
+            <span className={`status-dot ${wsStatus === 'open' ? 'on' : ''}`} />
+            {WS_VI[wsStatus]}
+          </span>
+        </div>
+        <AccountMenu onLogout={() => void logout()} />
       </header>
       <E2eeBanner crypto={session.crypto} />
       {!session.persistentStorage && (
@@ -61,62 +70,95 @@ export function ChatListPage({ session }: { session: Session }) {
         </div>
       )}
 
-      <section className="card">
-        <p>
-          Kết nối: <strong>{WS_VI[wsStatus]}</strong> · <AiStatus analyzer={session.analyzer} />
-        </p>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={aiEnabled}
-            onChange={(e) => setAiEnabled(e.target.checked)}
-          />{' '}
-          Cảnh báo bằng AI trên thiết bị
-        </label>
-        <p className="muted small">
-          ID của bạn (gửi cho người muốn nhắn với bạn):
-          <br />
-          <code>{session.user.userId}</code>{' '}
-          <button
-            type="button"
-            className="link"
-            onClick={() => void copyText(session.user.userId).then(setCopied)}
-          >
-            {copied ? 'Đã chép' : 'Chép'}
-          </button>
-        </p>
+      <section className="card warn-card">
+        <span className="tile">
+          <Icon name={aiEnabled ? 'shield' : 'shieldOff'} size={22} />
+        </span>
+        <div className="body">
+          <span className="title" id="warn-mode-label">
+            Chế độ cảnh báo
+          </span>
+          <span className="desc">Cảnh báo lừa đảo, spam và link xấu. Chạy ngay trên máy.</span>
+          {aiEnabled && <AiStatus analyzer={session.analyzer} />}
+        </div>
+        <button
+          type="button"
+          className="switch"
+          role="switch"
+          aria-checked={aiEnabled}
+          aria-labelledby="warn-mode-label"
+          onClick={() => setAiEnabled(!aiEnabled)}
+        >
+          <span />
+        </button>
       </section>
 
-      <section className="card">
-        <h2>Bắt đầu cuộc trò chuyện</h2>
-        <form onSubmit={open} className="row">
+      <section>
+        <form onSubmit={open} className="open-form">
+          <Icon name="plus" size={18} />
           <input
             value={peerId}
             onChange={(e) => setPeerId(e.target.value)}
-            placeholder="ID (UUID) của người nhận"
+            placeholder="Vui lòng nhập ID người nhận"
             aria-label="ID người nhận"
           />
           <button type="submit" className="primary">
             Mở
           </button>
         </form>
-        {err && <p className="field-error">{err}</p>}
-        <p className="muted small">Backend hiện chưa có API tìm người dùng, nên cần nhập ID.</p>
+        {err && (
+          <p className="field-error" style={{ padding: '8px 16px 0' }}>
+            {err}
+          </p>
+        )}
+        <div className="my-id">
+          <span>
+            ID của bạn:{' '}
+            <code title={session.user.userId}>
+              {session.user.userId.slice(0, 8)}…{session.user.userId.slice(-4)}
+            </code>
+          </span>
+          <button
+            type="button"
+            className="link"
+            onClick={() => void copyText(session.user.userId).then(setCopied)}
+          >
+            <Icon name="copy" size={15} />
+            {copied ? 'Đã chép' : 'Chép'}
+          </button>
+        </div>
       </section>
 
-      <ul className="conv-list">
-        {convs.map((c) => (
-          <li key={c.id}>
-            <Link to={`/c/${c.id}`}>
-              <span className="conv-name">
-                {(peerOf(c.members, session.user.userId) ?? '—').slice(0, 8)}…
-              </span>
-              <span className="muted small">{c.lastSeq} tin</span>
-            </Link>
-          </li>
-        ))}
-        {convs.length === 0 && <li className="empty">Chưa có cuộc trò chuyện nào.</li>}
-      </ul>
+      <section>
+        <h2 className="section-title">Gần đây</h2>
+        <ul className="conv-list card">
+          {convs.map((c) => {
+            const peer = peerOf(c.members, session.user.userId);
+            const name = peer ? names[peer] : undefined;
+            return (
+              <li key={c.id}>
+                <Link to={`/c/${c.id}`}>
+                  <span className={`avatar ${avatarClass(peer)}`} aria-hidden="true">
+                    {avatarText(peer, name)}
+                  </span>
+                  <span className="conv-main">
+                    {name ? (
+                      <span className="conv-name named">{name}</span>
+                    ) : (
+                      <span className="conv-name">{shortId(peer)}</span>
+                    )}
+                    <span className="conv-sub">
+                      {name ? `${shortId(peer)} · ` : 'Chưa đặt tên · '}
+                      {c.lastSeq} tin
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          {convs.length === 0 && <li className="empty">Chưa có cuộc trò chuyện nào.</li>}
+        </ul>
+      </section>
     </main>
   );
 }
