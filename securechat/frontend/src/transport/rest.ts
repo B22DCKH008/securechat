@@ -3,6 +3,8 @@ import { TokenManager, type TokenStore, MemoryTokenStore } from './tokenManager'
 import type {
   Accepted,
   AttachmentDownload,
+  ClaimedBundle,
+  KeyStatus,
   AttachmentUpload,
   ApiMessage,
   Conversation,
@@ -173,7 +175,19 @@ export class ApiClient {
   putKeyBundle(b: PublicKeyBundle): Promise<void> {
     return this.request('PUT', '/v1/keys/bundle', b);
   }
-  getPeerBundle(userId: string, deviceId: number): Promise<PublicKeyBundle> {
+  getKeyStatus(): Promise<KeyStatus> {
+    return this.request('GET', '/v1/keys/status');
+  }
+  /** Chỉ đọc identity key, không tiêu thụ prekey. */
+  async getPeerIdentity(userId: string, deviceId: number): Promise<string> {
+    return (
+      await this.request<{ identityKey: string }>(
+        'GET',
+        `/v1/users/${userId}/devices/${deviceId}/identity`,
+      )
+    ).identityKey;
+  }
+  getPeerBundle(userId: string, deviceId: number): Promise<ClaimedBundle> {
     return this.request('GET', `/v1/users/${userId}/devices/${deviceId}/bundle`);
   }
 }

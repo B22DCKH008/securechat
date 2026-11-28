@@ -110,3 +110,16 @@ export interface AttachmentDownload {
   urlExpiresAt: string;
   expiresAt: string;
 }
+
+/** Bundle của người khác do server trả về: kèm tối đa MỘT prekey dùng một lần (đã bị tiêu thụ). */
+export interface ClaimedBundle extends Omit<PublicKeyBundle, 'oneTimePreKeys'> {
+  oneTimePreKeyId?: number;
+  oneTimePreKey?: string;
+}
+
+export interface KeyStatus {
+  deviceId: number;
+  /** null khi chưa công bố khóa */
+  identityKey: string | null;
+  oneTimePreKeys: number;
+}

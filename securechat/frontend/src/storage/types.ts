@@ -39,6 +39,11 @@ export interface LocalMessage {
     protocolMeta: Record<string, unknown>;
     permanentFailure?: boolean;
   };
+  /**
+   * Chỉ cho tin đến CHƯA giải mã được: giữ ciphertext để thử lại (sau khi chấp nhận khóa mới, hoặc sau
+   * lỗi tạm thời) vì cursor đã đi qua tin này.
+   */
+  sealed?: { ciphertext: string; protocolMeta: Record<string, unknown> };
   risk?: StoredRisk;
   error?: string;
 }

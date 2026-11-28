@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import { Emitter } from '../../src/lib/emitter';
 import { ChatService } from '../../src/features/messages/chatService';
 import { MockCryptoProvider } from '../../src/crypto/mockProvider';
+import type { CryptoProvider } from '../../src/crypto/types';
 import { MemoryStorage } from '../../src/storage';
 import { ApiError } from '../../src/transport/rest';
 import { WsSendError } from '../../src/transport/ws';
@@ -120,17 +121,18 @@ export function harness(opts: { analyzer?: RiskAnalyzer; syncLimit?: number } = 
     }),
   };
   let n = 0;
+  const crypto: CryptoProvider = new MockCryptoProvider();
   const svc = new ChatService({
     me: { userId: ME, deviceId: 1 },
     api: api as never,
     ws: ws as never,
-    crypto: new MockCryptoProvider(),
+    crypto,
     storage,
     analyzer: opts.analyzer,
     newId: () => `id${++n}`,
     syncLimit: opts.syncLimit,
   });
-  return { svc, ws, api, storage, syncCalls };
+  return { svc, ws, api, storage, syncCalls, crypto };
 }
 
 /** Chờ mọi tác vụ nền (void promise) hoàn tất. */

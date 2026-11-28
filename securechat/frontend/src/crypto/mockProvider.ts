@@ -1,5 +1,6 @@
 /**
- * ⚠ KHÔNG PHẢI MÃ HÓA. Chỉ để chạy được luồng gửi/nhận/đồng bộ trước khi có thư viện Signal.
+ * ⚠ KHÔNG PHẢI MÃ HÓA. Mặc định ứng dụng dùng SignalCryptoProvider; mock chỉ bật bằng VITE_E2EE=mock
+ * để phát triển và kiểm thử luồng gửi/nhận/đồng bộ.
  * "ciphertext" ở đây là UTF-8 của plaintext, đánh dấu scheme 'mock-v0' trong protocolMeta để không ai nhầm.
  * Backend vẫn thấy một blob + meta như thật, nên toàn bộ kiểm thử transport/idempotency/sync dùng được.
  */

@@ -26,6 +26,8 @@ function time(iso: string): string {
 interface Props {
   m: LocalMessage;
   onRetry?(id: string): void;
+  /** Thử giải mã lại các tin còn giữ ciphertext (sau lỗi tạm thời). */
+  onRetryDecrypt?(): void;
   reactions?: ReactionSummary[];
   onReact?(messageId: string, emoji: string, op: ReactionOp): void;
   loadMedia?: LoadMedia;
@@ -38,7 +40,14 @@ function Body({ text, loadMedia }: { text: string; loadMedia?: LoadMedia }) {
   return <p className="bubble-text muted">Phiên bản ứng dụng này chưa hỗ trợ loại tin này</p>;
 }
 
-export function MessageBubble({ m, onRetry, reactions = [], onReact, loadMedia }: Props) {
+export function MessageBubble({
+  m,
+  onRetry,
+  onRetryDecrypt,
+  reactions = [],
+  onReact,
+  loadMedia,
+}: Props) {
   const mine = m.direction === 'out';
   return (
     <li className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
@@ -47,6 +56,11 @@ export function MessageBubble({ m, onRetry, reactions = [], onReact, loadMedia }
           <Body text={m.text} loadMedia={loadMedia} />
         ) : (
           <p className="bubble-text muted">{m.error ?? 'Không giải mã được tin này'}</p>
+        )}
+        {!mine && m.status === 'undecryptable' && m.sealed && onRetryDecrypt && (
+          <button type="button" className="link" onClick={onRetryDecrypt}>
+            Thử giải mã lại
+          </button>
         )}
         {!mine && <RiskBanner risk={m.risk} />}
         <Reactions

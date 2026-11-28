@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DecryptError } from '../src/crypto/types';
 import { MockCryptoProvider } from '../src/crypto/mockProvider';
-import { SignalCryptoProvider, SignalNotImplementedError } from '../src/crypto/signalProvider';
 import { createCryptoProvider } from '../src/crypto';
 
 const peer = { userId: 'u2', deviceId: 1 };
@@ -29,12 +28,15 @@ describe('MockCryptoProvider', () => {
 });
 
 describe('factory', () => {
-  it('mặc định mock; signal chưa cài đặt thì báo lỗi rõ ràng', async () => {
-    expect(createCryptoProvider(undefined).kind).toBe('mock');
-    const s = createCryptoProvider('signal');
-    expect(s).toBeInstanceOf(SignalCryptoProvider);
-    await expect(s.init({ userId: 'a', deviceId: 1 })).rejects.toBeInstanceOf(
-      SignalNotImplementedError,
-    );
+  const deps = { fetchBundle: async () => Promise.reject(new Error('không dùng')) };
+  it('mặc định Signal (E2EE thật); mock chỉ khi chọn rõ ràng', () => {
+    expect(createCryptoProvider(deps, undefined).kind).toBe('signal');
+    expect(createCryptoProvider(deps, 'signal').isRealE2EE).toBe(true);
+    expect(createCryptoProvider(deps, 'mock').isRealE2EE).toBe(false);
+  });
+  it('chưa init thì báo lỗi rõ ràng', async () => {
+    await expect(
+      createCryptoProvider(deps, 'signal').encrypt({ userId: 'a', deviceId: 1 }, 'x'),
+    ).rejects.toThrow('init');
   });
 });

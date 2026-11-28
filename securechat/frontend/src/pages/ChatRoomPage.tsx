@@ -5,6 +5,8 @@ import type { Session } from '../app/session';
 import { Composer } from '../components/chat/Composer';
 import { MessageList } from '../components/chat/MessageList';
 import { E2eeBanner } from '../components/warnings/E2eeBanner';
+import { KeyStateBanner } from '../components/warnings/KeyStateBanner';
+import { SecurityPanel } from '../components/warnings/SecurityPanel';
 import { AiStatus } from '../components/warnings/AiStatus';
 import type { MediaRef } from '../features/messages/content';
 import { toStoredRisk } from '../features/messages/model';
@@ -35,10 +37,13 @@ export function ChatRoomPage({ session }: { session: Session }) {
         <span className="muted small">{wsStatus === 'open' ? 'Trực tuyến' : 'Ngoại tuyến'}</span>
       </header>
       <E2eeBanner crypto={session.crypto} />
+      <KeyStateBanner session={session} />
+      <SecurityPanel chat={session.chat} conversationId={id} />
       <div className="room-body">
         <MessageList
           messages={messages}
           onRetry={(mid) => void session.chat.retry(mid)}
+          onRetryDecrypt={() => void session.chat.retryDecrypt(id)}
           onReact={(mid, emoji, op) => void session.chat.sendReaction(id, mid, emoji, op)}
           loadMedia={loadMedia}
         />

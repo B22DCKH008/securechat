@@ -13,6 +13,7 @@ import {
 } from '../helpers/chatHarness';
 import type { RiskAnalyzer } from '../../src/ai';
 import { MOCK_SCHEME } from '../../src/crypto/mockProvider';
+import { IdentityChangedError } from '../../src/crypto/types';
 import { encodeMedia, encodeReaction, parseContent } from '../../src/features/messages/content';
 
 async function started(opts?: Parameters<typeof harness>[0]) {
@@ -516,5 +517,77 @@ describe('reaction và media', () => {
       type: 'text',
       text: forged,
     });
+  });
+});
+
+describe('lỗi mã hóa và danh tính (SC9)', () => {
+  const peer = { userId: PEER, deviceId: 1 };
+
+  it('chỉ xác nhận với mô-đun mã hóa SAU khi plaintext đã lưu', async () => {
+    const h = await started();
+    const order: string[] = [];
+    h.crypto.confirmDecrypted = async () => {
+      order.push(`confirm:${(await h.storage.listMessages(CONV)).length}`);
+    };
+    h.ws.fire('message', wsMessage(1));
+    await settle();
+    expect(order).toEqual(['confirm:1']);
+  });
+
+  it('không giải mã được: giữ ciphertext, tiến cursor; thử lại thành công thì hiện tin', async () => {
+    const h = await started();
+    const real = h.crypto.decrypt.bind(h.crypto);
+    h.crypto.decrypt = async () => {
+      throw new IdentityChangedError(peer);
+    };
+    h.ws.fire('message', wsMessage(1));
+    await settle();
+    let [m] = await h.storage.listMessages(CONV);
+    expect(m).toMatchObject({ status: 'undecryptable', text: null });
+    expect(m!.sealed?.ciphertext).toBe(btoa('tin 1'));
+    expect((await h.storage.getCursor(CONV)).seq).toBe(1);
+
+    h.crypto.decrypt = real;
+    const accepted: string[] = [];
+    h.crypto.acceptIdentity = async (_p, n) => void accepted.push(n);
+    await h.svc.trustPeer(CONV, '12345');
+    await settle();
+    [m] = await h.storage.listMessages(CONV);
+    expect(accepted).toEqual(['12345']);
+    expect(m).toMatchObject({ status: 'received', text: 'tin 1' });
+    expect(m!.sealed).toBeUndefined();
+  });
+
+  it('mã hóa thất bại: tin failed, không gửi gì; trustPeer mã hóa lại và gửi', async () => {
+    const h = await started();
+    const real = h.crypto.encrypt.bind(h.crypto);
+    h.crypto.encrypt = async () => {
+      throw new IdentityChangedError(peer);
+    };
+    await h.svc.sendText(CONV, 'đang chờ tin cậy');
+    await settle();
+    expect(h.ws.sent).toEqual([]);
+    await expect(h.svc.retry('id1')).resolves.toBeUndefined(); // vẫn lỗi, không ném ra ngoài
+    expect((await h.storage.listMessages(CONV))[0]).toMatchObject({ status: 'failed' });
+
+    h.crypto.encrypt = real;
+    await h.svc.trustPeer(CONV, 'x');
+    await settle();
+    expect(h.ws.sent).toHaveLength(1);
+    expect((await h.storage.listMessages(CONV))[0]!.status).toBe('sent');
+  });
+});
+
+describe('hội thoại mới do người khác mở', () => {
+  it('tin đến cho hội thoại chưa biết thì tải lại danh sách một lần', async () => {
+    const h = await started();
+    h.ws.fire('message', wsMessage(1));
+    await settle();
+    expect(h.api.listConversations).toHaveBeenCalled();
+    expect((await h.svc.listConversations()).map((c) => c.id)).toEqual([CONV]);
+    const calls = h.api.listConversations.mock.calls.length;
+    h.ws.fire('message', wsMessage(2));
+    await settle();
+    expect(h.api.listConversations.mock.calls.length).toBe(calls);
   });
 });

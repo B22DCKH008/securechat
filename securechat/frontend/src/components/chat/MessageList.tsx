@@ -8,11 +8,12 @@ import { MessageBubble } from './MessageBubble';
 interface Props {
   messages: LocalMessage[];
   onRetry(id: string): void;
+  onRetryDecrypt?(): void;
   onReact?(messageId: string, emoji: string, op: ReactionOp): void;
   loadMedia?: LoadMedia;
 }
 
-export function MessageList({ messages, onRetry, onReact, loadMedia }: Props) {
+export function MessageList({ messages, onRetry, onRetryDecrypt, onReact, loadMedia }: Props) {
   const items = useMemo(() => buildTimeline(messages), [messages]);
   const endRef = useRef<HTMLLIElement>(null);
   // Theo số tin HIỂN THỊ: một reaction mới không kéo màn hình xuống cuối.
@@ -30,6 +31,7 @@ export function MessageList({ messages, onRetry, onReact, loadMedia }: Props) {
           m={message}
           reactions={reactions}
           onRetry={onRetry}
+          onRetryDecrypt={onRetryDecrypt}
           onReact={onReact}
           loadMedia={loadMedia}
         />

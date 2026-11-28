@@ -3,7 +3,7 @@
  * Đăng xuất => stop() và xóa dữ liệu cục bộ.
  */
 import type { ControllableAnalyzer } from '../ai';
-import { createCryptoProvider, type CryptoProvider } from '../crypto';
+import { createCryptoProvider, type CryptoProvider, type PublishResult } from '../crypto';
 import { MediaService } from '../features/media/mediaService';
 import { ChatService } from '../features/messages/chatService';
 import { openStorage, type ChatStorage } from '../storage';
@@ -12,6 +12,8 @@ import { defaultTransportConfig } from '../transport/config';
 import { AuthExpiredError } from '../transport/tokenManager';
 import type { Tokens } from '../transport/types';
 import { WsClient } from '../transport/ws';
+
+export type KeyState = 'unpublished' | PublishResult;
 
 export interface Session {
   user: { userId: string; deviceId: number };
@@ -22,6 +24,9 @@ export interface Session {
   storage: ChatStorage;
   persistentStorage: boolean;
   analyzer: ControllableAnalyzer;
+  /** 'replaced' = thiết bị khác đã thay khóa của tài khoản này. */
+  keyState(): KeyState;
+  onKeyState(listener: (s: KeyState) => void): () => void;
   stop(): void;
   /** Xóa toàn bộ dữ liệu cục bộ (dùng khi đăng xuất). */
   wipe(): Promise<void>;
@@ -41,14 +46,28 @@ export async function startSession(
   // đầu tiên không phải chờ. Lỗi nạp được ghi vào trạng thái analyzer và hiện ở AiStatus.
   void analyzer.init();
   const { storage, persistent } = await openStorage(user.userId);
-  const crypto = createCryptoProvider();
+  const crypto = createCryptoProvider({
+    fetchBundle: (p) => api.getPeerBundle(p.userId, p.deviceId),
+    fetchIdentity: (p) => api.getPeerIdentity(p.userId, p.deviceId),
+  });
+  // Không tạo/nạp được khóa thì không thể chat an toàn: để lỗi chặn đăng nhập.
+  const bundle = await crypto.init(user);
 
-  // Đăng ký khóa công khai (SC2). Lỗi ở đây không chặn đăng nhập: tin vẫn nhận/gửi được ở chế độ mock.
-  try {
-    await api.putKeyBundle(await crypto.init(user));
-  } catch (e) {
-    console.warn('[session] không đăng ký được key bundle:', (e as Error).message);
-  }
+  // Công bố khóa công khai (SC2). Lỗi mạng không chặn đăng nhập: thử lại mỗi lần kết nối.
+  const keys: { state: KeyState } = { state: 'unpublished' };
+  const keyListeners = new Set<(s: KeyState) => void>();
+  const publish = async () => {
+    try {
+      let next: KeyState = 'ok';
+      if (crypto.publishKeys) next = await crypto.publishKeys(api);
+      else await api.putKeyBundle(bundle);
+      keys.state = next;
+      for (const l of keyListeners) l(next);
+    } catch (e) {
+      console.warn('[session] không công bố được khóa:', (e as Error).message);
+    }
+  };
+  await publish();
 
   const cfg = defaultTransportConfig();
   const ws = new WsClient({
@@ -65,7 +84,17 @@ export async function startSession(
     },
   });
   const chat = new ChatService({ me: user, api, ws, crypto, storage, analyzer });
+  const offOpen = ws.on('open', () => {
+    crypto.recheckIdentities?.();
+    void publish(); // bổ sung prekey đã bị người khác dùng
+  });
+  const refill = setInterval(() => void publish(), 10 * 60_000);
   await chat.start();
+  const stop = () => {
+    offOpen();
+    clearInterval(refill);
+    chat.stop();
+  };
 
   return {
     user,
@@ -76,9 +105,14 @@ export async function startSession(
     storage,
     persistentStorage: persistent,
     analyzer,
-    stop: () => chat.stop(),
+    keyState: () => keys.state,
+    onKeyState: (listener) => {
+      keyListeners.add(listener);
+      return () => keyListeners.delete(listener);
+    },
+    stop,
     wipe: async () => {
-      chat.stop();
+      stop();
       await storage.clear();
       await crypto.wipe();
     },

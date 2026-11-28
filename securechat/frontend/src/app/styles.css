@@ -415,3 +415,13 @@ td:first-child {
   width: 100%;
   margin: 0;
 }
+.safety-number {
+  display: block;
+  margin: 6px 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.security {
+  font-size: 0.85rem;
+}
