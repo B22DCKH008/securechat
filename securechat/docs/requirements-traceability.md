@@ -63,6 +63,16 @@ trong [BE2 handoff](be2-handoff.md#group-chat--pairwise-fan-out-rs31-rs34-kf17-2
 | RS34 | ✅ | `joined_seq`, `conversation_departures`, system messages, owner/member | Người vào sau chỉ thấy seq > joinedSeq; người bị xoá mất quyền, sync trả `left` |
 | RS35 | ⬜ | – | Sender Keys không làm; pairwise dùng session 1-1 |
 
+## Mở rộng ngoài kế hoạch (2026-11-28)
+
+| Tính năng | Trạng thái | Nơi implement | Ghi chú |
+|---|---|---|---|
+| Reaction emoji | ✅ client | `frontend/src/features/messages/content.ts`, `timeline.ts` | Tin E2EE thường; không đổi backend. E2EE thật chờ Signal |
+| Ảnh/video | ✅ / 🟡 | `service/attachments`, migration 000005, `features/media` | File mã hóa ở client; khóa file chỉ được bảo vệ khi có Signal; chưa resumable/chunked; chưa thử trình duyệt thật |
+
+Xem [thiết kế](media-and-reactions.md), [kiểm thử và tối ưu](testing-and-optimization.md)
+và [verification](verification-media.md).
+
 ## C/E. Scaling, reliability
 | ID | Trạng thái | Code | Ghi chú |
 |---|---|---|---|
