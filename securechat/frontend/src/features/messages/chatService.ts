@@ -26,6 +26,15 @@ import type { ApiMessage, ApiReceipt, Conversation } from '../../transport/types
 import type { ChatStorage, LocalMessage } from '../../storage';
 import { assessRisk, type RiskAnalyzer } from '../../ai';
 import {
+  analyzableText,
+  encodeMedia,
+  encodeReaction,
+  encodeText,
+  isReaction,
+  type MediaRef,
+  type ReactionOp,
+} from './content';
+import {
   errorText,
   fromWsEvent,
   fromWsReceipt,
@@ -87,6 +96,9 @@ export class ChatService extends Emitter<Events> {
       }),
       this.d.ws.on('message', (ev) => {
         const m = fromWsEvent(ev);
+        // Hội thoại do NGƯỜI KHÁC mở: tải lại danh sách để nó hiện ngay.
+        if (!this.convCache.has(m.conversationId))
+          void this.refreshConversations().catch((e) => this.fail('ws.conversation', e));
         void this.queue
           .run(m.conversationId, () => this.ingest(m.conversationId, [m], false))
           .catch((e) => this.fail('ws.message', e));
@@ -163,7 +175,31 @@ export class ChatService extends Emitter<Events> {
 
   // ---------------------------------------------------------------- gửi
   /** Mã hóa, lưu cục bộ rồi gửi. Trả về bản ghi local ngay khi đã lưu (trước khi server nhận). */
-  async sendText(
+  sendText(
+    conversationId: string,
+    text: string,
+    risk?: LocalMessage['risk'],
+  ): Promise<LocalMessage> {
+    return this.sendContent(conversationId, encodeText(text), risk);
+  }
+
+  /** File phải được upload trước (MediaService.upload); khóa file đi trong nội dung được mã hóa. */
+  sendMedia(conversationId: string, media: MediaRef): Promise<LocalMessage> {
+    return this.sendContent(conversationId, encodeMedia(media));
+  }
+
+  /** Reaction là một tin E2EE thường: đi qua đúng đường gửi, retry và đồng bộ của tin chữ. */
+  sendReaction(
+    conversationId: string,
+    targetMessageId: string,
+    emoji: string,
+    op: ReactionOp = 'add',
+  ): Promise<LocalMessage> {
+    return this.sendContent(conversationId, encodeReaction(targetMessageId, emoji, op));
+  }
+
+  /** `text` là nội dung đã mã hóa định dạng (content.ts), cũng là thứ được lưu cục bộ. */
+  private async sendContent(
     conversationId: string,
     text: string,
     risk?: LocalMessage['risk'],
@@ -212,13 +248,20 @@ export class ChatService extends Emitter<Events> {
       const conv = await this.conversation(m.conversationId);
       const peerId = peerOf(conv.members, this.d.me.userId);
       if (!peerId || m.text === null) return;
-      await this.queue.run(m.conversationId, async () => {
-        const enc = await this.d.crypto.encrypt({ userId: peerId, deviceId: 1 }, m.text!);
-        m.pending = { ciphertext: bytesToBase64(enc.ciphertext), protocolMeta: enc.protocolMeta };
-        m.status = 'sending';
-        m.error = undefined;
+      const encrypted = await this.queue.run(m.conversationId, async () => {
+        try {
+          const enc = await this.d.crypto.encrypt({ userId: peerId, deviceId: 1 }, m.text!);
+          m.pending = { ciphertext: bytesToBase64(enc.ciphertext), protocolMeta: enc.protocolMeta };
+          m.status = 'sending';
+          m.error = undefined;
+        } catch (e) {
+          m.error = errorText(e);
+        }
         await this.d.storage.putMessage(m);
+        this.emit('changed', { conversationId: m.conversationId });
+        return m.pending !== undefined;
       });
+      if (!encrypted) return;
     } else {
       m.status = 'sending';
       m.error = undefined;
@@ -226,6 +269,59 @@ export class ChatService extends Emitter<Events> {
       this.emit('changed', { conversationId: m.conversationId });
     }
     await this.transmit(id);
+  }
+
+  // ---------------------------------------------------------------- bảo mật
+  private async peerRef(conversationId: string) {
+    const conv = await this.conversation(conversationId);
+    const userId = peerOf(conv.members, this.d.me.userId);
+    if (!userId) throw new Error('hội thoại không có người nhận');
+    return { userId, deviceId: 1 };
+  }
+
+  /** null khi mô-đun mã hóa không có khóa thật. */
+  async safetyInfo(conversationId: string) {
+    if (!this.d.crypto.safetyInfo) return null;
+    return this.d.crypto.safetyInfo(await this.peerRef(conversationId));
+  }
+
+  /**
+   * Người dùng đã đối chiếu và chấp nhận mã an toàn mới. Giải mã lại tin đang chờ và gửi lại tin chưa
+   * mã hóa được. Tin đã gửi vào phiên cũ KHÔNG được mã hóa lại (server đã có bản đó).
+   */
+  async trustPeer(conversationId: string, safetyNumber: string): Promise<void> {
+    await this.d.crypto.acceptIdentity?.(await this.peerRef(conversationId), safetyNumber);
+    await this.retryDecrypt(conversationId);
+    for (const m of await this.d.storage.listMessages(conversationId)) {
+      if (m.direction === 'out' && m.status === 'failed' && !m.pending) await this.retry(m.id);
+    }
+    this.emit('changed', { conversationId });
+  }
+
+  /** Thử giải mã lại, theo thứ tự seq, các tin đến còn giữ ciphertext. */
+  retryDecrypt(conversationId: string): Promise<void> {
+    return this.queue.run(conversationId, async () => {
+      for (const m of await this.d.storage.listMessages(conversationId)) {
+        if (m.direction !== 'in' || m.status !== 'undecryptable' || !m.sealed) continue;
+        const peer = { userId: m.senderId, deviceId: senderDevice(m.sealed.protocolMeta) };
+        const bytes = base64ToBytes(m.sealed.ciphertext);
+        let text: string;
+        try {
+          text = await this.d.crypto.decrypt(peer, bytes, m.sealed.protocolMeta);
+        } catch (e) {
+          await this.d.storage.putMessage({ ...m, error: errorText(e) });
+          continue;
+        }
+        const next: LocalMessage = { ...m, text, status: 'received', error: undefined };
+        delete next.sealed;
+        await this.d.storage.putMessage(next);
+        await this.d.crypto.confirmDecrypted?.(peer, bytes);
+        if (!isReaction(text)) void this.sendReceipt(m.messageId!, 'delivered');
+        const scannable = analyzableText(text);
+        if (scannable !== null) void this.analyzeIncoming(next.id, conversationId, scannable);
+      }
+      this.emit('changed', { conversationId });
+    });
   }
 
   /** Gửi lại mọi tin còn chờ (sau khi kết nối lại), theo thứ tự tạo. */
@@ -389,12 +485,9 @@ export class ChatService extends Emitter<Events> {
 
     let text: string | null = null;
     let error: string | undefined;
+    const sender = { userId: m.senderId, deviceId: senderDevice(m.protocolMeta) };
     try {
-      text = await this.d.crypto.decrypt(
-        { userId: m.senderId, deviceId: senderDevice(m.protocolMeta) },
-        base64ToBytes(m.ciphertext),
-        m.protocolMeta ?? {},
-      );
+      text = await this.d.crypto.decrypt(sender, base64ToBytes(m.ciphertext), m.protocolMeta ?? {});
     } catch (e) {
       error = errorText(e);
     }
@@ -410,10 +503,17 @@ export class ChatService extends Emitter<Events> {
       status: text === null ? 'undecryptable' : 'received',
       createdAt: m.createdAt,
       error,
+      ...(text === null
+        ? { sealed: { ciphertext: m.ciphertext, protocolMeta: m.protocolMeta ?? {} } }
+        : {}),
     };
     await this.d.storage.putMessage(local);
-    void this.sendReceipt(m.messageId, 'delivered');
-    if (text !== null) void this.analyzeIncoming(local.id, m.conversationId, text);
+    // Chỉ sau khi plaintext đã được lưu bền mới bỏ bản dự phòng trong mô-đun mã hóa.
+    if (text !== null) await this.d.crypto.confirmDecrypted?.(sender, base64ToBytes(m.ciphertext));
+    // Reaction không cần receipt (tiết kiệm một transaction mỗi người nhận) và không hiện thành tin.
+    if (!isReaction(text)) void this.sendReceipt(m.messageId, 'delivered');
+    const scannable = text === null ? null : analyzableText(text);
+    if (scannable !== null) void this.analyzeIncoming(local.id, m.conversationId, scannable);
   }
 
   private async analyzeIncoming(id: string, conversationId: string, text: string): Promise<void> {
@@ -450,6 +550,7 @@ export class ChatService extends Emitter<Events> {
         m.direction === 'in' &&
         m.messageId &&
         m.status === 'received' &&
+        !isReaction(m.text) &&
         !readIds.has(m.messageId)
       ) {
         readIds.add(m.messageId);

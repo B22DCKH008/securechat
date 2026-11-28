@@ -60,3 +60,25 @@ func TestRetryLagAndPresenceConfiguration(t *testing.T) {
 		})
 	}
 }
+
+func TestAttachmentConfiguration(t *testing.T) {
+	t.Setenv("JWT_SECRET", "unit-test-secret-that-is-long-enough-123")
+	if c, err := Load(); err != nil || c.Attachments.Enabled {
+		t.Fatalf("attachments must be off by default: %v", err)
+	}
+	t.Setenv("ATTACHMENTS_ENABLED", "true")
+	if _, err := Load(); err == nil {
+		t.Fatal("enabled without storage settings was accepted")
+	}
+	for k, v := range map[string]string{"S3_ENDPOINT": "http://store:8333", "S3_PUBLIC_ENDPOINT": "http://localhost:9000",
+		"S3_ACCESS_KEY": "k", "S3_SECRET_KEY": "s"} {
+		t.Setenv(k, v)
+	}
+	if _, err := Load(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ATTACHMENT_URL_TTL", "2h")
+	if _, err := Load(); err == nil {
+		t.Fatal("upload URL outliving the pending row was accepted")
+	}
+}

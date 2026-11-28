@@ -16,6 +16,8 @@ var (
 		Name: "securechat_messages_duplicate_total", Help: "Idempotent retries returning an existing message (RS2)."})
 	SendLatency = promauto.NewHistogram(prometheus.HistogramOpts{
 		Name: "securechat_send_accept_seconds", Help: "Server time from receive to server-accepted ACK.", Buckets: latencyBuckets})
+	Attachments = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "securechat_attachments_total", Help: "Encrypted attachment lifecycle events."}, []string{"event"})
 	GroupFanout = promauto.NewHistogram(prometheus.HistogramOpts{
 		Name: "securechat_group_fanout_recipients", Help: "Pairwise ciphertext copies per accepted group message (RS31, KF17).",
 		Buckets: []float64{1, 2, 4, 8, 16, 31}})

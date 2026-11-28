@@ -12,7 +12,11 @@ consumer DLQ/offset (P1), thêm chat.retry, consumer lag, presence TTL theo conn
 và Redis transport. Xem
 [kế hoạch](docs/PROJECT_PLAN.md), [bàn giao BE1](docs/be1-handoff.md),
 [bàn giao BE2](docs/be2-handoff.md), kiểm chứng [BE1](docs/verification-be1.md) và
-[BE2](docs/verification-be2.md). Frontend/AI hiện vẫn là khung và contract.
+[BE2](docs/verification-be2.md). Frontend React có chat, cảnh báo AI, reaction và
+gửi ảnh/video ([frontend](frontend/README.md)). Chat 1:1 mã hóa đầu-cuối bằng
+Signal Protocol: [thiết kế và giới hạn](docs/security/e2ee.md).
+Thiết kế media/reaction: [media-and-reactions.md](docs/media-and-reactions.md).
+Hướng dẫn kiểm thử và tối ưu: [testing-and-optimization.md](docs/testing-and-optimization.md).
 
 ## Chạy nhanh
 
@@ -20,6 +24,12 @@ và Redis transport. Xem
 cp -n .env.example .env       # chỉ tạo lần đầu; đổi JWT_SECRET
 docker compose up -d --build  # postgres, migrate, redis, kafka, kafka-init, backend-a(:8081), backend-b(:8082)
 curl localhost:8081/healthz
+```
+
+Bật gửi ảnh/video (kho object SeaweedFS qua API S3, cổng `localhost:9000`):
+
+```bash
+docker compose -f docker-compose.yml -f compose.media.yml up -d --build
 ```
 
 Thử nhanh bằng REST:

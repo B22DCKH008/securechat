@@ -2,6 +2,10 @@
 import { TokenManager, type TokenStore, MemoryTokenStore } from './tokenManager';
 import type {
   Accepted,
+  AttachmentDownload,
+  ClaimedBundle,
+  KeyStatus,
+  AttachmentUpload,
   ApiMessage,
   Conversation,
   Credentials,
@@ -156,11 +160,34 @@ export class ApiClient {
     return this.request('POST', '/v1/sync', req);
   }
 
+  // ---- file đính kèm (chỉ bản mã; khóa nằm trong tin E2EE)
+  createAttachment(conversationId: string, sizeBytes: number): Promise<AttachmentUpload> {
+    return this.request('POST', `/v1/conversations/${conversationId}/attachments`, { sizeBytes });
+  }
+  completeAttachment(attachmentId: string): Promise<void> {
+    return this.request('POST', `/v1/attachments/${attachmentId}/complete`);
+  }
+  getAttachment(attachmentId: string): Promise<AttachmentDownload> {
+    return this.request('GET', `/v1/attachments/${attachmentId}`);
+  }
+
   // ---- khóa công khai (SC2)
   putKeyBundle(b: PublicKeyBundle): Promise<void> {
     return this.request('PUT', '/v1/keys/bundle', b);
   }
-  getPeerBundle(userId: string, deviceId: number): Promise<PublicKeyBundle> {
+  getKeyStatus(): Promise<KeyStatus> {
+    return this.request('GET', '/v1/keys/status');
+  }
+  /** Chỉ đọc identity key, không tiêu thụ prekey. */
+  async getPeerIdentity(userId: string, deviceId: number): Promise<string> {
+    return (
+      await this.request<{ identityKey: string }>(
+        'GET',
+        `/v1/users/${userId}/devices/${deviceId}/identity`,
+      )
+    ).identityKey;
+  }
+  getPeerBundle(userId: string, deviceId: number): Promise<ClaimedBundle> {
     return this.request('GET', `/v1/users/${userId}/devices/${deviceId}/bundle`);
   }
 }

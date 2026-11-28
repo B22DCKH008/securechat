@@ -22,7 +22,32 @@ var (
 	// current member. Nothing was stored, so the client refetches members,
 	// encrypts again and may retry with the same clientMessageId.
 	ErrMembershipChanged = errors.New("recipient ciphertexts do not match current members")
+
+	ErrAttachmentTooLarge  = errors.New("attachment exceeds the size limit")
+	ErrQuotaExceeded       = errors.New("attachment quota exceeded")
+	ErrUploadIncomplete    = errors.New("uploaded object is missing or has the wrong size")
+	ErrStorageUnavailable  = errors.New("object storage unavailable")
+	ErrAttachmentsDisabled = errors.New("attachments are not configured")
 )
+
+const (
+	AttachmentPending = "pending"
+	AttachmentReady   = "ready"
+)
+
+// Attachment is the authorization record of one encrypted blob. It never holds
+// the file key, name or type.
+type Attachment struct {
+	ID             uuid.UUID
+	ConversationID uuid.UUID
+	UploaderID     uuid.UUID
+	ObjectKey      string
+	SizeBytes      int64
+	Status         string
+	CreatedSeq     int64
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+}
 
 const (
 	KindDirect = "direct"
