@@ -50,7 +50,7 @@ export function ChatListPage({ session }: { session: Session }) {
   const logout = useAuth((s) => s.logout);
   const convs = useConversations(session.chat);
   const wsStatus = useWsStatus(session.ws);
-  const { aiEnabled, setAiEnabled } = useSettings();
+  const { aiEnabled, setAiEnabled, chatBg } = useSettings();
   const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<'chats' | 'friends'>('chats');
   useFriendsSync(api);
@@ -335,7 +335,7 @@ export function ChatListPage({ session }: { session: Session }) {
         )}
       </aside>
 
-      <section className="chat-pane">
+      <section className="chat-pane" data-bg={chatBg}>
         <Outlet />
       </section>
       {backupOpen && session.backup && (
