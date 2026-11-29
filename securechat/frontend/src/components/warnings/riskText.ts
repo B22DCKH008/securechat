@@ -1,6 +1,8 @@
 /**
  * Chuyển kết quả AI thành câu chữ hiển thị. Tách riêng để kiểm thử.
- * Nguyên tắc: KHÔNG BAO GIỜ nói "an toàn". 'none' hoặc 'unknown' (AI tắt/lỗi) = không hiện gì.
+ * Nguyên tắc: KHÔNG BAO GIỜ nói "an toàn". 'none' = không hiện gì (đã quét, không thấy dấu hiệu).
+ * 'unknown' (model chưa nạp/lỗi/quá hạn) = nói thẳng "chưa kiểm tra được" bằng một dòng xám nhẹ,
+ * để tin chưa được xét không trông giống tin đã quét sạch.
  */
 import type { RiskAssessment } from '../../ai';
 import { SENSITIVE_LABELS_VI, checkSensitive } from '../../ai/rules/sensitive';
@@ -16,6 +18,9 @@ const LABEL_VI: Record<string, string> = {
   spam: 'có dấu hiệu spam/quảng cáo rác',
 };
 
+/** Không nhắc "AI" (người dùng chỉ thấy "Chế độ cảnh báo") và không bao giờ nói "an toàn". */
+export const UNCHECKED_TEXT = 'Chưa kiểm tra được tin này';
+
 /**
  * Cho tin ĐÃ nhận: kết quả model đã lưu (StoredRisk) + luật dữ liệu nhạy cảm chạy lại trên chữ
  * (regex, rẻ; nên cả tin cũ nhận lúc chưa có luật này cũng được cảnh báo).
@@ -26,7 +31,7 @@ export function notesForStored(r: StoredRisk | undefined, text?: string | null):
     for (const s of checkSensitive(text)) {
       notes.push({
         kind: 'danger',
-        text: `Tin nhắn có chứa ${SENSITIVE_LABELS_VI[s.kind]}. Cẩn thận lừa đảo: không chia sẻ hay nhập lại thông tin này cho bất kỳ ai.`,
+        text: `Tin có chứa ${SENSITIVE_LABELS_VI[s.kind]} — đừng chia sẻ lại cho ai.`,
       });
     }
   }
@@ -40,29 +45,41 @@ export function notesForStored(r: StoredRisk | undefined, text?: string | null):
   if (r.badUrls?.length)
     notes.push({
       kind: 'danger',
-      text: 'Chứa liên kết đáng ngờ — đừng bấm vào nếu chưa chắc chắn.',
+      text: 'Có liên kết đáng ngờ — đừng bấm nếu chưa chắc chắn.',
     });
+  if (r.level === 'unknown' && notes.length === 0) {
+    notes.push({ kind: 'info', text: UNCHECKED_TEXT });
+  }
   return notes;
 }
 
-/** Cho tin SẮP GỬI (đọc từ RiskAssessment đầy đủ, gồm cả luật nhạy cảm). */
+/**
+ * Cho tin SẮP GỬI: CHỈ dữ liệu nhạy cảm (luật regex, chắc chắn) mới chặn hỏi lại. Nhãn lừa đảo/spam/
+ * link xấu của model KHÔNG chặn: model đoán sai không hiếm, và hộp thoại lặp lại sẽ bị bấm qua
+ * mà không đọc. Những nhãn đó chỉ hiện sau khi gửi, dưới bong bóng.
+ */
 export function notesForOutgoing(r: RiskAssessment): RiskNote[] {
+  return r.sensitive.map((s) => ({
+    kind: 'danger' as const,
+    text: `Có vẻ chứa ${SENSITIVE_LABELS_VI[s.kind]}.`,
+  }));
+}
+
+export const SENT_SENSITIVE_TEXT = 'Tin này có chứa thông tin nhạy cảm';
+/** Trung tính: không dùng chữ "lừa đảo"/"spam" lên tin của chính người gửi (model có thể sai). */
+export const SENT_FLAGGED_TEXT = 'Tin này có thể bị người nhận cảnh báo';
+
+/**
+ * Cho tin ĐÃ GỬI (phía người gửi): dòng xám nhẹ, không phải khung cảnh báo. Không có dòng
+ * "chưa kiểm tra được" ở phía này: người gửi không cần biết tin của mình có được quét hay không.
+ */
+export function notesForSent(r: StoredRisk | undefined, text?: string | null): RiskNote[] {
   const notes: RiskNote[] = [];
-  for (const s of r.sensitive) {
-    notes.push({
-      kind: 'danger',
-      text: `Tin nhắn có vẻ chứa ${SENSITIVE_LABELS_VI[s.kind]}. Chỉ gửi nếu bạn chắc chắn người nhận đáng tin.`,
-    });
+  if (text && checkSensitive(text).length > 0) {
+    notes.push({ kind: 'info', text: SENT_SENSITIVE_TEXT });
   }
-  if (r.message.status === 'ok' && r.message.label && LABEL_VI[r.message.label]) {
-    notes.push({ kind: 'warning', text: `Nội dung ${LABEL_VI[r.message.label]}.` });
-  }
-  if (r.urls.some((u) => u.status === 'ok' && u.label === 'malicious')) {
-    // Model URL chưa đạt ngưỡng chất lượng (meetsBar=false), nên không khẳng định "độc hại".
-    notes.push({
-      kind: 'danger',
-      text: 'Tin chứa liên kết có dấu hiệu đáng ngờ — hãy kiểm tra lại trước khi gửi.',
-    });
+  if (r && ((r.label && LABEL_VI[r.label]) || r.badUrls?.length)) {
+    notes.push({ kind: 'info', text: SENT_FLAGGED_TEXT });
   }
   return notes;
 }

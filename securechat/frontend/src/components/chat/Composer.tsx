@@ -19,7 +19,8 @@ interface Props {
 }
 
 /**
- * Luồng gửi (doc §3.1): kiểm tra tin sắp gửi → nếu có cảnh báo (nhạy cảm/spam/scam/URL xấu) hỏi lại →
+ * Luồng gửi (doc §3.1): kiểm tra tin sắp gửi → CHỈ khi có dữ liệu nhạy cảm (OTP, mật khẩu, số thẻ...)
+ * mới hỏi lại → gửi. Nhãn lừa đảo/spam/link xấu của model không chặn, chỉ hiện dưới bong bóng sau khi
  * gửi. AI lỗi hoặc quá hạn KHÔNG chặn việc gửi (chỉ không có đánh giá).
  */
 export function Composer({ analyzer, aiEnabled, disabled, onSend, onAttach }: Props) {
@@ -66,7 +67,7 @@ export function Composer({ analyzer, aiEnabled, disabled, onSend, onAttach }: Pr
     try {
       const a = await assessRisk(analyzer, t, { outgoing: true });
       const notes = notesForOutgoing(a);
-      if (notes.some((n) => n.kind !== 'info')) setPending({ text: t, assessment: a, notes });
+      if (notes.length > 0) setPending({ text: t, assessment: a, notes });
       else finish(t, a);
     } finally {
       setChecking(false);

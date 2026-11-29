@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { notesForOutgoing, notesForStored } from '../../src/components/warnings/riskText';
+import {
+  SENT_FLAGGED_TEXT,
+  SENT_SENSITIVE_TEXT,
+  UNCHECKED_TEXT,
+  notesForOutgoing,
+  notesForSent,
+  notesForStored,
+} from '../../src/components/warnings/riskText';
 import type { RiskAssessment } from '../../src/ai';
+import type { StoredRisk } from '../../src/storage';
 
 const base = (over: Partial<RiskAssessment>): RiskAssessment => ({
   level: 'none',
@@ -20,8 +28,19 @@ describe('notesForStored (tin nhận)', () => {
     expect(notesForStored({ level: 'warn', label: 'spam' })[0]!.kind).toBe('warning');
     expect(notesForStored({ level: 'warn', badUrls: ['http://x'] })[0]!.kind).toBe('danger');
   });
-  it('AI không chạy được => không hiện ghi chú nào', () => {
-    expect(notesForStored({ level: 'unknown' })).toEqual([]);
+  it('model không chạy được => báo "chưa kiểm tra được", mức info, không nói "an toàn"', () => {
+    const n = notesForStored({ level: 'unknown' });
+    expect(n).toEqual([{ kind: 'info', text: UNCHECKED_TEXT }]);
+    expect(n[0]!.text).not.toMatch(/an toàn|AI/);
+  });
+  it('tin đã quét sạch (none) khác tin chưa quét (unknown)', () => {
+    expect(notesForStored({ level: 'none' })).toEqual([]);
+    expect(notesForStored({ level: 'unknown' })).not.toEqual([]);
+  });
+  it('dữ liệu nhạy cảm: nêu loại + việc nên làm, ngắn, không gọi người gửi là lừa đảo', () => {
+    const n = notesForStored({ level: 'none' }, 'mật khẩu là Abc12345');
+    expect(n[0]!.text).toBe('Tin có chứa mật khẩu — đừng chia sẻ lại cho ai.');
+    expect(n[0]!.text).not.toMatch(/lừa đảo/);
   });
   it('tin đến chứa OTP => cảnh báo đỏ, kể cả khi model không chạy', () => {
     const n = notesForStored({ level: 'unknown' }, 'otp 123456');
@@ -41,25 +60,25 @@ describe('notesForOutgoing (tin sắp gửi)', () => {
     const n = notesForOutgoing(base({ level: 'warn', sensitive: [{ kind: 'card_number' }] }));
     expect(n.map((x) => x.text).join(' ')).not.toMatch(/\d{6,}/);
   });
-  it('URL bị model đánh dấu: nói "đáng ngờ", không khẳng định "độc hại" (model chưa đạt ngưỡng)', () => {
-    const n = notesForOutgoing(
-      base({
-        level: 'warn',
-        urls: [
-          {
-            url: 'http://x.test',
-            status: 'ok',
-            label: 'malicious',
-            confidence: 0.9,
-            modelVersion: 'v',
-            latencyMs: 1,
-          },
-        ],
-      }),
-    );
-    expect(n).toHaveLength(1);
-    expect(n[0]!.text).toMatch(/đáng ngờ/);
-    expect(n[0]!.text).not.toMatch(/độc hại/);
+  it('nhãn model (scam/spam/URL xấu) KHÔNG chặn trước khi gửi', () => {
+    const url = {
+      url: 'http://x.test',
+      status: 'ok' as const,
+      label: 'malicious' as const,
+      confidence: 0.9,
+      modelVersion: 'v',
+      latencyMs: 1,
+    };
+    const scam = base({
+      level: 'warn',
+      message: { status: 'ok', label: 'scam', confidence: 0.9, modelVersion: 'v', latencyMs: 1 },
+      urls: [url],
+    });
+    expect(notesForOutgoing(scam)).toEqual([]);
+  });
+  it('hộp thoại nêu loại dữ liệu, không khẳng định lừa đảo', () => {
+    const n = notesForOutgoing(base({ level: 'warn', sensitive: [{ kind: 'otp' }] }));
+    expect(n[0]!.text).toBe('Có vẻ chứa mã OTP / mã xác thực.');
   });
   it('AI timeout → không ghi chú (không chặn gửi)', () => {
     expect(notesForOutgoing(base({ level: 'unknown', message: { status: 'timeout' } }))).toEqual(
@@ -68,5 +87,34 @@ describe('notesForOutgoing (tin sắp gửi)', () => {
   });
   it('tin sạch → không ghi chú', () => {
     expect(notesForOutgoing(base({}))).toEqual([]);
+  });
+});
+
+describe('notesForSent (tin của mình, đã gửi)', () => {
+  it('nhãn lừa đảo/spam/URL xấu => dòng xám trung tính, không nhắc "lừa đảo"', () => {
+    const risks: StoredRisk[] = [
+      { level: 'warn', label: 'scam' },
+      { level: 'warn', label: 'spam' },
+      { level: 'warn', badUrls: ['http://x'] },
+    ];
+    for (const r of risks) {
+      const n = notesForSent(r);
+      expect(n).toEqual([{ kind: 'info', text: SENT_FLAGGED_TEXT }]);
+    }
+    expect(SENT_FLAGGED_TEXT).not.toMatch(/lừa đảo|spam|an toàn|AI/i);
+  });
+  it('có dữ liệu nhạy cảm => dòng xám "có chứa thông tin nhạy cảm"', () => {
+    expect(notesForSent({ level: 'none' }, 'otp 123456')).toEqual([
+      { kind: 'info', text: SENT_SENSITIVE_TEXT },
+    ]);
+  });
+  it('tin sạch hoặc chưa kiểm tra được => không hiện gì ở phía người gửi', () => {
+    expect(notesForSent({ level: 'none', label: 'benign' }, 'hẹn 7h nhé')).toEqual([]);
+    expect(notesForSent({ level: 'unknown' }, 'hẹn 7h nhé')).toEqual([]);
+    expect(notesForSent(undefined)).toEqual([]);
+  });
+  it('mọi dòng phía người gửi đều là mức info (không phải khung đỏ/vàng)', () => {
+    const n = notesForSent({ level: 'warn', label: 'scam' }, 'otp 123456');
+    expect(n.every((x) => x.kind === 'info')).toBe(true);
   });
 });

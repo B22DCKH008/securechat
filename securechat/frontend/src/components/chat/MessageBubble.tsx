@@ -96,9 +96,11 @@ export function MessageBubble({
               {mine && <StatusMark m={m} />}
             </span>
           </div>
-          {!mine && (
-            <RiskBanner risk={m.risk} text={m.text === null ? null : analyzableText(m.text)} />
-          )}
+          <RiskBanner
+            mine={mine}
+            risk={m.risk}
+            text={m.text === null ? null : analyzableText(m.text)}
+          />
         </div>
         <div className="bubble-foot">
           {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
