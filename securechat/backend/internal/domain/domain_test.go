@@ -59,10 +59,14 @@ func TestValidGroupTitle(t *testing.T) {
 	if got, ok := ValidGroupTitle("  Nhóm đồ án  "); !ok || got != "Nhóm đồ án" {
 		t.Fatal("trim")
 	}
-	for _, bad := range []string{"", "   ", strings.Repeat("ă", MaxGroupTitle+1)} {
-		if _, ok := ValidGroupTitle(bad); ok {
-			t.Fatalf("accepted %q", bad)
+	// Blank = unnamed group (stored as NULL; clients show member names).
+	for _, blank := range []string{"", "   "} {
+		if got, ok := ValidGroupTitle(blank); !ok || got != "" {
+			t.Fatalf("blank %q rejected", blank)
 		}
+	}
+	if _, ok := ValidGroupTitle(strings.Repeat("ă", MaxGroupTitle+1)); ok {
+		t.Fatal("over-long title accepted")
 	}
 	if _, ok := ValidGroupTitle(strings.Repeat("ă", MaxGroupTitle)); !ok {
 		t.Fatal("rune length")

@@ -46,7 +46,7 @@ describe('Composer', () => {
     expect((screen.getByLabelText('Nhập tin nhắn') as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('AI phát hiện scam: hỏi lại; "Sửa lại" không gửi, "Vẫn gửi" mới gửi', async () => {
+  it('model phát hiện scam: KHÔNG chặn, gửi thẳng kèm kết quả đánh giá', async () => {
     const onSend = vi.fn();
     const a = fakeAnalyzer({
       analyzeMessage: async () => ({
@@ -60,7 +60,18 @@ describe('Composer', () => {
     render(<Composer analyzer={a} aiEnabled onSend={onSend} />);
     type('trúng thưởng, bấm vào link');
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
+    await waitFor(() => expect(onSend).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(onSend.mock.calls[0]![1]?.message).toMatchObject({ label: 'scam' });
+  });
+
+  it('dữ liệu nhạy cảm: hỏi lại; "Sửa lại" không gửi, "Vẫn gửi" mới gửi', async () => {
+    const onSend = vi.fn();
+    render(<Composer analyzer={fakeAnalyzer()} aiEnabled onSend={onSend} />);
+    type('mã otp của mình là 482913');
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
     await screen.findByRole('alertdialog');
+    expect(screen.getByText('Tin nhắn có thông tin nhạy cảm')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sửa lại' }));
     expect(onSend).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).toBeNull();

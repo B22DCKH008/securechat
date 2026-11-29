@@ -175,17 +175,19 @@ describe('nhận', () => {
     expect((await storage.getCursor(CONV)).seq).toBe(2);
   });
 
-  it('tin hệ thống của nhóm (kind=system): không giải mã, không ack, không lưu, vẫn tiến cursor', async () => {
+  it('tin hệ thống của nhóm (kind=system): không giải mã, không ack, lưu để hiển thị, tiến cursor', async () => {
     const { ws, storage } = await started();
     ws.fire('message', wsMessage(1, { kind: 'system', ciphertext: '' }));
     ws.fire('message', wsMessage(2));
     await settle();
-    expect((await storage.listMessages(CONV)).map((m) => m.seq)).toEqual([2]);
-    expect(ws.acks).toEqual([{ id: 'm2', state: 'delivered' }]);
+    const ms = await storage.listMessages(CONV);
+    expect(ms.map((m) => m.seq)).toEqual([1, 2]);
+    expect(ms[0]!.text).toBeNull(); // không có nội dung để giải mã
+    expect(ws.acks).toEqual([{ id: 'm2', state: 'delivered' }]); // chỉ tin thường mới ack
     expect((await storage.getCursor(CONV)).seq).toBe(2);
   });
 
-  it('tin hệ thống đến qua sync cũng bị bỏ qua nhưng cursor đi tiếp', async () => {
+  it('tin hệ thống đến qua sync cũng được lưu, cursor đi tiếp', async () => {
     const { ws, api, storage } = await started();
     api.syncPages.push({
       conversations: [
@@ -199,17 +201,17 @@ describe('nhận', () => {
     });
     ws.fire('resync');
     await settle();
-    expect((await storage.listMessages(CONV)).map((m) => m.seq)).toEqual([2]);
+    expect((await storage.listMessages(CONV)).map((m) => m.seq)).toEqual([1, 2]);
     expect((await storage.getCursor(CONV)).seq).toBe(2);
   });
 
-  it('danh sách hội thoại từ server: bỏ nhóm, chỉ giữ chat 1:1', async () => {
+  it('danh sách hội thoại từ server: giữ cả chat 1:1 và nhóm', async () => {
     const { svc, api, storage } = await started();
     const [direct] = await api.listConversations();
     api.listConversations.mockResolvedValueOnce([direct!, { ...direct!, id: 'g1', kind: 'group' }]);
     const list = await svc.refreshConversations();
-    expect(list.map((c) => c.id)).toEqual([direct!.id]);
-    expect((await storage.listConversations()).map((c) => c.id)).toEqual([direct!.id]);
+    expect(list.map((c) => c.id)).toEqual([direct!.id, 'g1']);
+    expect((await storage.listConversations()).map((c) => c.id)).toEqual([direct!.id, 'g1']);
   });
 
   it('base64 hỏng không làm sập', async () => {

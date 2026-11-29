@@ -1,5 +1,11 @@
 import type { Conversation } from '../transport/types';
-import { sortMessages, type ChatStorage, type Cursor, type LocalMessage } from './types';
+import {
+  sortMessages,
+  type ChatDump,
+  type ChatStorage,
+  type Cursor,
+  type LocalMessage,
+} from './types';
 
 /** Lưu trong RAM — dùng cho test và khi IndexedDB không dùng được. */
 export class MemoryStorage implements ChatStorage {
@@ -53,5 +59,20 @@ export class MemoryStorage implements ChatStorage {
     this.msgs.clear();
     this.cursors.clear();
     this.convs.clear();
+  }
+  async exportAll(): Promise<ChatDump> {
+    return structuredClone({
+      messages: [...this.msgs.values()],
+      cursors: [...this.cursors].map(([conversationId, c]) => ({ conversationId, ...c })),
+      conversations: [...this.convs.values()],
+    });
+  }
+  async importAll(dump: ChatDump) {
+    const d = structuredClone(dump);
+    this.msgs = new Map(d.messages.map((m) => [m.id, m]));
+    this.cursors = new Map(
+      d.cursors.map(({ conversationId, seq, receiptSeq }) => [conversationId, { seq, receiptSeq }]),
+    );
+    this.convs = new Map(d.conversations.map((c) => [c.id, c]));
   }
 }

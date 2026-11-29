@@ -156,7 +156,7 @@ REST (all authenticated):
 | --- | --- |
 | `POST /v1/conversations/group` `{title, memberUserIds}` | caller = owner; ≤ 32 members incl. owner; seq 1 = `group_created` |
 | `GET /v1/conversations/{id}/members` | members only; the list a client encrypts for |
-| `POST /v1/conversations/{id}/members` `{userIds}` | owner only; existing members ignored (no-op if none new) |
+| `POST /v1/conversations/{id}/members` `{userIds}` → `{members, pendingUserIds}` | any member (since 2026-11-30, see "Join approval"); existing members ignored (no-op if none new) |
 | `DELETE /v1/conversations/{id}/members/{userId}` | owner removes; anyone removes itself (leave); owner leaving promotes the earliest member |
 | `PATCH /v1/conversations/{id}` `{title}` | owner only |
 
@@ -207,6 +207,29 @@ Not done / next decisions:
 
 - Multi-device: one copy per recipient (`device_id` stored, PK is
   `(message_id, recipient_id)`); RS9/SC4 still need a joint decision.
+### Join approval (2026-11-30, migration `000012_group_join_approval`)
+
+Any member may add people. `conversations.join_approval` decides what happens:
+
+- `auto` (default for new groups): the add takes effect at once (`members_added`, actor = the member).
+- `manual`: the owner's adds are immediate; a non-owner's add only creates rows in
+  `group_join_requests(conversation_id, user_id, requested_by, created_at)` and a
+  `join_requested` system message; `POST .../members` returns them in `pendingUserIds`.
+- Groups that existed before the migration start as `manual` (the old owner-only gatekeeping).
+
+| Path | Rule |
+| --- | --- |
+| `GET /v1/conversations/{id}/join-requests` → `{requests:[{userId, username, requestedBy, createdAt}]}` | members only |
+| `POST /v1/conversations/{id}/join-requests/{userId}/approve` | owner only; adds the user (`members_added`, actor = owner); 404 if no such request |
+| `DELETE /v1/conversations/{id}/join-requests/{userId}` | owner only; `join_request_declined`; 404 if no such request |
+| `PUT /v1/conversations/{id}/join-approval` `{joinApproval:"auto"\|"manual"}` | owner only; `join_approval_changed` (`system.joinApproval` = new mode); same mode = no-op |
+
+`GET /v1/conversations` returns `joinApproval` for groups. Every change above is a
+system message with its own seq (gapless), like the other membership changes; a
+direct add clears a pending request for the same user. Pending users are not
+members: no history, no ciphertext copies. Covered by
+`tests/integration/join_approval_test.go`.
+
 - Sender Keys (RS35), admin roles, invite links and a large-group fan-out
   benchmark (RS33, k6) are not implemented.
 - Receipts are still pushed in realtime only to the message sender; other

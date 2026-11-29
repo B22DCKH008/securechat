@@ -29,13 +29,24 @@ export const MEDIA_TYPES = {
 } as const;
 
 export type MediaMime = keyof typeof MEDIA_TYPES;
-export type MediaKind = (typeof MEDIA_TYPES)[MediaMime];
+/** 'image' | 'video' hiển thị trực tiếp; 'file' (Word, Excel, PDF, zip…) chỉ để tải về, không bao giờ mở inline. */
+export type MediaKind = (typeof MEDIA_TYPES)[MediaMime] | 'file';
+
+export const MAX_FILE_NAME = 255;
+
+/** Phân loại file người dùng chọn: ảnh/video theo allowlist, còn lại là file đính kèm. */
+export function kindOf(mime: string): MediaKind {
+  return isMediaMime(mime) ? MEDIA_TYPES[mime] : 'file';
+}
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 
 export interface MediaRef {
   kind: MediaKind;
-  mime: MediaMime;
+  /** image/video: thuộc allowlist. file: kiểu do người gửi khai (chỉ để hiển thị, không tin cậy). */
+  mime: string;
+  /** Tên file gốc (chỉ có với kind 'file'; nằm trong phần E2EE nên server không thấy). */
+  name?: string;
   attachmentId: string;
   /** base64: khóa AES-256-GCM riêng cho file này */
   key: string;
@@ -104,7 +115,16 @@ function bytesLength(v: unknown): number {
 function parseMedia(v: unknown): MediaRef | null {
   if (typeof v !== 'object' || v === null) return null;
   const m = v as Record<string, unknown>;
-  if (!isMediaMime(m.mime) || m.kind !== MEDIA_TYPES[m.mime]) return null;
+  let name: string | undefined;
+  if (m.kind === 'file') {
+    if (typeof m.mime !== 'string' || m.mime.length > 100 || !/^[\w.+-]+\/[\w.+-]+$/.test(m.mime))
+      return null;
+    if (isMediaMime(m.mime)) return null; // ảnh/video phải đi đúng kind của chúng
+    if (typeof m.name !== 'string' || m.name.length < 1 || m.name.length > MAX_FILE_NAME)
+      return null;
+    // eslint-disable-next-line no-control-regex
+    name = m.name.replace(/[\u0000-\u001f\u007f/\\]/g, '_');
+  } else if (!isMediaMime(m.mime) || m.kind !== MEDIA_TYPES[m.mime]) return null;
   if (typeof m.attachmentId !== 'string' || !UUID.test(m.attachmentId)) return null;
   if (bytesLength(m.key) !== 32 || bytesLength(m.iv) !== 12 || bytesLength(m.sha256) !== 32)
     return null;
@@ -112,7 +132,8 @@ function parseMedia(v: unknown): MediaRef | null {
     return null;
   return {
     kind: m.kind as MediaKind,
-    mime: m.mime,
+    mime: m.mime as string,
+    ...(name !== undefined ? { name } : {}),
     attachmentId: m.attachmentId,
     key: m.key as string,
     iv: m.iv as string,

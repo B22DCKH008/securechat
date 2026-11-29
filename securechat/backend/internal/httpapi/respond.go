@@ -46,6 +46,12 @@ func writeError(w http.ResponseWriter, log *slog.Logger, err error) {
 		// The cause can contain internal endpoints: log it, never return it.
 		log.Warn("object storage unavailable", "err", err)
 		writeJSON(w, http.StatusServiceUnavailable, errorBody{"storage_unavailable"})
+	case errors.Is(err, domain.ErrBackupStale):
+		writeJSON(w, http.StatusConflict, errorBody{"backup_stale"})
+	case errors.Is(err, domain.ErrAvatarTooLarge):
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorBody{"avatar_too_large"})
+	case errors.Is(err, domain.ErrBackupTooLarge):
+		writeJSON(w, http.StatusRequestEntityTooLarge, errorBody{"backup_too_large"})
 	case errors.Is(err, domain.ErrRateLimited):
 		writeJSON(w, http.StatusTooManyRequests, errorBody{"rate_limited"})
 	default:

@@ -42,6 +42,7 @@ func GetOrCreateDirect(ctx context.Context, tx pgx.Tx, a, b uuid.UUID) (domain.C
 func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain.Conversation, error) {
 	rows, err := db.Query(ctx, `
 		SELECT c.id, c.kind, c.title, c.created_by, c.last_seq, m.joined_seq, c.created_at,
+		       CASE WHEN c.kind = 'group' THEN c.join_approval ELSE '' END,
 		       ARRAY(SELECT m2.user_id FROM conversation_members m2 WHERE m2.conversation_id = c.id
 		             ORDER BY m2.joined_at, m2.user_id),
 		       (SELECT jsonb_agg(jsonb_build_object('userId', m2.user_id, 'username', u.username)
@@ -59,7 +60,7 @@ func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain
 	var out []domain.Conversation
 	for rows.Next() {
 		var c domain.Conversation
-		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.Members, &c.Participants); err != nil {
+		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.JoinApproval, &c.Members, &c.Participants); err != nil {
 			return nil, err
 		}
 		c.MemberUsernames = make(map[string]string, len(c.Participants))

@@ -27,7 +27,14 @@ type Limiter interface {
 	Allow(ctx context.Context, scope, subject string) bool
 }
 
+// PresenceReader reports whether a user has a live WebSocket connection on any instance.
+type PresenceReader interface {
+	IsOnline(ctx context.Context, userID uuid.UUID) (bool, error)
+}
+
 type Deps struct {
+	// Presence is advisory (Redis); nil reports everyone offline.
+	Presence PresenceReader
 	// Attachments is nil when no object store is configured.
 	Attachments *attachments.Service
 	Messaging   *messaging.Service
@@ -69,6 +76,18 @@ func NewRouter(d Deps) http.Handler {
 
 	authed := func(h http.HandlerFunc) http.Handler { return d.Auth.Middleware(a.rateLimit(h)) }
 	mux.Handle("GET /v1/me", authed(a.currentUser))
+	mux.Handle("GET /v1/users/{id}/avatar", authed(a.getAvatar))
+	mux.Handle("PUT /v1/me/avatar", authed(a.putAvatar))
+	mux.Handle("DELETE /v1/me/avatar", authed(a.deleteAvatar))
+	mux.Handle("GET /v1/friends", authed(a.listFriends))
+	mux.Handle("POST /v1/friends/{userId}", authed(a.requestFriend))
+	mux.Handle("POST /v1/friends/{userId}/accept", authed(a.acceptFriend))
+	mux.Handle("DELETE /v1/friends/{userId}", authed(a.removeFriend))
+	mux.Handle("GET /v1/nicknames", authed(a.listNicknames))
+	mux.Handle("PUT /v1/nicknames/{userId}", authed(a.setNickname))
+	mux.Handle("GET /v1/backup", authed(a.getKeyBackup))
+	mux.Handle("PUT /v1/backup", authed(a.putKeyBackup))
+	mux.Handle("DELETE /v1/backup", authed(a.deleteKeyBackup))
 	mux.Handle("GET /v1/users/search", authed(a.searchUsers))
 	mux.Handle("GET /v1/conversations", authed(a.listConversations))
 	mux.Handle("POST /v1/conversations", authed(a.createConversation))
@@ -77,8 +96,13 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("GET /v1/conversations/{id}/members", authed(a.listMembers))
 	mux.Handle("POST /v1/conversations/{id}/members", authed(a.addMembers))
 	mux.Handle("DELETE /v1/conversations/{id}/members/{userId}", authed(a.removeMember))
+	mux.Handle("GET /v1/conversations/{id}/join-requests", authed(a.listJoinRequests))
+	mux.Handle("POST /v1/conversations/{id}/join-requests/{userId}/approve", authed(a.approveJoinRequest))
+	mux.Handle("DELETE /v1/conversations/{id}/join-requests/{userId}", authed(a.declineJoinRequest))
+	mux.Handle("PUT /v1/conversations/{id}/join-approval", authed(a.setJoinApproval))
 	mux.Handle("GET /v1/conversations/{id}/messages", authed(a.history))
 	mux.Handle("POST /v1/conversations/{id}/messages", authed(a.sendMessage))
+	mux.Handle("GET /v1/conversations/{id}/presence", authed(a.presence))
 	mux.Handle("POST /v1/messages/{id}/receipts", authed(a.receipt))
 	mux.Handle("POST /v1/sync", authed(a.sync))
 	mux.Handle("POST /v1/conversations/{id}/attachments", authed(a.createAttachment))

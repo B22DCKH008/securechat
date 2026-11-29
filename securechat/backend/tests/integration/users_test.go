@@ -90,11 +90,20 @@ func TestAccountDirectoryAPI(t *testing.T) {
 	if len(literal.Users) != 1 || literal.Users[0].Username != "directory_b" {
 		t.Fatalf("underscore acted as a wildcard: %+v", literal)
 	}
+	// Keyword anywhere in the name, case-insensitive; names starting with it first.
+	contains := search("/v1/users/search?q=TORY")
+	if len(contains.Users) != 3 {
+		t.Fatalf("substring search: %+v", contains)
+	}
+	short := search("/v1/users/search?q=xa")
+	if len(short.Users) != 1 || short.Users[0].Username != "directoryXa" {
+		t.Fatalf("short keyword: %+v", short)
+	}
 	empty := search("/v1/users/search?q=nobody_matches")
 	if empty.Users == nil || len(empty.Users) != 0 || empty.HasMore {
 		t.Fatal("empty result must be []")
 	}
-	for _, query := range []string{"", "q=di", "q=dir%25", "q=ti%E1%BA%BFng", "q=" + strings.Repeat("a", 33),
+	for _, query := range []string{"", "q=%20", "q=dir%25", "q=ti%E1%BA%BFng", "q=" + strings.Repeat("a", 33),
 		"q=directory&limit=0", "q=directory&limit=51", "q=directory&limit=no", "q=directory&limit=9223372036854775808"} {
 		request(t, s.URL, "GET", "/v1/users/search?"+query, tokens.AccessToken, nil, 400)
 	}

@@ -9,7 +9,13 @@
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Conversation } from '../transport/types';
-import { sortMessages, type ChatStorage, type Cursor, type LocalMessage } from './types';
+import {
+  sortMessages,
+  type ChatDump,
+  type ChatStorage,
+  type Cursor,
+  type LocalMessage,
+} from './types';
 
 interface Schema extends DBSchema {
   messages: {
@@ -82,6 +88,29 @@ export class IndexedDbStorage implements ChatStorage {
   }
   listConversations() {
     return this.db.getAll('conversations');
+  }
+  async exportAll(): Promise<ChatDump> {
+    const tx = this.db.transaction(['messages', 'cursors', 'conversations'], 'readonly');
+    const [messages, cursors, conversations] = await Promise.all([
+      tx.objectStore('messages').getAll(),
+      tx.objectStore('cursors').getAll(),
+      tx.objectStore('conversations').getAll(),
+    ]);
+    await tx.done;
+    return { messages, cursors, conversations };
+  }
+  async importAll(dump: ChatDump) {
+    const tx = this.db.transaction(['messages', 'cursors', 'conversations'], 'readwrite');
+    const ms = tx.objectStore('messages');
+    const cs = tx.objectStore('cursors');
+    const vs = tx.objectStore('conversations');
+    await Promise.all([ms.clear(), cs.clear(), vs.clear()]);
+    await Promise.all([
+      ...dump.messages.map((m) => ms.put(m)),
+      ...dump.cursors.map((c) => cs.put(c)),
+      ...dump.conversations.map((c) => vs.put(c)),
+      tx.done,
+    ]);
   }
   async clear() {
     const tx = this.db.transaction(['messages', 'cursors', 'conversations'], 'readwrite');

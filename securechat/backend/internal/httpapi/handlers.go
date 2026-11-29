@@ -130,6 +130,34 @@ func (a *api) listMembers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"members": members})
 }
 
+// presence reports which OTHER members of the conversation are connected right now.
+// Members only, so it cannot be used to probe arbitrary users. Advisory: when Redis
+// is unavailable the user is reported offline.
+func (a *api) presence(w http.ResponseWriter, r *http.Request) {
+	uid, _ := auth.UserID(r.Context())
+	convID, err := pathUUID(r, "id")
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	members, err := a.Messaging.ListMembers(r.Context(), uid, convID)
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	online := []uuid.UUID{}
+	for _, m := range members {
+		if m.UserID == uid || a.Presence == nil {
+			continue
+		}
+		if ok, err := a.Presence.IsOnline(r.Context(), m.UserID); err == nil && ok {
+			online = append(online, m.UserID)
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"online": online})
+}
+
 func (a *api) addMembers(w http.ResponseWriter, r *http.Request) {
 	uid, _ := auth.UserID(r.Context())
 	convID, err := pathUUID(r, "id")
@@ -144,12 +172,18 @@ func (a *api) addMembers(w http.ResponseWriter, r *http.Request) {
 		writeError(w, a.Log, err)
 		return
 	}
-	members, err := a.Messaging.AddMembers(r.Context(), uid, convID, req.UserIDs)
+	// Any member may add; in a "manual" group a non-owner's add only creates
+	// join requests (pendingUserIds) for the owner to approve.
+	res, err := a.Messaging.AddOrRequestMembers(r.Context(), uid, convID, req.UserIDs)
 	if err != nil {
 		writeError(w, a.Log, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"members": members})
+	pending := res.Pending
+	if pending == nil {
+		pending = []uuid.UUID{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"members": res.Members, "pendingUserIds": pending})
 }
 
 // removeMember: owner removes {userId}; any member removes itself to leave.

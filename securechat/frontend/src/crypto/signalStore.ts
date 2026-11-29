@@ -14,6 +14,10 @@ export interface KeyValueStore {
   /** Hoặc ghi tất cả, hoặc không ghi gì. */
   commit(writes: Writes): Promise<void>;
   clear(): Promise<void>;
+  /** Toàn bộ cặp khóa-giá trị (cho bản sao lưu mã hóa). */
+  entries?(): Promise<[string, unknown][]>;
+  /** Thay toàn bộ nội dung trong MỘT giao dịch (khôi phục bản sao lưu). */
+  replaceAll?(entries: [string, unknown][]): Promise<void>;
 }
 
 export class MemoryKeyValueStore implements KeyValueStore {
@@ -31,6 +35,13 @@ export class MemoryKeyValueStore implements KeyValueStore {
   }
   async clear() {
     this.data.clear();
+  }
+  async entries(): Promise<[string, unknown][]> {
+    return [...this.data].map(([k, v]) => [k, structuredClone(v)]);
+  }
+  async replaceAll(entries: [string, unknown][]) {
+    this.data.clear();
+    for (const [k, v] of entries) this.data.set(k, structuredClone(v));
   }
 }
 
@@ -53,6 +64,17 @@ export async function openIndexedDbKeyStore(userId: string): Promise<KeyValueSto
     },
     async clear() {
       await db.clear(STORE);
+    },
+    async entries() {
+      const tx = db.transaction(STORE, 'readonly');
+      const [keys, values] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()]);
+      await tx.done;
+      return keys.map((k, i) => [String(k), values[i]] as [string, unknown]);
+    },
+    async replaceAll(entries) {
+      const tx = db.transaction(STORE, 'readwrite');
+      await tx.store.clear();
+      await Promise.all([...entries.map(([k, v]) => tx.store.put(v, k)), tx.done]);
     },
   };
 }

@@ -311,7 +311,7 @@ export class WsClient extends Emitter<Events> {
   /** Kiểm giới hạn trước khi gửi. Ném WsSendError('too_large' | 'meta_too_large'). */
   static validate(payload: SendPayload): void {
     // 1:1 có `ciphertext`; nhóm có `ciphertexts` (mỗi thành viên một bản). Giới hạn tính trên tổng.
-    // Chưa tính `protocolMeta` của từng bản vì giao diện chưa gửi tin nhóm.
+    // `protocolMeta` của từng bản (Signal: vài chục byte) do server giới hạn 1024 B mỗi bản.
     const copies = [
       ...(payload.ciphertext !== undefined ? [payload.ciphertext] : []),
       ...(payload.ciphertexts ?? []).map((c) => c.ciphertext),

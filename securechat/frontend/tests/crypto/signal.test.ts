@@ -259,6 +259,27 @@ describe('Signal: công bố và bổ sung khóa', () => {
     expect(await other.provider.publishKeys(dir.forUser(A))).toBe('ok');
   });
 
+  it('reclaim: người dùng chọn dùng tiếp ở máy này → đăng ký lại khóa, bản kia thành replaced', async () => {
+    const { dir, alice } = await pair();
+    const other = await signalUser(dir, A);
+    const theirs = dir.bundles.get(A)!.identityKey;
+    expect(await alice.provider.publishKeys(dir.forUser(A))).toBe('replaced');
+    expect(await alice.provider.publishKeys(dir.forUser(A), { reclaim: true })).toBe('ok');
+    expect(dir.bundles.get(A)!.identityKey).not.toBe(theirs);
+    expect(dir.prekeys.get(A)!.size).toBe(PREKEY_BATCH);
+    // Lần công bố định kỳ sau đó vẫn 'ok' (không tự nhả lại), còn bản kia giờ thấy 'replaced'.
+    expect(await alice.provider.publishKeys(dir.forUser(A))).toBe('ok');
+    expect(await other.provider.publishKeys(dir.forUser(A))).toBe('replaced');
+  });
+
+  it('reclaim xong: người mới lập phiên với máy này và máy này đọc được', async () => {
+    const { dir, alice } = await pair();
+    await signalUser(dir, A); // bản cài đặt khác giành khóa của A
+    await alice.provider.publishKeys(dir.forUser(A), { reclaim: true });
+    const carol = await signalUser(dir, 'cccccccc-0000-4000-8000-000000000003');
+    await say(carol, alice, 'sau khi giành lại khóa');
+  });
+
   it('server mất dữ liệu khóa: công bố lại và người khác lập được phiên', async () => {
     const { dir, alice, bob } = await pair();
     dir.bundles.delete(B);

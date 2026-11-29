@@ -57,13 +57,16 @@ func UserSummaries(ctx context.Context, db DBTX, ids []uuid.UUID) ([]domain.User
 	return out, rows.Err()
 }
 
-// SearchUsers uses a literal, case-insensitive prefix, not user-supplied LIKE
-// wildcards. The functional pattern index supports this bounded directory query.
-func SearchUsers(ctx context.Context, db DBTX, caller uuid.UUID, prefix string, limit int) ([]domain.UserSummary, error) {
-	pattern := strings.ReplaceAll(strings.ToLower(prefix), "_", "!_") + "%"
+// SearchUsers matches a literal, case-insensitive keyword anywhere in the
+// username (user input never acts as a LIKE wildcard). Names that start with the
+// keyword come first. A substring scan cannot use the prefix index; fine for this
+// directory size (add a pg_trgm index before a large one).
+func SearchUsers(ctx context.Context, db DBTX, caller uuid.UUID, keyword string, limit int) ([]domain.UserSummary, error) {
+	lit := strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(keyword), "!", "!!"), "_", "!_")
 	rows, err := db.Query(ctx, `SELECT id, username FROM users
-		WHERE id <> $1 AND lower(username) LIKE $2 ESCAPE '!'
-		ORDER BY lower(username) COLLATE "C", username COLLATE "C" LIMIT $3`, caller, pattern, limit)
+		WHERE id <> $1 AND lower(username) LIKE '%' || $2 || '%' ESCAPE '!'
+		ORDER BY (lower(username) LIKE $2 || '%' ESCAPE '!') DESC,
+			lower(username) COLLATE "C", username COLLATE "C" LIMIT $3`, caller, lit, limit)
 	if err != nil {
 		return nil, err
 	}

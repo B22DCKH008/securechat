@@ -71,25 +71,23 @@ describe('MessageBubble', () => {
     );
     expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
   });
-  it('tin đến còn giữ ciphertext thì thử giải mã lại được; không có thì không hiện nút', () => {
-    const onRetryDecrypt = vi.fn();
-    const broken: LocalMessage = { ...base, text: null, status: 'undecryptable', error: 'lỗi' };
-    const { rerender } = render(
-      <ul>
-        <MessageBubble m={broken} onRetryDecrypt={onRetryDecrypt} />
-      </ul>,
-    );
-    expect(screen.queryByRole('button', { name: 'Thử giải mã lại' })).toBeNull();
-    rerender(
+  it('tin không giải mã được: không còn nút thử lại thủ công, giải thích lý do khóa cũ', () => {
+    render(
       <ul>
         <MessageBubble
-          m={{ ...broken, sealed: { ciphertext: 'AA==', protocolMeta: {} } }}
-          onRetryDecrypt={onRetryDecrypt}
+          m={{
+            ...base,
+            text: null,
+            status: 'undecryptable',
+            error: 'không giải mã được: Bad MAC',
+            sealed: { ciphertext: 'AA==', protocolMeta: {} },
+          }}
+          onRetryDecrypt={vi.fn()}
         />
       </ul>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Thử giải mã lại' }));
-    expect(onRetryDecrypt).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Thử giải mã lại' })).toBeNull();
+    expect(screen.getByText(/một bộ khóa khác của tài khoản bạn/)).toBeTruthy();
   });
   it('nhãn trạng thái', () => {
     expect(statusLabel({ direction: 'out', status: 'read' })).toBe('Đã xem');

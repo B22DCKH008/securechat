@@ -24,7 +24,7 @@ Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backen
 
 | Lệnh                                     | Chức năng                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `npm test`                               | Chạy test (251 test ngày 28/11/2026, gồm 8 test trên model thật, tự bỏ qua khi chưa có `ai-real`) |
+| `npm test`                               | Chạy test (293 test ngày 30/11/2026, gồm 8 test trên model thật, tự bỏ qua khi chưa có `ai-real`) |
 | `npm run test:e2e`                       | Kiểm thử với backend thật (cần `E2E_BASE_A`, `E2E_BASE_B`; xem `e2e/live.e2e.ts`)                 |
 | `npm run typecheck`                      | `tsc --noEmit` ở chế độ strict                                                                    |
 | `npm run build`                          | Kiểm tra kiểu và build bản production vào `dist/`                                                 |
@@ -141,6 +141,8 @@ Giá trị p95 kém nhất trên thiết bị yếu được dùng để chốt 
 ## 6. Kiểm thử
 
 `npm test` chạy toàn bộ bộ kiểm thử bằng Vitest, và `npm run typecheck` kiểm tra kiểu ở chế độ strict. Các kiểm thử của lớp transport dùng WebSocket và `fetch` giả lập nên không cần backend.
+
+**Windows:** hãy chạy bằng `npm test` (qua `scripts/vitest.mjs`), đừng gọi `npx vitest` trực tiếp. Terminal của VS Code/Git Bash hay mở thư mục dạng `d:\...` (ổ đĩa viết thường), khiến Vitest nạp mô-đun `vitest` hai lần và mọi file test báo "Vitest failed to find the runner" hoặc "Cannot read properties of undefined (reading 'config')". Script này khởi chạy lại Vitest ở thư mục có ổ đĩa viết hoa nên chạy được từ terminal nào cũng vậy; trên Linux/macOS nó không làm gì.
 
 ## 7. Giới hạn đã biết
 

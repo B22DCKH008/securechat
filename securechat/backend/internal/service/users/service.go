@@ -30,13 +30,14 @@ func (s *Service) Current(ctx context.Context, caller uuid.UUID) (Profile, error
 	return Profile{UserSummary: domain.UserSummary{UserID: u.ID, Username: u.Username}, CreatedAt: u.CreatedAt}, err
 }
 
-// Search deliberately has no unfiltered listing. Three or more username
-// characters and a maximum of 50 results keep autocomplete bounded. When there
-// are more matches, the client should refine the prefix instead of crawling pages.
+// Search matches usernames CONTAINING the keyword (case-insensitive, literal:
+// no wildcards), names starting with it first. There is no unfiltered listing:
+// at least one character and at most 50 results keep autocomplete bounded; when
+// there are more matches the client should refine the keyword.
 // Username uniqueness remains case-sensitive; discovery is case-insensitive.
 func (s *Service) Search(ctx context.Context, caller uuid.UUID, query string, limit int) (SearchResult, error) {
 	prefix := strings.TrimPrefix(strings.TrimSpace(query), "@")
-	if len(prefix) < 3 || len(prefix) > 32 || limit < 1 || limit > 50 {
+	if len(prefix) < 1 || len(prefix) > 32 || limit < 1 || limit > 50 {
 		return SearchResult{}, domain.ErrInvalidInput
 	}
 	for _, c := range prefix {

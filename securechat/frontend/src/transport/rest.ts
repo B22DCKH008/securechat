@@ -9,6 +9,10 @@ import type {
   ApiMessage,
   Conversation,
   Credentials,
+  FriendLists,
+  GroupMember,
+  JoinApproval,
+  JoinRequest,
   PublicKeyBundle,
   SendRequest,
   SyncRequest,
@@ -158,6 +162,44 @@ export class ApiClient {
 
   // ---- người dùng
   /** Tìm người theo tên đăng nhập (khớp chính xác, phân biệt hoa thường); không có => 404. */
+  /** Tìm người có tên CHỨA từ khóa (không phân biệt hoa thường), tên bắt đầu bằng từ khóa xếp trước. */
+  async searchUsers(q: string, limit = 10): Promise<{ users: UserRef[]; hasMore: boolean }> {
+    const qs = new URLSearchParams({ q, limit: String(limit) });
+    const r = await this.request<{ users: UserRef[] | null; hasMore: boolean }>(
+      'GET',
+      `/v1/users/search?${qs}`,
+    );
+    return { users: r.users ?? [], hasMore: r.hasMore };
+  }
+
+  // ---- bạn bè
+  friends(): Promise<FriendLists> {
+    return this.request('GET', '/v1/friends');
+  }
+  /** 'pending' = đã gửi lời mời; 'accepted' = người kia cũng đã mời => thành bạn ngay. */
+  async requestFriend(userId: string): Promise<'pending' | 'accepted'> {
+    return (await this.request<{ status: 'pending' | 'accepted' }>('POST', `/v1/friends/${userId}`))
+      .status;
+  }
+  acceptFriend(userId: string): Promise<void> {
+    return this.request('POST', `/v1/friends/${userId}/accept`);
+  }
+  /** Hủy kết bạn, hủy lời mời đã gửi, hoặc từ chối lời mời nhận được. */
+  removeFriend(userId: string): Promise<void> {
+    return this.request('DELETE', `/v1/friends/${userId}`);
+  }
+
+  // ---- tên gợi nhớ (theo tài khoản, đồng bộ mọi thiết bị)
+  async nicknames(): Promise<Record<string, string>> {
+    return (
+      (await this.request<{ nicknames: Record<string, string> | null }>('GET', '/v1/nicknames'))
+        .nicknames ?? {}
+    );
+  }
+  setNickname(userId: string, nickname: string): Promise<void> {
+    return this.request('PUT', `/v1/nicknames/${userId}`, { nickname });
+  }
+
   lookupUser(username: string): Promise<UserRef> {
     return this.request('GET', `/v1/users/lookup?username=${encodeURIComponent(username)}`);
   }
@@ -167,10 +209,173 @@ export class ApiClient {
     return (
       (await this.request<{ conversations: Conversation[] }>('GET', '/v1/conversations'))
         .conversations ?? []
+    ).map(withUsernames);
+  }
+  // ---- sao lưu khóa + lịch sử (đã mã hóa ở client; server chỉ giữ bản mã)
+  /** null khi chưa có bản sao lưu. */
+  async getBackup(): Promise<{ version: number; data: Uint8Array } | null> {
+    const res = await this.raw('GET', '/v1/backup');
+    if (res.status === 204 || res.status === 404) return null; // chưa có bản sao lưu
+    await this.ensureOk(res);
+    return {
+      version: Number(res.headers.get('X-Backup-Version') ?? 0),
+      data: new Uint8Array(await res.arrayBuffer()),
+    };
+  }
+  /** `version` phải lớn hơn bản đang lưu, nếu không server trả 409 backup_stale. */
+  async putBackup(version: number, data: Uint8Array): Promise<void> {
+    await this.ensureOk(
+      await this.raw('PUT', '/v1/backup', data, {
+        'Content-Type': 'application/octet-stream',
+        'X-Backup-Version': String(version),
+      }),
     );
   }
-  openConversation(peerUserId: string): Promise<Conversation> {
-    return this.request('POST', '/v1/conversations', { peerUserId });
+  async deleteBackup(): Promise<void> {
+    await this.ensureOk(await this.raw('DELETE', '/v1/backup'));
+  }
+
+  // ---- ảnh đại diện (dữ liệu hồ sơ công khai, KHÔNG mã hóa đầu-cuối)
+  /**
+   * 'none' = người này chưa có ảnh; 'same' = ảnh không đổi so với `etag` đã có (HTTP 304).
+   */
+  async getAvatar(
+    userId: string,
+    etag?: string,
+  ): Promise<'none' | 'same' | { blob: Blob; etag: string | null }> {
+    const res = await this.raw(
+      'GET',
+      `/v1/users/${userId}/avatar`,
+      undefined,
+      etag ? { 'If-None-Match': etag } : {},
+    );
+    if (res.status === 204) return 'none';
+    if (res.status === 304) return 'same';
+    await this.ensureOk(res);
+    return { blob: await res.blob(), etag: res.headers.get('ETag') };
+  }
+  async putAvatar(image: Blob): Promise<void> {
+    const body = new Uint8Array(await image.arrayBuffer());
+    await this.ensureOk(
+      await this.raw('PUT', '/v1/me/avatar', body, { 'Content-Type': image.type || 'image/jpeg' }),
+    );
+  }
+  async deleteAvatar(): Promise<void> {
+    await this.ensureOk(await this.raw('DELETE', '/v1/me/avatar'));
+  }
+
+  private async raw(
+    method: string,
+    path: string,
+    body?: Uint8Array,
+    extra: Record<string, string> = {},
+    retried = false,
+  ): Promise<Response> {
+    const token = await this.tokens.getAccessToken();
+    if (!token) throw new ApiError(401, 'chưa đăng nhập', 'not_authenticated');
+    const res = await this.fetchFn(this.base + path, {
+      method,
+      headers: { ...extra, Authorization: `Bearer ${token}` },
+      body: body as BodyInit | undefined,
+    });
+    if (res.status === 401 && !retried) {
+      await this.tokens.refresh(token);
+      return this.raw(method, path, body, extra, true);
+    }
+    return res;
+  }
+
+  private async ensureOk(res: Response): Promise<void> {
+    if (res.ok) return;
+    let code: string | undefined;
+    try {
+      code = ((await res.json()) as { error?: string }).error;
+    } catch {
+      /* không phải JSON */
+    }
+    throw new ApiError(res.status, code ?? `HTTP ${res.status}`, code);
+  }
+
+  // ---- nhóm (pairwise fan-out; xem docs/be2-handoff.md)
+  async createGroup(title: string, memberUserIds: string[]): Promise<Conversation> {
+    return withUsernames(
+      await this.request<Conversation>('POST', '/v1/conversations/group', { title, memberUserIds }),
+    );
+  }
+  async listMembers(conversationId: string): Promise<GroupMember[]> {
+    return (
+      (
+        await this.request<{ members: GroupMember[] | null }>(
+          'GET',
+          `/v1/conversations/${conversationId}/members`,
+        )
+      ).members ?? []
+    );
+  }
+  /**
+   * Thành viên nào cũng thêm được. Nhóm 'manual' + mình không phải chủ nhóm: người được thêm chưa vào
+   * nhóm mà thành yêu cầu chờ duyệt (`pendingUserIds`).
+   */
+  async addMembers(
+    conversationId: string,
+    userIds: string[],
+  ): Promise<{ members: GroupMember[]; pendingUserIds: string[] }> {
+    const r = await this.request<{
+      members: GroupMember[] | null;
+      pendingUserIds?: string[] | null;
+    }>('POST', `/v1/conversations/${conversationId}/members`, { userIds });
+    return { members: r.members ?? [], pendingUserIds: r.pendingUserIds ?? [] };
+  }
+  async listJoinRequests(conversationId: string): Promise<JoinRequest[]> {
+    return (
+      (
+        await this.request<{ requests: JoinRequest[] | null }>(
+          'GET',
+          `/v1/conversations/${conversationId}/join-requests`,
+        )
+      ).requests ?? []
+    );
+  }
+  /** Chủ nhóm duyệt: người đó vào nhóm. */
+  approveJoinRequest(conversationId: string, userId: string): Promise<void> {
+    return this.request(
+      'POST',
+      `/v1/conversations/${conversationId}/join-requests/${userId}/approve`,
+    );
+  }
+  /** Chủ nhóm từ chối yêu cầu. */
+  declineJoinRequest(conversationId: string, userId: string): Promise<void> {
+    return this.request('DELETE', `/v1/conversations/${conversationId}/join-requests/${userId}`);
+  }
+  /** Chủ nhóm đổi chế độ duyệt thành viên mới. */
+  setJoinApproval(conversationId: string, joinApproval: JoinApproval): Promise<void> {
+    return this.request('PUT', `/v1/conversations/${conversationId}/join-approval`, {
+      joinApproval,
+    });
+  }
+  /** Chủ nhóm xóa người khác; truyền id của chính mình để rời nhóm. */
+  removeMember(conversationId: string, userId: string): Promise<void> {
+    return this.request('DELETE', `/v1/conversations/${conversationId}/members/${userId}`);
+  }
+  renameGroup(conversationId: string, title: string): Promise<void> {
+    return this.request('PATCH', `/v1/conversations/${conversationId}`, { title });
+  }
+
+  /** Id các thành viên KHÁC mình đang kết nối (tức thời, theo Redis presence của server). */
+  async presence(conversationId: string): Promise<string[]> {
+    return (
+      (
+        await this.request<{ online: string[] | null }>(
+          'GET',
+          `/v1/conversations/${conversationId}/presence`,
+        )
+      ).online ?? []
+    );
+  }
+  async openConversation(peerUserId: string): Promise<Conversation> {
+    return withUsernames(
+      await this.request<Conversation>('POST', '/v1/conversations', { peerUserId }),
+    );
   }
   history(conversationId: string, p: { beforeSeq?: number; limit?: number } = {}) {
     const q = new URLSearchParams();
@@ -223,4 +428,12 @@ export class ApiClient {
   getPeerBundle(userId: string, deviceId: number): Promise<ClaimedBundle> {
     return this.request('GET', `/v1/users/${userId}/devices/${deviceId}/bundle`);
   }
+}
+
+/** Backend trả `participants: [{userId, username}]`; UI dùng bảng tra id -> tên. */
+function withUsernames(c: Conversation): Conversation {
+  if (!c.participants?.length) return c;
+  const memberUsernames: Record<string, string> = { ...c.memberUsernames };
+  for (const p of c.participants) if (p.username) memberUsernames[p.userId] = p.username;
+  return { ...c, memberUsernames };
 }

@@ -30,10 +30,11 @@ describe('mã hóa file', () => {
     await expect(decryptFile(a.ciphertext, { ...ref, key: other.key })).rejects.toThrow(MediaError);
   });
 
-  it('từ chối file rỗng, quá lớn và kiểu không cho phép', async () => {
+  it('từ chối file rỗng, quá lớn; mọi kiểu khác (docx, xlsx, svg…) là file tải về', async () => {
     await expect(encryptFile(new Uint8Array(0))).rejects.toThrow(MediaError);
-    expect(validateFile({ type: 'image/svg+xml', size: 10 })).toBeTruthy();
-    expect(validateFile({ type: 'text/html', size: 10 })).toBeTruthy();
+    expect(validateFile({ type: 'image/svg+xml', size: 10, name: 'a.svg' })).toBeNull();
+    expect(validateFile({ type: '', size: 10, name: 'bao-cao.xlsx' })).toBeNull();
+    expect(validateFile({ type: 'video/mp4', size: 0 })).toBeTruthy();
     expect(validateFile({ type: 'video/mp4', size: MAX_MEDIA_BYTES + 1 })).toBeTruthy();
     expect(validateFile({ type: 'video/mp4', size: MAX_MEDIA_BYTES })).toBeNull();
   });

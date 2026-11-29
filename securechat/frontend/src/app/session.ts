@@ -7,13 +7,16 @@ import { createCryptoProvider, type CryptoProvider, type PublishResult } from '.
 import { MediaService } from '../features/media/mediaService';
 import { ChatService } from '../features/messages/chatService';
 import { forgetUsername } from '../features/auth/account';
-import { useNicknames } from '../features/contacts/nicknames';
+import { detachNicknames, syncNicknames, useNicknames } from '../features/contacts/nicknames';
+import { setAvatarApi } from '../features/contacts/avatars';
 import { openStorage, type ChatStorage } from '../storage';
 import type { ApiClient } from '../transport/rest';
 import { defaultTransportConfig } from '../transport/config';
 import { AuthExpiredError } from '../transport/tokenManager';
 import type { Tokens } from '../transport/types';
 import { WsClient } from '../transport/ws';
+import { BackupService, hasLocalKeys, restoreBackup } from '../features/backup/backupService';
+import { BackupError } from '../features/backup/backupCrypto';
 
 export type KeyState = 'unpublished' | PublishResult;
 
@@ -26,22 +29,39 @@ export interface Session {
   storage: ChatStorage;
   persistentStorage: boolean;
   analyzer: ControllableAnalyzer;
+  /** Sao lưu mã hóa đầu-cuối khóa + lịch sử; null khi không dùng Signal thật. */
+  backup: BackupService | null;
+  /** true khi phiên này vừa khôi phục từ bản sao lưu. */
+  restored: boolean;
   /** 'replaced' = thiết bị khác đã thay khóa của tài khoản này. */
   keyState(): KeyState;
   onKeyState(listener: (s: KeyState) => void): () => void;
+  /** Khi 'replaced': đăng ký lại khóa của máy này lên server (giữ lịch sử trên máy). Lỗi thì ném. */
+  reclaimKeys(): Promise<void>;
   stop(): void;
   /** Xóa toàn bộ dữ liệu cục bộ (dùng khi đăng xuất). */
   wipe(): Promise<void>;
 }
 
+/** Thông tin để hỏi người dùng có khôi phục bản sao lưu không. */
+export interface RestorePrompt {
+  /** Lần trước nhập sai, hoặc lỗi khi khôi phục. */
+  error?: string;
+}
+
 export interface StartSessionDeps {
   api: ApiClient;
   analyzer: ControllableAnalyzer;
+  /**
+   * Trình duyệt chưa có khóa nhưng server có bản sao lưu: trả cụm mật khẩu để khôi phục, hoặc null để
+   * bỏ qua (tạo khóa mới; lịch sử cũ không đọc được ở đây). Không truyền = không hỏi.
+   */
+  askRestore?(p: RestorePrompt): Promise<string | null>;
 }
 
 export async function startSession(
   tokens: Tokens,
-  { api, analyzer }: StartSessionDeps,
+  { api, analyzer, askRestore }: StartSessionDeps,
 ): Promise<Session> {
   const user = { userId: tokens.userId, deviceId: tokens.deviceId };
   useNicknames.getState().load(user.userId);
@@ -53,19 +73,42 @@ export async function startSession(
     fetchBundle: (p) => api.getPeerBundle(p.userId, p.deviceId),
     fetchIdentity: (p) => api.getPeerIdentity(p.userId, p.deviceId),
   });
+  // Trình duyệt/địa chỉ mới hoặc dữ liệu đã bị xóa: khôi phục khóa + lịch sử từ bản sao lưu (nếu có)
+  // TRƯỚC khi mô-đun mã hóa tự sinh bộ khóa mới.
+  let restored = false;
+  if (crypto.isRealE2EE && askRestore && !(await hasLocalKeys(user.userId))) {
+    const remote = await api.getBackup().catch(() => null);
+    let error: string | undefined;
+    while (remote) {
+      const passphrase = await askRestore({ error });
+      if (passphrase === null) break;
+      try {
+        await restoreBackup({ userId: user.userId, passphrase, remote, chatStorage: storage });
+        restored = true;
+        break;
+      } catch (e) {
+        error =
+          e instanceof BackupError ? e.message : `Không khôi phục được: ${(e as Error).message}`;
+      }
+    }
+  }
+
   // Không tạo/nạp được khóa thì không thể chat an toàn: để lỗi chặn đăng nhập.
   const bundle = await crypto.init(user);
 
   // Công bố khóa công khai (SC2). Lỗi mạng không chặn đăng nhập: thử lại mỗi lần kết nối.
   const keys: { state: KeyState } = { state: 'unpublished' };
   const keyListeners = new Set<(s: KeyState) => void>();
+  const publishOnce = async (reclaim = false) => {
+    let next: KeyState = 'ok';
+    if (crypto.publishKeys) next = await crypto.publishKeys(api, { reclaim });
+    else await api.putKeyBundle(bundle);
+    keys.state = next;
+    for (const l of keyListeners) l(next);
+  };
   const publish = async () => {
     try {
-      let next: KeyState = 'ok';
-      if (crypto.publishKeys) next = await crypto.publishKeys(api);
-      else await api.putKeyBundle(bundle);
-      keys.state = next;
-      for (const l of keyListeners) l(next);
+      await publishOnce();
     } catch (e) {
       console.warn('[session] không công bố được khóa:', (e as Error).message);
     }
@@ -93,8 +136,33 @@ export async function startSession(
   });
   const refill = setInterval(() => void publish(), 10 * 60_000);
   await chat.start();
+  setAvatarApi(api);
+  void syncNicknames(user.userId, api).catch((e: Error) =>
+    console.warn('[session] không đồng bộ được tên gợi nhớ:', e.message),
+  );
+
+  const backup = crypto.isRealE2EE
+    ? new BackupService({ userId: user.userId, api, chatStorage: storage })
+    : null;
+  let offBackup = () => {};
+  if (backup) {
+    await backup.start();
+    const offChanged = chat.on('changed', () => backup.schedule());
+    const offConvs = chat.on('conversations', () => backup.schedule());
+    const offNames = useNicknames.subscribe(() => backup.schedule());
+    offBackup = () => {
+      offChanged();
+      offConvs();
+      offNames();
+      backup.stop();
+    };
+  }
+
   const stop = () => {
+    detachNicknames();
+    setAvatarApi(null);
     offOpen();
+    offBackup();
     clearInterval(refill);
     chat.stop();
   };
@@ -108,16 +176,23 @@ export async function startSession(
     storage,
     persistentStorage: persistent,
     analyzer,
+    backup,
+    restored,
     keyState: () => keys.state,
     onKeyState: (listener) => {
       keyListeners.add(listener);
       return () => keyListeners.delete(listener);
+    },
+    reclaimKeys: async () => {
+      await publishOnce(true);
+      crypto.recheckIdentities?.();
     },
     stop,
     wipe: async () => {
       stop();
       await storage.clear();
       await crypto.wipe();
+      await backup?.forgetLocal();
       useNicknames.getState().clear(user.userId);
       forgetUsername(user.userId);
     },

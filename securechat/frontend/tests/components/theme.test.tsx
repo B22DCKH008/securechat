@@ -10,7 +10,7 @@ const fakeApi = { changePassword: vi.fn(), newRecoveryCode: vi.fn() };
 describe('giao diện sáng/tối', () => {
   beforeEach(() => {
     localStorage.clear();
-    useSettings.setState({ theme: 'system', aiEnabled: true });
+    useSettings.setState({ theme: 'system', aiEnabled: true, chatBg: 'default' });
     applyTheme('system');
   });
   afterEach(cleanup);
@@ -33,15 +33,46 @@ describe('giao diện sáng/tối', () => {
     expect(JSON.parse(localStorage.getItem('securechat.settings')!)).toEqual({
       aiEnabled: true,
       theme: 'dark',
+      chatBg: 'default',
     });
   });
 
-  it('menu tài khoản có nút đăng xuất', () => {
+  it('chọn hình nền khung chat thì lưu lại, không đổi sáng/tối', () => {
+    render(<AccountMenu api={fakeApi} onLogout={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Bầu trời sao/ }));
+    expect(useSettings.getState().chatBg).toBe('stars');
+    expect(JSON.parse(localStorage.getItem('securechat.settings')!)).toEqual({
+      aiEnabled: true,
+      theme: 'system',
+      chatBg: 'stars',
+    });
+  });
+
+  it('đăng xuất thường GIỮ khóa và lịch sử trên máy (wipe = false)', () => {
     const onLogout = vi.fn();
     render(<AccountMenu api={fakeApi} onLogout={onLogout} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
-    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
     expect(onLogout).toHaveBeenCalledOnce();
+    expect(onLogout).toHaveBeenCalledWith(false);
+  });
+
+  it('"Đăng xuất và xóa dữ liệu" phải xác nhận; từ chối thì không làm gì', () => {
+    const onLogout = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm');
+    render(<AccountMenu api={fakeApi} onLogout={onLogout} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
+    const wipe = screen.getByRole('button', { name: /Đăng xuất và xóa dữ liệu/ });
+
+    confirm.mockReturnValueOnce(false);
+    fireEvent.click(wipe);
+    expect(onLogout).not.toHaveBeenCalled();
+
+    confirm.mockReturnValueOnce(true);
+    fireEvent.click(wipe);
+    expect(onLogout).toHaveBeenCalledWith(true);
+    confirm.mockRestore();
   });
 });
 

@@ -7,7 +7,7 @@ interface Props {
   onSend(): void;
 }
 
-/** Hỏi lại trước khi gửi tin có dấu hiệu rủi ro. Chỉ là cảnh báo: người dùng vẫn có thể gửi. */
+/** Hỏi lại trước khi gửi tin có thông tin nhạy cảm. Chỉ là cảnh báo: người dùng vẫn có thể gửi. */
 export function SendWarningDialog({ notes, onCancel, onSend }: Props) {
   return (
     <div className="overlay" role="presentation">
@@ -15,7 +15,7 @@ export function SendWarningDialog({ notes, onCancel, onSend }: Props) {
         <span className="dialog-icon">
           <Icon name="danger" size={24} />
         </span>
-        <h2 id="warn-title">Kiểm tra lại trước khi gửi</h2>
+        <h2 id="warn-title">Tin nhắn có thông tin nhạy cảm</h2>
         <ul>
           {notes.map((n) => (
             <li key={n.text} className={`risk risk-${n.kind}`}>
@@ -24,7 +24,7 @@ export function SendWarningDialog({ notes, onCancel, onSend }: Props) {
             </li>
           ))}
         </ul>
-        <p className="dialog-hint">Đây chỉ là cảnh báo, bạn vẫn có thể gửi nếu chắc chắn.</p>
+        <p className="dialog-hint">Bạn có chắc muốn gửi tin này không?</p>
         <div className="dialog-actions">
           <button type="button" onClick={onSend}>
             Vẫn gửi

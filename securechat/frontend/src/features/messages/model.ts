@@ -22,6 +22,7 @@ export function fromWsEvent(ev: MessageEvent): ApiMessage {
     protocolMeta: ev.protocolMeta,
     createdAt: ev.acceptedAt,
     ...(ev.kind ? { kind: ev.kind } : {}),
+    ...(ev.system ? { system: ev.system } : {}),
   };
 }
 

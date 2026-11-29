@@ -1,9 +1,12 @@
-import { parseContent, type ReactionOp } from '../../features/messages/content';
+import { analyzableText, parseContent, type ReactionOp } from '../../features/messages/content';
 import type { ReactionSummary } from '../../features/messages/timeline';
 import type { LocalMessage, MessageStatus } from '../../storage';
 import { MediaAttachment, type LoadMedia } from './MediaAttachment';
 import { Reactions } from './Reactions';
-import { RiskBanner } from '../warnings/RiskBanner';
+import { RiskBanner, SentRiskNote } from '../warnings/RiskBanner';
+import { Icon } from '../ui/Icon';
+import { avatarClass } from '../ui/peer';
+import { clockTime, fullDateTime } from '../../lib/dates';
 
 const STATUS_VI: Partial<Record<MessageStatus, string>> = {
   sending: 'Đang gửi…',
@@ -17,20 +20,31 @@ export function statusLabel(m: Pick<LocalMessage, 'direction' | 'status'>): stri
   return m.direction === 'out' ? (STATUS_VI[m.status] ?? '') : '';
 }
 
-const fmt = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
-function time(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : fmt.format(d);
+const time = clockTime;
+
+/** Dấu trạng thái kiểu WhatsApp: đồng hồ, một tick, hai tick, hai tick tô màu khi đã xem. */
+function StatusMark({ m }: { m: Pick<LocalMessage, 'direction' | 'status'> }) {
+  const label = statusLabel(m);
+  if (!label) return null;
+  if (m.status === 'failed') return <span className="st st-failed">{label}</span>;
+  const icon = m.status === 'sending' ? 'clock' : m.status === 'sent' ? 'tick' : ('ticks' as const);
+  return (
+    <span className={`st st-${m.status}`} role="img" aria-label={label} title={label}>
+      <Icon name={icon} size={15} />
+    </span>
+  );
 }
 
 interface Props {
   m: LocalMessage;
   onRetry?(id: string): void;
-  /** Thử giải mã lại các tin còn giữ ciphertext (sau lỗi tạm thời). */
+  /** Không còn dùng trong bong bóng: ChatService tự thử giải mã lại khi kết nối/tin cậy khóa mới. */
   onRetryDecrypt?(): void;
   reactions?: ReactionSummary[];
   onReact?(messageId: string, emoji: string, op: ReactionOp): void;
   loadMedia?: LoadMedia;
+  /** Nhóm: tên người gửi, hiện ở đầu bong bóng (chỉ tin đầu của một chuỗi). */
+  senderName?: string;
 }
 
 function Body({ text, loadMedia }: { text: string; loadMedia?: LoadMedia }) {
@@ -43,40 +57,56 @@ function Body({ text, loadMedia }: { text: string; loadMedia?: LoadMedia }) {
 export function MessageBubble({
   m,
   onRetry,
-  onRetryDecrypt,
   reactions = [],
   onReact,
   loadMedia,
+  senderName,
 }: Props) {
   const mine = m.direction === 'out';
+  // Tin đang bị giữ vì khóa của người gửi đổi: thử lại vô ích cho đến khi bấm "tin cậy khóa mới".
+  const held = !mine && m.status === 'undecryptable' && /Mã an toàn.*thay đổi/.test(m.error ?? '');
+  // Tin mã hóa cho một bộ khóa khác của chính mình: bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa của
+  // bản cài đặt khác đang giữ tài khoản (trình duyệt/địa chỉ khác). Ở máy này không mở được, thử lại vô ích.
+  const staleKeys =
+    !mine &&
+    m.status === 'undecryptable' &&
+    /Bad MAC|No record|No session|Invalid/.test(m.error ?? '');
   return (
     <li className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
       <div className="bubble-stack">
         <div className={`bubble ${m.status === 'undecryptable' ? 'bubble-broken' : ''}`}>
           <div className="bubble-content">
+            {senderName && (
+              <span className={`sender-name ${avatarClass(m.senderId)}`}>{senderName}</span>
+            )}
             {m.text !== null ? (
               <Body text={m.text} loadMedia={loadMedia} />
             ) : (
-              <p className="bubble-text muted">{m.error ?? 'Không giải mã được tin này'}</p>
+              <p className="bubble-text muted">
+                {held
+                  ? 'Tin này đang được giữ lại vì mã an toàn của người gửi đã đổi. Bấm “Tôi đã đối chiếu, tin cậy khóa mới” ở khung đỏ phía trên cùng để đọc.'
+                  : staleKeys
+                    ? 'Không đọc được tin này trên máy này: tin được mã hóa cho một bộ khóa khác của tài khoản bạn (bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa ở trình duyệt/địa chỉ khác).'
+                    : (m.error ?? 'Không giải mã được tin này')}
+              </p>
             )}
-            {!mine && m.status === 'undecryptable' && m.sealed && onRetryDecrypt && (
-              <button type="button" className="link" onClick={onRetryDecrypt}>
-                Thử giải mã lại
-              </button>
-            )}
+
+            <span className="bubble-meta">
+              <span title={fullDateTime(m.createdAt)}>{time(m.createdAt)}</span>
+              {mine && <StatusMark m={m} />}
+            </span>
           </div>
-          {!mine && <RiskBanner risk={m.risk} />}
+          {!mine && (
+            <RiskBanner risk={m.risk} text={m.text === null ? null : analyzableText(m.text)} />
+          )}
         </div>
+        {/* Chip cảm xúc ngay dưới (đè mép) bong bóng; nút "+cảm xúc" nằm cạnh bong bóng (CSS) */}
         <div className="bubble-foot">
-          <div className="bubble-meta">
-            <span>{time(m.createdAt)}</span>
-            {mine && <span className={`st st-${m.status}`}>{statusLabel(m)}</span>}
-            {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
-              <button type="button" className="link" onClick={() => onRetry?.(m.id)}>
-                Thử lại
-              </button>
-            )}
-          </div>
+          {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
+            <button type="button" className="link retry" onClick={() => onRetry?.(m.id)}>
+              Thử lại
+            </button>
+          )}
           <Reactions
             reactions={reactions}
             onReact={
@@ -86,6 +116,9 @@ export function MessageBubble({
             }
           />
         </div>
+        {mine && (
+          <SentRiskNote risk={m.risk} text={m.text === null ? null : analyzableText(m.text)} />
+        )}
         {mine && m.status === 'failed' && m.error && <div className="bubble-error">{m.error}</div>}
       </div>
     </li>

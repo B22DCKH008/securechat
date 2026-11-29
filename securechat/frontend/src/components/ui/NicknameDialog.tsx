@@ -48,7 +48,7 @@ export function NicknameDialog({ peerId, peerLabel, current, onSave, onClose }: 
           />
         </div>
         <p className="dialog-hint">
-          Chỉ bạn thấy tên này. Tên lưu trên máy này và bị xóa khi đăng xuất.
+          Chỉ bạn thấy tên này. Tên được lưu theo tài khoản nên đăng nhập ở thiết bị khác vẫn thấy.
         </p>
         {current && (
           <button
