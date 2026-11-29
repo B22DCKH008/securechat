@@ -152,6 +152,14 @@ func TestConversationNamesAndMembershipAuthorization(t *testing.T) {
 		t.Fatalf("foreign conversation exposed: %+v", list)
 	}
 	for _, c := range list.Conversations {
+		if len(c.MemberUsernames) != len(c.Participants) {
+			t.Fatalf("frontend username map missing: %+v", c)
+		}
+		for _, participant := range c.Participants {
+			if c.MemberUsernames[participant.UserID.String()] != participant.Username {
+				t.Fatal("frontend memberUsernames and participants disagree")
+			}
+		}
 		if c.ID == direct.ID {
 			assertParticipants(c, directNames)
 		} else if c.ID == group.ID {

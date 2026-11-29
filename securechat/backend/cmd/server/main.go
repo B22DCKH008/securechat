@@ -116,7 +116,8 @@ func run(cfg config.Config, log *slog.Logger) error {
 	}
 
 	router := httpapi.NewRouter(httpapi.Deps{
-		Messaging: msgSvc, Keys: keySvc, Users: users.New(pool), Auth: authSvc, Limiter: limiter, WS: wsHandler,
+		Attachments: media,
+		Messaging:   msgSvc, Keys: keySvc, Users: users.New(pool), Auth: authSvc, Limiter: limiter, WS: wsHandler,
 		DevLogin: devLogin, Log: log, InstanceID: cfg.InstanceID,
 		Ready: func(ctx context.Context) error { return pool.Ping(ctx) }, // Kafka/Redis are not required for readiness (KF8)
 	})

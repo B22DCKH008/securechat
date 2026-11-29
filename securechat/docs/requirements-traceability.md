@@ -27,6 +27,22 @@ publisher và k6 dùng đăng ký thật. Linux race với PostgreSQL/Kafka/Redi
 
 ### User-directed frontend support (2026-11-29)
 
+PR #9 post-merge repair (owner BE1): DONE locally, follow-up review pending.
+The teammate's merge `1f27df6` required restoring attachment wiring, exact
+lookup and the frontend map, removing duplicate member fields and reconciling
+the two version-5 migrations. UX-BE1-1/2/3 retain their contracts alongside main's exact user lookup,
+`memberUsernames`, account/recovery and attachment routes. The unchanged mainline
+migrations and archived old BE1 000005 converge via forward 000007/000008.
+[Real-runner upgrade evidence](experiments/be1-pr9-migrations-2026-11-29.json)
+passes all three histories, preserves existing fixture data and ends at clean
+version 8. This supports the existing week 2–4 gates without closing team gates;
+SC5/SC6/RS19/INF2/RS34 and RS1–RS8/KF1/KF2 regressions PASS: Linux race 35 unit
+and 40 real-infrastructure integration cases, no fail/skip/race warning;
+frontend 279/279 tests and build PASS. Fresh commands, source hash and limits are
+in the [structured report](experiments/be1-pr9-merge-tests-2026-11-29.json) and
+[verification-be1](verification-be1.md). This does not certify browser/FE1
+acceptance or full-team gates.
+
 These extension IDs supplement the original Word plan; they are not original
 RS/SC requirements. Owner BE1, frontend integration FE1. Team week 2–4 gates
 remain unverified. Fresh BE1 checks PASS: 31 Windows unit cases and Linux race
@@ -43,7 +59,7 @@ See [structured evidence](experiments/be1-directory-tests-2026-11-29.json),
 | --- | --- | --- | --- |
 | UX-BE1-1 | Current account UUID/username/creation date and integer session device ID | SC5/SC6/INF2 | `/v1/me`; `TestAccountDirectoryAPI`: session subject/device, public fields, auth/logout/no-store |
 | UX-BE1-2 | Conversation `participants` and member `username` | SC5/SC6/RS34 | `TestConversationNamesAndMembershipAuthorization`: aligned names, owner/member roles, removed/foreign member denied, REST metadata absent from Kafka payloads |
-| UX-BE1-3 | Authenticated case-insensitive literal-prefix username search | SC5/SC6/RS19/INF2 | `TestAccountDirectoryAPI` + `TestDirectoryRoutesUseRateLimit`: bounded prefix/limit, literal underscore, self exclusion, empty results, auth and 429; migration 000005 |
+| UX-BE1-3 | Authenticated case-insensitive literal-prefix username search | SC5/SC6/RS19/INF2 | `TestAccountDirectoryAPI` + `TestDirectoryRoutesUseRateLimit`: bounded prefix/limit, literal underscore, self exclusion, empty results, auth and 429; merged migration 000007 (old BE1 000005 archived) |
 
 | ID | Trạng thái | Code | Ghi chú / việc còn lại |
 |---|---|---|---|

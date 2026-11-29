@@ -80,11 +80,24 @@ FE1 acceptance remains TODO:
 - Verify logout and removed-member access with real browsers. Signal handling,
   plaintext inspection and the original shared acceptance checklist stay open.
 
-Apply forward migration `000005_user_directory.up.sql` with the normal migrate
-service before deploying this version. It adds a case-insensitive prefix-search
-index and leaves existing username uniqueness/data intact. Do not edit older
-migrations, run down migrations or remove volumes. The local project for this
-checkout is `securechat-local`; `securechat-be1` belongs to another checkout.
+The PR #9 post-merge repair requires the normal migrate service through version
+8 before deploying the repaired backend. Main keeps `000005_attachments` and
+`000006_recovery_codes` unchanged. Forward migration `000007_user_directory`
+adds the prefix index idempotently; `000008_legacy_be1_attachments` restores the
+attachment schema on BE1 databases whose recorded version 5 was the directory
+index. The unchanged old BE1 SQL is archived outside the active migration path
+in [legacy-be1](migrations/legacy-be1/README.md); never apply it separately.
+Existing username uniqueness/data and mainline attachment data remain intact.
+Do not edit applied migrations, force migration versions, run down migrations
+or remove volumes. The local project for this checkout is `securechat-local`;
+`securechat-be1` belongs to another checkout.
+
+`participants` and member `username` coexist with main's existing
+`memberUsernames` map and `/v1/users/lookup` endpoint. Conversation listings
+derive both name representations from the same authorized participant rows.
+FE1 can retain its current exact username lookup while integrating bounded
+prefix discovery separately. Main's account/recovery, attachment and key routes
+remain wired alongside the directory routes.
 
 The 2026-11-12 sections below are dated evidence. BE2 subsequently resolved the
 DLQ/offset issue and added retry, lag and presence handling; see

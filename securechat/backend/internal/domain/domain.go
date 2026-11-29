@@ -103,7 +103,6 @@ type RecipientCiphertext struct {
 
 type Member struct {
 	UserID    uuid.UUID `json:"userId"`
-	Username  string    `json:"username"`
 	Role      string    `json:"role"`
 	JoinedSeq int64     `json:"joinedSeq"`
 	JoinedAt  time.Time `json:"joinedAt"`
@@ -150,7 +149,9 @@ type Conversation struct {
 	JoinedSeq    int64         `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
 	Members      []uuid.UUID   `json:"members"`
 	Participants []UserSummary `json:"participants"`
-	CreatedAt    time.Time     `json:"createdAt"`
+	// MemberUsernames preserves the map consumed by the current frontend.
+	MemberUsernames map[string]string `json:"memberUsernames,omitempty"`
+	CreatedAt       time.Time         `json:"createdAt"`
 }
 
 // Message is what the server persists. Ciphertext is opaque to the server.

@@ -79,6 +79,30 @@ override this baseline; record agreed scope changes here.
 
 ## Work and evidence
 
+### PR #9 post-merge compatibility repair — 2026-11-29
+
+Owner BE1; scope is preserving UX-BE1-1/2/3 while integrating main's account,
+media and frontend changes. State: DONE (BE1 implementation and local
+verification; follow-up PR review remains open). This is compatibility work for the existing week 2–4 integration,
+recovery and reproducible-demo gates; it closes no full-team gate.
+
+While local verification was running, a teammate merged PR #9 as `1f27df6`.
+That merge retained a duplicate `Member.Username`, removed attachment wiring
+and `UserByUsername`, lost `memberUsernames` and left two version-5 migrations.
+The follow-up repair restores the validated contracts on the new main without
+rewriting the teammate's history. Main migrations 000001–000006 are unchanged. Old BE1
+000005 is archived unchanged outside the active runner path; forward 000007 and
+000008 reconcile both schema histories. All three real-runner checks PASS:
+fresh → 8, mainline 6 → 8 and old BE1 5 → 8, clean migration metadata, preserved
+fixture data and safe repeat `up`. See
+[migration evidence](experiments/be1-pr9-migrations-2026-11-29.json) and the
+[updated handoff](be1-handoff.md). Fresh Linux race PASS: 75 cases (35 unit +
+40 real-infrastructure integration), zero failed/skipped tests or race warnings.
+Vet/build with race, module verification, OpenAPI/event schemas and gofmt PASS;
+frontend 279/279 tests and typecheck/production build PASS. See the
+[structured report](experiments/be1-pr9-merge-tests-2026-11-29.json) and
+[verification-be1](verification-be1.md) for commands, source digest and limits.
+
 ### BE1 frontend support — 2026-11-29 (user-directed extension)
 
 The user authorized the next BE1 steps after reviewing missing frontend APIs.

@@ -78,3 +78,14 @@ func SearchUsers(ctx context.Context, db DBTX, caller uuid.UUID, prefix string, 
 	}
 	return out, rows.Err()
 }
+
+// UserByUsername preserves the exact, case-sensitive frontend lookup contract.
+func UserByUsername(ctx context.Context, db DBTX, username string) (domain.User, error) {
+	var u domain.User
+	err := db.QueryRow(ctx, `SELECT id, username, created_at FROM users WHERE username = $1`, username).
+		Scan(&u.ID, &u.Username, &u.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return u, domain.ErrNotFound
+	}
+	return u, err
+}

@@ -1,8 +1,85 @@
-# BE1 verification — account directory 2026-11-29
+# BE1 verification — 2026-11-29
 
 This report concerns this repository, after adapting behavior from ChatE2e.
 It does not reuse the old project's passing tests as evidence. Backend source
 uses Go 1.27.3; the final dependency set is pinned by go.mod/go.sum.
+
+## PR #9 post-merge compatibility repair — 2026-11-29
+
+Owner BE1; requirements UX-BE1-1/2/3, SC5/SC6/RS19/INF2/RS34 and regression
+coverage for RS1–RS8/KF1/KF2. Existing weeks 2–4 integration/recovery/demo gates
+and FE1/BE2 acceptance remain open.
+
+During local verification, a teammate merged PR #9 as `1f27df6` from `f21563a`.
+Inspection of that mainline shows duplicate `Member.Username` declarations,
+missing `Attachments` dependency/server wiring, removed `UserByUsername`, lost
+`memberUsernames`, missing OpenAPI attachment schemas and duplicate version-5
+migrations. The follow-up restores the verified API/store contracts and uses
+forward migration reconciliation; it preserves the teammate's merge history.
+Frontend, WS, gateway consumers and outbox source remain unchanged from main.
+
+[Structured verification](experiments/be1-pr9-merge-tests-2026-11-29.json)
+retains commands, case names/durations, toolchain, attempt/cache provenance and
+the verified backend SHA-256. [Real-runner migration evidence](experiments/be1-pr9-migrations-2026-11-29.json)
+retains all three upgrade results and migration hashes. Raw logs are local and
+gitignored under `bench/results/pr9-merge-2026-11-29/`.
+
+| Fresh check | Result |
+| --- | --- |
+| Go 1.27.3 Linux race, real PostgreSQL/Kafka/Redis/S3 | PASS: 75 top-level cases, 35 unit + 40 integration; 0 fail/skip/race warning; integration package 771.2 s |
+| `go vet -race -tags=integration ./...` | PASS |
+| `go build -race ./...` | PASS (race-instrumented build) |
+| `go mod verify` | PASS, all modules verified |
+| gofmt on all 11 changed/new Go files | PASS, no unformatted files |
+| OpenAPI (`openapi-spec-validator` 0.9.0), duplicate YAML keys and both Kafka event schemas | PASS, no duplicate keys |
+| Frontend with one worker, after frozen-lockfile `npm ci` | PASS: 279/279 tests, 0 fail/skip |
+| Frontend `npm run build` | PASS: typecheck + Vite build; existing large-chunk warning retained |
+| Real Compose migration runner, fresh / mainline 6 / old BE1 5 | PASS: all reach 8 with `dirty=false`, fixture data preserved, attachment schema available and repeat forward `up` safe |
+
+The directory integration cases verify caller-only account metadata, discovery
+bounds/auth/rate limiting, membership rights, alignment of `participants` with
+the frontend's `memberUsernames`, and absence of REST names in outbox payloads.
+Main's account/recovery, media authorization, keys, group routing, idempotency,
+receipt cursor, concurrency and Kafka/replay regressions also pass.
+
+Main's migrations 000001–000006 are unchanged. The original BE1 directory
+000005 is archived unchanged in [legacy-be1](migrations/legacy-be1/README.md),
+outside the runner's active path. Forward 000007 preserves/adds its index;
+000008 creates the attachment schema skipped by an old BE1 database already
+recorded at version 5. The real-runner verifier checks migration metadata and
+fingerprints existing users/password hashes, conversation sequence/membership,
+messages, outbox and existing mainline attachments. Generated schemas are
+removed afterward; no down migration, forced version or volume removal is used.
+
+Run the heavyweight race check from the inner application directory:
+
+```powershell
+docker compose -p securechat-local -f docker-compose.yml -f compose.test.yml run --rm --no-deps -T -e GOMEMLIMIT=512MiB be1-test go test -race -count=1 -json -tags=integration -timeout=900s ./...
+```
+
+All Go checks use `GOMAXPROCS=2` and `GOFLAGS=-p=1`. The ordinary 256 MiB unit
+attempt was interrupted only at its dedicated container while compiling Redis
+(exit 143, not a pass). The complete heavyweight race run uses 512 MiB; follow-up
+vet/build/module checks use 256 MiB. Existing compiler cache entries were copied
+without overwriting target entries from a read-only old-project cache mount;
+no source/application data was changed or old test result credited. `-count=1`
+forces fresh execution. Heavy checks run sequentially; unrelated services and
+all application volumes are preserved.
+
+Verified backend SHA-256:
+`6ee7d5faa2a8578650648c6fc4d8d74e680d0cba581c3bf7fc6538db33bf757f`.
+The report defines its LF-normalized path/content algorithm over 87 Go/SQL and
+module files. The follow-up retains this same verified source digest.
+
+Limits: no GitHub workflows/check runs were configured when inspected, so these
+are local verification results. The running application's public schema stays
+at version 5 clean; zero isolated test schemas and zero unpublished public outbox
+rows remain. Existing runtime images were not rebuilt/deployed, and their old
+readiness is not evidence for this repaired image. The optimized release image,
+live browser/FE1 acceptance, full client privacy/security, AI resource benchmarks
+and whole-team system-load/weekly gates are not certified by these checks.
+
+The account-directory section below records the earlier pre-merge evidence.
 
 ## Account directory and member names — 2026-11-29
 

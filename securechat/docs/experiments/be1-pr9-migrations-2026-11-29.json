@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-29T10:19:09.858297+00:00",
+  "project": "securechat-local",
+  "runner": "migrate/migrate:v4.17.1 via docker-compose.yml",
+  "passed": true,
+  "cases": [
+    {
+      "history": "fresh",
+      "initialVersion": "8:false",
+      "finalVersion": 8,
+      "dirty": false,
+      "existingDataPreserved": true,
+      "attachmentAvailable": true,
+      "repeatUpSafe": true,
+      "passed": true
+    },
+    {
+      "history": "mainline_version_6",
+      "initialVersion": "6:false",
+      "finalVersion": 8,
+      "dirty": false,
+      "existingDataPreserved": true,
+      "attachmentAvailable": true,
+      "repeatUpSafe": true,
+      "passed": true
+    },
+    {
+      "history": "legacy_be1_version_5",
+      "initialVersion": "5:false",
+      "finalVersion": 8,
+      "dirty": false,
+      "existingDataPreserved": true,
+      "attachmentAvailable": true,
+      "repeatUpSafe": true,
+      "passed": true
+    }
+  ],
+  "temporarySchemasRemoved": true,
+  "migrations": {
+    "000001_init.up.sql": "224c28617e9b31046c0aca32b43ed292c2d0e4742d3a65b32f32d7eca6ba0895",
+    "000002_auth_sessions.up.sql": "ed8d9c0b5b17b1be94202cf6396140937938afc3e4544fe3c0cd3ce4050186d8",
+    "000003_receipt_sync.up.sql": "25b459f41b99b2131c44c08ec6f0e4f9d2002f0395c8bb22df3ee8c22a56cd60",
+    "000004_group_chat.up.sql": "1d7160526ef72d280df186d3915da512ec3c08387f39226da38b5353dcf13267",
+    "000005_attachments.up.sql": "d43d26d760c37601c1e54de906bd8ac2c36c2848739dc666f5c56b9f39080f64",
+    "000006_recovery_codes.up.sql": "b62f110c32849513a65dc076168e7211193b403816b1a1586a1178fb04734a5c",
+    "000007_user_directory.up.sql": "d35a1a54235c11562b841b5fd8962a13769c446bb1d6524b3ceca53f63d7a978",
+    "000008_legacy_be1_attachments.up.sql": "7a915d294a4311cb2297727bc65788bfab171c36275265baa1a5cb21d38d70da"
+  }
+}
