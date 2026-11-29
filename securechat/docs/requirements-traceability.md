@@ -24,6 +24,19 @@ publisher và k6 dùng đăng ký thật. Linux race với PostgreSQL/Kafka/Redi
 [verification BE2](verification-be2.md).
 
 ## A. Messaging, delivery, consistency
+
+### User-directed frontend support (2026-11-29)
+
+These extension IDs supplement the original Word plan; they are not original
+RS/SC requirements. Owner BE1, frontend integration FE1. Team week 2–4 gates
+remain unverified. Current state: implementation DOING, fresh checks pending.
+
+| ID | Behavior | Baseline relationship | Evidence |
+| --- | --- | --- | --- |
+| UX-BE1-1 | Current account UUID/username/creation date and integer session device ID | SC5/SC6/INF2 | `/v1/me`, user directory service; no secrets |
+| UX-BE1-2 | Conversation `participants` and member `username` | SC5/SC6/RS34 | Store joins/public summaries; existing `members`, IDs and Kafka contracts unchanged |
+| UX-BE1-3 | Authenticated case-insensitive literal-prefix username search | SC5/SC6/RS19/INF2 | `/v1/users/search`, bounded query and response; migration 000005 index |
+
 | ID | Trạng thái | Code | Ghi chú / việc còn lại |
 |---|---|---|---|
 | RS1 | ✅ | `service/messaging.Send`, `gateway/handler.go` | ACK chỉ trả sau commit; client retry cùng `clientMessageId` |

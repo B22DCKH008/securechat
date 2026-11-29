@@ -72,6 +72,7 @@ type RecipientCiphertext struct {
 
 type Member struct {
 	UserID    uuid.UUID `json:"userId"`
+	Username  string    `json:"username"`
 	Role      string    `json:"role"`
 	JoinedSeq int64     `json:"joinedSeq"`
 	JoinedAt  time.Time `json:"joinedAt"`
@@ -101,15 +102,22 @@ type User struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+// UserSummary is public account metadata; it never includes credentials or keys.
+type UserSummary struct {
+	UserID   uuid.UUID `json:"userId"`
+	Username string    `json:"username"`
+}
+
 type Conversation struct {
-	ID        uuid.UUID   `json:"id"`
-	Kind      string      `json:"kind"` // "direct" | "group" (pairwise fan-out)
-	Title     *string     `json:"title,omitempty"`
-	CreatedBy *uuid.UUID  `json:"createdBy,omitempty"`
-	LastSeq   int64       `json:"lastSeq"`
-	JoinedSeq int64       `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
-	Members   []uuid.UUID `json:"members"`
-	CreatedAt time.Time   `json:"createdAt"`
+	ID           uuid.UUID     `json:"id"`
+	Kind         string        `json:"kind"` // "direct" | "group" (pairwise fan-out)
+	Title        *string       `json:"title,omitempty"`
+	CreatedBy    *uuid.UUID    `json:"createdBy,omitempty"`
+	LastSeq      int64         `json:"lastSeq"`
+	JoinedSeq    int64         `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
+	Members      []uuid.UUID   `json:"members"`
+	Participants []UserSummary `json:"participants"`
+	CreatedAt    time.Time     `json:"createdAt"`
 }
 
 // Message is what the server persists. Ciphertext is opaque to the server.

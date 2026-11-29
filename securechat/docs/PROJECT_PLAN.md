@@ -79,6 +79,22 @@ override this baseline; record agreed scope changes here.
 
 ## Work and evidence
 
+### BE1 frontend support — 2026-11-29 (user-directed extension)
+
+The user authorized the next BE1 steps after reviewing missing frontend APIs.
+This extension does not replace the four-week baseline or close any team gate.
+Owner: BE1; FE1 consumes the additive REST metadata. No frontend UI, profile
+editing, password changes, presence, Signal or expanded group roles are included.
+
+| ID | Requirement / baseline relationship | State | Evidence / handoff |
+| --- | --- | --- | --- |
+| UX-BE1-1 | Authenticated current-account metadata; supports SC5/SC6/INF2 | DOING | `GET /v1/me`; session subject only, no credentials or keys |
+| UX-BE1-2 | Readable participant/member usernames; supports SC5/SC6 and group RS34 | DOING | Add `participants` beside unchanged `members`; add member `username`; Kafka unchanged |
+| UX-BE1-3 | Bounded username discovery for chat/group selection; supports SC5/SC6/RS19/INF2 | DOING | `GET /v1/users/search`; prefix 3–32 chars, max 50, exclude caller, literal underscore; forward migration 000005 |
+
+Relevant full-team gates remain weeks 2–4 integration, privacy and reproducible
+demo; completing these BE1 additions alone establishes none of those gates.
+
 ### BE2 continuation — 2026-11-21
 
 Branch `be2`. Details: [BE2 handoff](be2-handoff.md); evidence:

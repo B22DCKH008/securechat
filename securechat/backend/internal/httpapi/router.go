@@ -19,6 +19,7 @@ import (
 	"github.com/securechat/backend/internal/metrics"
 	"github.com/securechat/backend/internal/service/keys"
 	"github.com/securechat/backend/internal/service/messaging"
+	"github.com/securechat/backend/internal/service/users"
 )
 
 type Limiter interface {
@@ -28,6 +29,7 @@ type Limiter interface {
 type Deps struct {
 	Messaging  *messaging.Service
 	Keys       *keys.Service
+	Users      *users.Service
 	Auth       *auth.Service
 	Limiter    Limiter
 	WS         http.Handler
@@ -59,6 +61,8 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /v1/auth/logout", d.Auth.Middleware(http.HandlerFunc(a.logout)))
 
 	authed := func(h http.HandlerFunc) http.Handler { return d.Auth.Middleware(a.rateLimit(h)) }
+	mux.Handle("GET /v1/me", authed(a.currentUser))
+	mux.Handle("GET /v1/users/search", authed(a.searchUsers))
 	mux.Handle("GET /v1/conversations", authed(a.listConversations))
 	mux.Handle("POST /v1/conversations", authed(a.createConversation))
 	mux.Handle("POST /v1/conversations/group", authed(a.createGroup))

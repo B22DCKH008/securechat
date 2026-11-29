@@ -1,8 +1,133 @@
-# BE1 verification — latest handoff work 2026-11-12
+# BE1 verification — runtime smoke 2026-11-28, startup check 2026-11-29
 
 This report concerns this repository, after adapting behavior from ChatE2e.
 It does not reuse the old project's passing tests as evidence. Backend source
 uses Go 1.27.3; the final dependency set is pinned by go.mod/go.sum.
+
+## Browser self-test preparation on 2026-11-29
+
+The existing Vite server still returned HTTP 200 at `http://localhost:5173`,
+but Docker Desktop was stopped and both gateways were unreachable. Started
+Docker Desktop and ran `docker compose -p securechat-local up -d` from this
+checkout, reusing the existing images and volumes. Compose completed with exit
+0; migrate exited successfully and kafka-init reported `topics ready`. Both
+gateways subsequently returned `ready` on ports 38081/38082; PostgreSQL was
+healthy. No volumes were deleted and no unrelated project was stopped.
+
+This is a startup/HTTP check, not a fresh messaging, browser UI, Signal, model
+quality or race-suite pass. The browser self-test should use separate browser
+profiles (or normal + incognito), open `http://localhost:5173` to match the
+configured WS origin, exchange account UUIDs, and verify realtime/read status,
+offline sync, retry deduplication, reload and AI warning behavior using fake
+data. Default crypto is still mock. A second Vite process targeting gateway B
+is required to explicitly test two browser clients on different gateways.
+
+Group-readiness inspection on the same date: current REST routes and service
+code expose create/rename/list/add/remove/leave, with owner/member authorization
+and automatic owner succession on departure. The running database reports
+migration version 4, dirty=false. Frontend transport lacks the group management
+methods, and `ChatService.refreshConversations` still filters to direct chats.
+Frontend may integrate the documented basic group contract now; custom roles,
+manual ownership transfer, invite links and group deletion have no current REST
+route. Real client Signal and multi-device copies remain separate limitations.
+The 57-case group/race results in `verification-be2.md` are dated 2026-11-22;
+no fresh group messaging/race/load suite was run for this inspection.
+
+## Local runtime smoke on 2026-11-28
+
+Started the current checkout at `D:/Dự án/securechat/securechat` as the separate
+Compose project `securechat-local`. The existing `securechat-be1` project points
+to a different checkout and was not reused. No other project was stopped and
+no volumes were deleted. A gitignored local `.env` contains a random JWT secret,
+disabled dev login, and ports 35432/36379/39094 for PostgreSQL/Redis/Kafka and
+38081/38082 for the two gateways.
+
+Commands from the inner application directory:
+
+```powershell
+docker compose -p securechat-local up -d --build
+cd frontend
+npm.cmd ci --no-audit --no-fund
+npm.cmd run build
+$env:VITE_BACKEND='http://127.0.0.1:38081'
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Both runtime images built using the Dockerfile's Go 1.27.3 and bounded memory /
+parallelism settings. All four forward migrations completed successfully.
+Frontend production build and local HTTP/module/model-manifest requests passed.
+The Vite server remains available at `http://localhost:5173`; both gateways
+returned healthy and ready.
+
+[Runtime smoke evidence](experiments/be1-runtime-smoke-2026-11-28.json) records
+12 passing checks against real PostgreSQL/Kafka/Redis: registration and login
+through the Vite REST proxy, conversation creation, authenticated WS through
+the Vite proxy and gateway B, WS send A → outbox → Kafka → WS B, idempotent REST
+retry, read receipt B → Kafka → A, offline message sync, independent receipt
+cursor, two unique history messages and logout. Two generated fixture accounts
+and two messages remain in this separate local database; their credentials and
+tokens are not included in the report.
+
+Scope: INF1/INF2/INF6 local startup and scoped RS1/RS2/RS3/RS4/RS6/RS8/RS11/RS13,
+KF1/KF7 runtime evidence (BE1 with BE2 wiring). This is a runtime smoke, not a
+new full integration/race, outage or load suite pass. Browser UI interaction,
+Signal encryption/decryption and AI inference/quality were not verified. The
+frontend currently defaults to mock crypto; its model manifest says
+`demo: false`, but this run checked asset availability only. These checks do not
+establish the full team's week 1–4 gates or peer acceptance.
+
+## Repository gap review on 2026-11-28
+
+Follow-up runtime inspection on the same date: frontend HTTP 200, both gateways
+ready, PostgreSQL healthy, all five long-running project containers running
+with zero restarts and no OOM kills. No WARN/ERROR JSON entries were found in
+the inspected backend logs since startup. Both instances reported zero consumer
+lag and zero outbox backlog; SQL also confirmed zero unpublished outbox rows.
+Each instance's `securechat_kafka_consumer_lag_errors_total` was 1 and remained
+1 on a later probe. This records one failed monitoring measurement per instance,
+not a demonstrated message-delivery failure. Its cause was not established:
+the monitor logs failure details at DEBUG, while this stack uses INFO.
+
+Fresh frontend check from `frontend`, Node 22.19.0:
+`npm.cmd test -- --maxWorkers=1` — PASS, 20 test files / 183 tests, 35.93 s.
+The current real-model fixtures are present and covered by the frontend suite.
+These tests use mocked transport and do not replace two-browser acceptance or
+Signal encryption tests. No new backend race/load/outage suite or model
+training/benchmark was run for this review.
+
+Remaining work against the four-week baseline:
+
+- FE1 + BE2 support, SC1/SC2/SC3/SC9 (weeks 1–2): real Signal provider, persisted
+  keys/sessions, identity changes, offline decryption and failure handling.
+  `SignalCryptoProvider` still rejects init/encrypt/decrypt; the default mock
+  returns UTF-8 bytes, so runtime messaging success does not establish E2EE.
+- FE1 + BE1/BE2, RS15/SC7/KF12 (weeks 2–4): browser-to-backend acceptance for
+  reconnect, refresh, retry, receipt cursors and complete privacy inspection.
+  Client backoff/jitter and resync code already exist; older traceability text
+  describing these as unimplemented is stale.
+- BE2, EXP1/EXP2/EXP4/EXP11/EXP12 (weeks 3–4): controlled load/scale comparison,
+  stage latency report, live-recipient outage/restart/reconnect recovery with
+  missing/duplicate counts. Existing 5-VU and 50-VU storm reports and historical
+  BE1 outage results cover narrower scenarios.
+- FE/AI2 + FE1, AI8/AI12/AI19/AI26 (weeks 2–4): the current URL LR model has
+  cross-domain recall 0.099 at FPR 0.0089, below the project's quality target;
+  `meetsBar=false` is intentional. Message model run 2 reports precision 0.951 /
+  recall 0.870 on 300 examples, with the documented caveat that iteration was
+  informed by the previous test result. Browser benchmarks exist; real low-end
+  device and worker CPU/RAM measurements remain open. These are reviewed saved
+  results from `ml/model_card.md`, not new measurements.
+- All owners, SC6/SC8/INF1 and week-4 deliverables: finish the security checklist
+  and threat model, align README/traceability with implementation and evidence,
+  and document a reproducible frontend-plus-backend demo. The ML dependencies
+  currently use lower bounds rather than an exact training environment lock.
+- Group UI/pairwise encryption and membership handling remain FE1 work if group
+  chat is included in the demo. Multi-device, Sender Keys and large-group load
+  remain scope-dependent SHOULD/BONUS/EXPERIMENT work, not baseline 1:1 gates.
+
+BE1 core persistence/auth/idempotency/receipts/sync/history already have code and
+dated verification; the next BE1 work is final shared acceptance and rerunning
+the relevant real-infrastructure checks after Signal/shared-contract changes.
+No complete team weekly gate is established by this review.
 
 ## BE2 handoff preparation on 2026-11-12
 
