@@ -36,6 +36,8 @@ export interface Session {
   /** 'replaced' = thiết bị khác đã thay khóa của tài khoản này. */
   keyState(): KeyState;
   onKeyState(listener: (s: KeyState) => void): () => void;
+  /** Khi 'replaced': đăng ký lại khóa của máy này lên server (giữ lịch sử trên máy). Lỗi thì ném. */
+  reclaimKeys(): Promise<void>;
   stop(): void;
   /** Xóa toàn bộ dữ liệu cục bộ (dùng khi đăng xuất). */
   wipe(): Promise<void>;
@@ -97,13 +99,16 @@ export async function startSession(
   // Công bố khóa công khai (SC2). Lỗi mạng không chặn đăng nhập: thử lại mỗi lần kết nối.
   const keys: { state: KeyState } = { state: 'unpublished' };
   const keyListeners = new Set<(s: KeyState) => void>();
+  const publishOnce = async (reclaim = false) => {
+    let next: KeyState = 'ok';
+    if (crypto.publishKeys) next = await crypto.publishKeys(api, { reclaim });
+    else await api.putKeyBundle(bundle);
+    keys.state = next;
+    for (const l of keyListeners) l(next);
+  };
   const publish = async () => {
     try {
-      let next: KeyState = 'ok';
-      if (crypto.publishKeys) next = await crypto.publishKeys(api);
-      else await api.putKeyBundle(bundle);
-      keys.state = next;
-      for (const l of keyListeners) l(next);
+      await publishOnce();
     } catch (e) {
       console.warn('[session] không công bố được khóa:', (e as Error).message);
     }
@@ -177,6 +182,10 @@ export async function startSession(
     onKeyState: (listener) => {
       keyListeners.add(listener);
       return () => keyListeners.delete(listener);
+    },
+    reclaimKeys: async () => {
+      await publishOnce(true);
+      crypto.recheckIdentities?.();
     },
     stop,
     wipe: async () => {
