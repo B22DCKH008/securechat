@@ -11,6 +11,8 @@ export interface Tokens {
   accessToken: string;
   refreshToken: string;
   expiresAt: string; // ISO
+  /** Chỉ có khi đăng ký: mã khôi phục 6 số, hiện cho người dùng đúng một lần, không lưu lại. */
+  recoveryCode?: string;
 }
 
 export interface Conversation {
@@ -18,7 +20,20 @@ export interface Conversation {
   kind: 'direct' | 'group';
   lastSeq: number;
   members: string[];
+  /** id thành viên -> tên đăng nhập (chỉ có trong danh sách hội thoại). */
+  memberUsernames?: Record<string, string>;
   createdAt: string;
+}
+
+export interface UserRef {
+  userId: string;
+  username: string;
+}
+
+export interface RecoveryRequest {
+  username: string;
+  recoveryCode: string;
+  newPassword: string;
 }
 
 export interface ApiMessage {

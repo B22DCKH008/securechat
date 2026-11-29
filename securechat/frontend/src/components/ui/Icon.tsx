@@ -20,6 +20,13 @@ const PATHS = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M11 12l9-9M17 6l3 3M15 8l2 2" />
+    </>
+  ),
+  check: <path d="M5 12l5 5 9-10" />,
   edit: (
     <>
       <path d="M4 20h4L19 9l-4-4L4 16z" />

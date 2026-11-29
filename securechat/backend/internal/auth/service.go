@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
-	"regexp"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,7 +18,6 @@ import (
 )
 
 var ErrConflict = errors.New("username already exists")
-var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
 
 const refreshLifetime = 30 * 24 * time.Hour
 
@@ -46,6 +44,8 @@ type Tokens struct {
 	AccessToken  string    `json:"accessToken"`
 	RefreshToken string    `json:"refreshToken"`
 	ExpiresAt    time.Time `json:"expiresAt"`
+	// RecoveryCode (6 digits) is returned once, at registration only.
+	RecoveryCode string `json:"recoveryCode,omitempty"`
 }
 type Service struct {
 	pool          *pgxpool.Pool
@@ -129,11 +129,15 @@ func (s *Service) Register(ctx context.Context, input Credentials) (Tokens, erro
 	if input.DeviceID == 0 {
 		input.DeviceID = 1
 	}
-	if !usernamePattern.MatchString(input.Username) || !validPassword(input.Password) || input.DeviceID < 1 || input.DeviceID > 2147483647 {
+	if !domain.ValidUsername(input.Username) || !validPassword(input.Password) || input.DeviceID < 1 || input.DeviceID > 2147483647 {
 		return Tokens{}, domain.ErrInvalidInput
 	}
 	var hash []byte
 	err := s.passwordWork(ctx, func() error { var err error; hash, err = hashPassword(input.Password); return err })
+	if err != nil {
+		return Tokens{}, err
+	}
+	code, codeHash, err := s.newRecoveryCode(ctx)
 	if err != nil {
 		return Tokens{}, err
 	}
@@ -143,7 +147,8 @@ func (s *Service) Register(ctx context.Context, input Credentials) (Tokens, erro
 	}
 	defer tx.Rollback(context.Background())
 	uid := uuid.New()
-	if _, err = tx.Exec(ctx, `INSERT INTO users (id,username,password_hash) VALUES ($1,$2,$3)`, uid, input.Username, string(hash)); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO users (id,username,password_hash,recovery_hash) VALUES ($1,$2,$3,$4)`,
+		uid, input.Username, string(hash), codeHash); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return Tokens{}, ErrConflict
@@ -160,6 +165,7 @@ func (s *Service) Register(ctx context.Context, input Credentials) (Tokens, erro
 	if err = tx.Commit(ctx); err != nil {
 		return Tokens{}, err
 	}
+	tokens.RecoveryCode = code
 	return tokens, nil
 }
 
@@ -167,7 +173,7 @@ func (s *Service) Login(ctx context.Context, input Credentials) (Tokens, error) 
 	if input.DeviceID == 0 {
 		input.DeviceID = 1
 	}
-	if !usernamePattern.MatchString(input.Username) || !validPassword(input.Password) || input.DeviceID < 1 {
+	if !domain.ValidUsername(input.Username) || !validPassword(input.Password) || input.DeviceID < 1 {
 		return Tokens{}, ErrUnauthorized
 	}
 	var uid uuid.UUID

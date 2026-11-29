@@ -5,11 +5,17 @@ package domain
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
+
+// ValidUsername is the single username rule shared by auth and lookup.
+func ValidUsername(username string) bool { return usernamePattern.MatchString(username) }
 
 var (
 	ErrNotFound       = errors.New("not found")
@@ -100,6 +106,8 @@ type Member struct {
 	Role      string    `json:"role"`
 	JoinedSeq int64     `json:"joinedSeq"`
 	JoinedAt  time.Time `json:"joinedAt"`
+	// Username is filled by member listings; empty in internal lock results.
+	Username string `json:"username,omitempty"`
 }
 
 // Departure tells a removed member's client that a conversation is gone.
@@ -134,7 +142,9 @@ type Conversation struct {
 	LastSeq   int64       `json:"lastSeq"`
 	JoinedSeq int64       `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
 	Members   []uuid.UUID `json:"members"`
-	CreatedAt time.Time   `json:"createdAt"`
+	// MemberUsernames maps member id -> username (conversation listings only).
+	MemberUsernames map[string]string `json:"memberUsernames,omitempty"`
+	CreatedAt       time.Time         `json:"createdAt"`
 }
 
 // Message is what the server persists. Ciphertext is opaque to the server.

@@ -9,7 +9,7 @@ import { KeyStateBanner } from '../components/warnings/KeyStateBanner';
 import { SecurityPanel } from '../components/warnings/SecurityPanel';
 import { ModePill } from '../components/warnings/AiStatus';
 import { Icon } from '../components/ui/Icon';
-import { avatarClass, avatarText, shortId } from '../components/ui/peer';
+import { avatarClass, avatarText, peerTitle } from '../components/ui/peer';
 import { NicknameDialog } from '../components/ui/NicknameDialog';
 import { useNickname, useNicknames } from '../features/contacts/nicknames';
 import { peerOf } from '../features/messages/model';
@@ -25,6 +25,7 @@ export function ChatRoomPage({ session }: { session: Session }) {
   const conv = useConversations(session.chat).find((c) => c.id === id);
   const peer = conv ? peerOf(conv.members, session.user.userId) : undefined;
   const name = useNickname(peer);
+  const username = peer ? conv?.memberUsernames?.[peer] : undefined;
   const setName = useNicknames((st) => st.setName);
   const [naming, setNaming] = useState(false);
   const readIds = useRef(new Set<string>());
@@ -44,17 +45,18 @@ export function ChatRoomPage({ session }: { session: Session }) {
           <Icon name="back" size={22} />
         </Link>
         <span className={`avatar sm ${avatarClass(peer)}`} aria-hidden="true">
-          {avatarText(peer, name)}
+          {avatarText(peer, name ?? username)}
         </span>
         <div className="room-title">
-          <h1 title={peer} className={name ? 'named' : undefined}>
-            {name ?? (peer ? shortId(peer) : 'Cuộc trò chuyện')}
+          <h1 title={peer} className={name || username ? 'named' : undefined}>
+            {peer ? peerTitle(peer, name, username) : 'Cuộc trò chuyện'}
           </h1>
           <span className="room-sub">
             <span className="online">
               <span className={`status-dot ${wsStatus === 'open' ? 'on' : ''}`} />
               {wsStatus === 'open' ? 'Trực tuyến' : 'Ngoại tuyến'}
             </span>
+            {name && username && <span className="handle">@{username}</span>}
             {session.crypto.isRealE2EE && (
               <span className="e2ee">
                 <Icon name="lock" size={12} />
@@ -77,7 +79,7 @@ export function ChatRoomPage({ session }: { session: Session }) {
       <E2eeBanner crypto={session.crypto} />
       <KeyStateBanner session={session} />
       <div className="room-strip">
-        {peer && !name && (
+        {peer && !name && !username && (
           <button type="button" className="strip-btn" onClick={() => setNaming(true)}>
             <Icon name="edit" size={14} />
             Đặt tên cho người này
@@ -110,6 +112,7 @@ export function ChatRoomPage({ session }: { session: Session }) {
       {naming && peer && (
         <NicknameDialog
           peerId={peer}
+          peerLabel={username ? `@${username}` : undefined}
           current={name}
           onSave={(n) => setName(peer, n)}
           onClose={() => setNaming(false)}

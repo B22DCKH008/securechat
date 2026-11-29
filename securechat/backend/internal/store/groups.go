@@ -89,8 +89,9 @@ func LockMemberShare(ctx context.Context, tx pgx.Tx, convID, userID uuid.UUID) (
 
 // ListMembers returns members ordered by join time.
 func ListMembers(ctx context.Context, db DBTX, convID uuid.UUID) ([]domain.Member, error) {
-	rows, err := db.Query(ctx, `SELECT user_id, role, joined_seq, joined_at FROM conversation_members
-		WHERE conversation_id = $1 ORDER BY joined_at, user_id`, convID)
+	rows, err := db.Query(ctx, `SELECT m.user_id, m.role, m.joined_seq, m.joined_at, u.username
+		FROM conversation_members m JOIN users u ON u.id = m.user_id
+		WHERE m.conversation_id = $1 ORDER BY m.joined_at, m.user_id`, convID)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +99,7 @@ func ListMembers(ctx context.Context, db DBTX, convID uuid.UUID) ([]domain.Membe
 	out := make([]domain.Member, 0, 8)
 	for rows.Next() {
 		var m domain.Member
-		if err := rows.Scan(&m.UserID, &m.Role, &m.JoinedSeq, &m.JoinedAt); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Role, &m.JoinedSeq, &m.JoinedAt, &m.Username); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

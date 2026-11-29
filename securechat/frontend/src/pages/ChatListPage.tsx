@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../app/services';
 import { useSettings } from '../app/settings';
 import { useAuth } from '../features/auth/authStore';
 import { copyText } from '../lib/clipboard';
-import { validatePeerId } from '../features/auth/validation';
+import { parsePeerQuery } from '../features/auth/validation';
+import { knownUsername } from '../features/auth/account';
+import { ApiError } from '../transport/rest';
 import { peerOf } from '../features/messages/model';
 import { useConversations, useWsStatus } from '../features/messages/hooks';
 import { AiStatus } from '../components/warnings/AiStatus';
 import { AccountMenu } from '../components/ui/AccountMenu';
 import { Icon } from '../components/ui/Icon';
-import { avatarClass, avatarText, shortId } from '../components/ui/peer';
+import { avatarClass, avatarText, peerTitle, shortId } from '../components/ui/peer';
 import { useNicknames } from '../features/contacts/nicknames';
 import { E2eeBanner } from '../components/warnings/E2eeBanner';
 import type { Session } from '../app/session';
@@ -29,7 +32,8 @@ export function ChatListPage({ session }: { session: Session }) {
   const convs = useConversations(session.chat);
   const wsStatus = useWsStatus(session.ws);
   const { aiEnabled, setAiEnabled } = useSettings();
-  const [peerId, setPeerId] = useState('');
+  const [query, setQuery] = useState('');
+  const [opening, setOpening] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const names = useNicknames((st) => st.names);
@@ -38,16 +42,32 @@ export function ChatListPage({ session }: { session: Session }) {
     void session.chat.refreshConversations().catch(() => undefined);
   }, [session]);
 
+  const me = session.user.userId;
+  const myName =
+    knownUsername(me) ?? convs.map((c) => c.memberUsernames?.[me]).find((n) => n !== undefined);
+
   const open = async (e: FormEvent) => {
     e.preventDefault();
-    const bad = validatePeerId(peerId);
-    if (bad) return setErr(bad);
-    if (peerId.trim() === session.user.userId) return setErr('Không thể trò chuyện với chính mình');
+    const q = parsePeerQuery(query);
+    if (typeof q === 'string') return setErr(q);
+    setErr(null);
+    setOpening(true);
     try {
-      const c = await session.chat.openWith(peerId.trim().toLowerCase());
+      const peer =
+        q.kind === 'id' ? { userId: q.id, username: undefined } : await api.lookupUser(q.username);
+      if (peer.userId === me) return setErr('Không thể trò chuyện với chính mình');
+      const c = await session.chat.openWith(peer.userId, peer.username);
       nav(`/c/${c.id}`);
     } catch (e2) {
-      setErr((e2 as Error).message);
+      if (e2 instanceof ApiError && e2.status === 404)
+        setErr(
+          q.kind === 'username'
+            ? `Không tìm thấy người dùng "${q.username}" (tên phân biệt chữ hoa, chữ thường)`
+            : 'Không tìm thấy người dùng có ID này',
+        );
+      else setErr((e2 as Error).message);
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -61,7 +81,7 @@ export function ChatListPage({ session }: { session: Session }) {
             {WS_VI[wsStatus]}
           </span>
         </div>
-        <AccountMenu onLogout={() => void logout()} />
+        <AccountMenu api={api} username={myName} onLogout={() => void logout()} />
       </header>
       <E2eeBanner crypto={session.crypto} />
       {!session.persistentStorage && (
@@ -97,13 +117,15 @@ export function ChatListPage({ session }: { session: Session }) {
         <form onSubmit={open} className="open-form">
           <Icon name="plus" size={18} />
           <input
-            value={peerId}
-            onChange={(e) => setPeerId(e.target.value)}
-            placeholder="Vui lòng nhập ID người nhận"
-            aria-label="ID người nhận"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tên đăng nhập hoặc ID người nhận"
+            aria-label="Tên đăng nhập hoặc ID người nhận"
+            autoCapitalize="none"
+            autoComplete="off"
           />
-          <button type="submit" className="primary">
-            Mở
+          <button type="submit" className="primary" disabled={opening}>
+            {opening ? 'Đang tìm…' : 'Mở'}
           </button>
         </form>
         {err && (
@@ -113,7 +135,12 @@ export function ChatListPage({ session }: { session: Session }) {
         )}
         <div className="my-id">
           <span>
-            ID của bạn:{' '}
+            {myName && (
+              <>
+                Tên của bạn: <strong>@{myName}</strong> ·{' '}
+              </>
+            )}
+            ID:{' '}
             <code title={session.user.userId}>
               {session.user.userId.slice(0, 8)}…{session.user.userId.slice(-4)}
             </code>
@@ -133,24 +160,24 @@ export function ChatListPage({ session }: { session: Session }) {
         <h2 className="section-title">Gần đây</h2>
         <ul className="conv-list card">
           {convs.map((c) => {
-            const peer = peerOf(c.members, session.user.userId);
+            const peer = peerOf(c.members, me);
             const name = peer ? names[peer] : undefined;
+            const username = peer ? c.memberUsernames?.[peer] : undefined;
+            const sub = [
+              name ? (username ? `@${username}` : shortId(peer)) : username ? null : 'Chưa đặt tên',
+              `${c.lastSeq} tin`,
+            ].filter(Boolean);
             return (
               <li key={c.id}>
                 <Link to={`/c/${c.id}`}>
                   <span className={`avatar ${avatarClass(peer)}`} aria-hidden="true">
-                    {avatarText(peer, name)}
+                    {avatarText(peer, name ?? username)}
                   </span>
                   <span className="conv-main">
-                    {name ? (
-                      <span className="conv-name named">{name}</span>
-                    ) : (
-                      <span className="conv-name">{shortId(peer)}</span>
-                    )}
-                    <span className="conv-sub">
-                      {name ? `${shortId(peer)} · ` : 'Chưa đặt tên · '}
-                      {c.lastSeq} tin
+                    <span className={`conv-name${name || username ? ' named' : ''}`}>
+                      {peerTitle(peer, name, username)}
                     </span>
+                    <span className="conv-sub">{sub.join(' · ')}</span>
                   </span>
                 </Link>
               </li>
