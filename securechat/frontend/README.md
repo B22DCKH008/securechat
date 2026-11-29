@@ -4,11 +4,11 @@
 
 ## Trạng thái hiện tại
 
-Toàn bộ luồng chạy được và có kiểm thử, nhưng còn ba hạn chế, nêu chi tiết ở mục 7:
+Chat 1:1 được mã hóa đầu-cuối bằng Signal Protocol ([thiết kế và giới hạn](../docs/security/e2ee.md); thư viện **GPL-3.0**). Hạn chế chính, nêu ở mục 7:
 
-1. Mã hóa đầu cuối đang dùng bản mô phỏng (mock), chưa mã hóa thật.
+1. Một thiết bị mỗi tài khoản; đăng xuất xóa khóa.
 2. Model AI trong kho là model demo, số đo không có ý nghĩa, cho đến khi có dữ liệu thật.
-3. Chưa chạy thử với backend thật.
+3. Trình duyệt mới thử Chrome headless trên máy tính.
 
 ## 1. Chạy ứng dụng
 
@@ -20,17 +20,29 @@ npm run dev                     # http://localhost:5173, proxy /v1 và /ws tới
 
 Yêu cầu Node từ 22.12 trở lên. Model demo đã được commit trong `public/models/` nên sau khi clone có thể chạy ngay. Các tệp `.mjs` và `.wasm` của onnxruntime-web được Vite nạp trực tiếp từ `node_modules` (`src/ai/runtime/ortAssets.ts`, dùng `import ... ?url`), không cần sao chép thủ công.
 
-Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backend/`). Địa chỉ backend đổi bằng biến `VITE_BACKEND`, ví dụ `VITE_BACKEND=http://host:port npm run dev`. Để thử, đăng ký hai tài khoản (mật khẩu tối thiểu 12 ký tự) ở hai trình duyệt hoặc hai profile khác nhau. Backend chưa có API tìm người dùng nên cần nhập UUID của nhau ở màn hình danh sách hội thoại (màn hình có hiển thị sẵn "ID của bạn").
+Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backend/`). Địa chỉ backend đổi bằng biến `VITE_BACKEND`, ví dụ `VITE_BACKEND=http://host:port npm run dev`. Để thử, đăng ký hai tài khoản (mật khẩu tối thiểu 12 ký tự) ở hai trình duyệt hoặc hai profile khác nhau. Để mở chat, gõ **tên đăng nhập** của người kia (khớp chính xác, phân biệt chữ hoa/thường) hoặc UUID của họ vào ô ở màn hình danh sách hội thoại.
 
-| Lệnh                                     | Chức năng                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm test`                               | Chạy 160 test; có thêm 8 test trên model thật, tự bỏ qua khi chưa có `ai-real`     |
-| `npm run typecheck`                      | `tsc --noEmit` ở chế độ strict                                                     |
-| `npm run build`                          | Kiểm tra kiểu và build bản production vào `dist/`                                  |
-| `npm run models:sync [-- --demo]`        | Sao chép model đã huấn luyện từ `ml/` sang `public/models` cùng fixtures đối chiếu |
-| `npm run format`, `npm run format:check` | Prettier (cấu hình trong `.prettierrc`, dùng nháy đơn)                             |
+| Lệnh                                     | Chức năng                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm test`                               | Chạy test (251 test ngày 28/11/2026, gồm 8 test trên model thật, tự bỏ qua khi chưa có `ai-real`) |
+| `npm run test:e2e`                       | Kiểm thử với backend thật (cần `E2E_BASE_A`, `E2E_BASE_B`; xem `e2e/live.e2e.ts`)                 |
+| `npm run typecheck`                      | `tsc --noEmit` ở chế độ strict                                                                    |
+| `npm run build`                          | Kiểm tra kiểu và build bản production vào `dist/`                                                 |
+| `npm run models:sync [-- --demo]`        | Sao chép model đã huấn luyện từ `ml/` sang `public/models` cùng fixtures đối chiếu                |
+| `npm run format`, `npm run format:check` | Prettier (cấu hình trong `.prettierrc`, dùng nháy đơn)                                            |
 
-Biến môi trường (tệp `.env`, không bắt buộc): `VITE_API_URL`, `VITE_WS_URL` (mặc định cùng origin), `VITE_E2EE=mock|signal`, `VITE_AI_TIMEOUT_MS`.
+Biến môi trường (tệp `.env`, không bắt buộc): `VITE_API_URL`, `VITE_WS_URL` (mặc định cùng origin), `VITE_E2EE=signal|mock` (mặc định `signal`; `mock` không mã hóa), `VITE_AI_TIMEOUT_MS`.
+
+### Giao diện
+
+- Phong cách "Xanh trời": màu chính `#3450F0`, font Plus Jakarta Sans tự host qua gói `@fontsource/plus-jakarta-sans` (không gọi Google Fonts, để trình duyệt không gửi yêu cầu ra ngoài). Mọi màu đặt ở biến CSS đầu `src/app/styles.css`.
+- Sáng/tối: mặc định theo cài đặt của hệ điều hành hoặc trình duyệt (`prefers-color-scheme`). Người dùng chọn "Theo máy", "Sáng" hoặc "Tối" ở nút tài khoản trên màn danh sách chat; lựa chọn lưu trong `localStorage` và ghi lên `<html data-theme>`.
+- Logo "chìa khóa trò chuyện" (`components/ui/Logo.tsx`, `public/logo.svg` làm biểu tượng tab). Màu cam của logo chỉ dùng trong logo; cảnh báo thật dùng đỏ (lừa đảo, link xấu) và vàng (spam).
+- Tên hiển thị theo thứ tự: **tên gợi nhớ** (người dùng tự đặt, nút bút chì ở phòng chat, `features/contacts/nicknames.ts`) > **tên đăng nhập** (backend trả trong `memberUsernames`) > 8 ký tự đầu của ID. Tên gợi nhớ chỉ lưu trong `localStorage`, theo từng tài khoản, không gửi lên server và bị xóa khi đăng xuất. Ảnh đại diện lấy chữ đầu của tên, màu cố định theo ID.
+- Tài khoản (`components/account/`, `features/auth/account.ts`):
+  - Đăng ký xong hiện **mã khôi phục 6 số** đúng một lần (chỉ giữ trong bộ nhớ, không ghi vào kho token).
+  - Menu tài khoản: **Đổi mật khẩu** (máy này vẫn đăng nhập, thiết bị khác bị đăng xuất) và **Tạo mã khôi phục mới**.
+  - Màn đăng nhập có **Quên mật khẩu?**: tên đăng nhập + mã 6 số + mật khẩu mới. Hiện số lần thử còn lại / thời gian bị khóa do backend trả về; thành công thì hiện mã mới.
 
 ## 2. Cấu trúc mã nguồn
 
@@ -40,11 +52,13 @@ src/
   pages/                 LoginPage, ChatListPage, ChatRoomPage, BenchPage (/bench)
   components/
     chat/                MessageList, MessageBubble (trạng thái gửi), Composer (kiểm tra AI trước khi gửi)
-    warnings/            RiskBanner, SendWarningDialog, E2eeBanner, AiStatus, riskText (nội dung cảnh báo)
+    warnings/            RiskBanner, SendWarningDialog, E2eeBanner, AiStatus (chữ "chế độ cảnh báo"), riskText (nội dung cảnh báo)
+    ui/                  Logo, Icon (icon nét), AccountMenu (giao diện, đổi mật khẩu, mã khôi phục, đăng xuất), peer (tên hiển thị, màu ảnh đại diện)
+    account/             ChangePasswordDialog, RecoveryCodeDialog, RecoveryCodeNotice, RecoverForm (quên mật khẩu), PasswordField, Modal
   features/
-    auth/                authStore (zustand), validation (khớp ràng buộc của backend)
+    auth/                authStore (zustand), validation (khớp ràng buộc của backend), account (mã khôi phục, thông báo lỗi)
     messages/            chatService.ts (điều phối), model.ts (hàm thuần), hooks.ts
-  crypto/                types (CryptoProvider), mockProvider, signalProvider (chưa cài đặt), index (factory)
+  crypto/                types (CryptoProvider), signalProvider, signalStore, safetyNumber, mockProvider, index
   transport/             protocol.ts (khung WebSocket, không sửa), ws.ts, rest.ts, tokenManager.ts, backoff.ts, limits.ts, types.ts
   storage/               types, memory, indexedDb (idb), index (openStorage)
   ai/
@@ -74,6 +88,10 @@ Luồng bắt đầu từ `Composer` và gọi `ChatService.sendText`:
 
 Tin từ WebSocket (`message`) vào hàng đợi tuần tự theo hội thoại và được khử trùng theo `messageId`. Tin chỉ được nhận khi `seq` bằng `cursor + 1`; nếu `seq` lớn hơn thì ứng dụng gọi `POST /v1/sync`. Sau đó tin được giải mã, lưu, gửi ack `delivered`, rồi AI phân tích ở chế độ nền và cập nhật cảnh báo. Mỗi lần kết nối (hoặc kết nối lại) đều chạy đồng bộ, sau đó gửi lại các tin còn chờ. Tin hệ thống của nhóm (`kind=system`, ciphertext rỗng) không được giải mã, lưu hay ack, nhưng vẫn tính vào `seq` để cursor liền mạch.
 
+### 3.3. Reaction, ảnh và video
+
+Chi tiết ở [`docs/media-and-reactions.md`](../docs/media-and-reactions.md). Reaction và media là **nội dung bên trong phần mã hóa** (`features/messages/content.ts`); server chỉ thấy ciphertext. Reaction được gộp vào tin gốc (`timeline.ts`), không gửi receipt, không qua AI. Ảnh/video được mã hóa AES-256-GCM trên trình duyệt (`features/media/`), upload thẳng lên kho object, khóa file đi trong tin. Cần backend chạy kèm `compose.media.yml` và HTTPS hoặc localhost. **Với `VITE_E2EE=mock`, khóa file không được bảo vệ.** AI không phân tích ảnh/video.
+
 ## 4. Các ràng buộc cần giữ
 
 Vi phạm các ràng buộc sau được xem là lỗi.
@@ -83,6 +101,7 @@ Vi phạm các ràng buộc sau được xem là lỗi.
 - Refresh token xoay vòng và chỉ dùng một lần; dùng lại sẽ thu hồi cả phiên. Vì vậy `TokenManager` chạy refresh theo kiểu single-flight, thay token nguyên tử, và chỉ thử lại đúng một lần khi nhận 401.
 - Trạng thái receipt đơn điệu (`sent`, `delivered`, `read`), và `receiptSeq` có cursor riêng.
 - Khi AI lỗi, quá hạn hoặc bị tắt thì `status` khác `ok`, và giao diện hiển thị "AI chưa kiểm tra được". Giao diện không bao giờ hiển thị "an toàn".
+- Với người dùng, giao diện gọi tính năng này là "chế độ cảnh báo", không dùng chữ "AI": "Chế độ cảnh báo đang bật", "Đang chuẩn bị chế độ cảnh báo…" khi đang nạp model, "Chế độ cảnh báo tạm không hoạt động" khi lỗi, "Chế độ cảnh báo đang tắt" khi người dùng tắt (`components/warnings/AiStatus.tsx`). Trang `/bench` vẫn gọi là AI vì là trang kỹ thuật.
 - Chỉ lưu và ghi log loại dữ liệu nhạy cảm phát hiện được, không lưu giá trị.
 
 ## 5. Model AI
@@ -125,9 +144,9 @@ Giá trị p95 kém nhất trên thiết bị yếu được dùng để chốt 
 
 ## 7. Giới hạn đã biết
 
-1. Mã hóa đầu cuối đang là bản mô phỏng. `MockCryptoProvider` chỉ bọc UTF-8 và đánh dấu `scheme: mock-v0`; giao diện hiển thị biểu ngữ cảnh báo màu đỏ. `SignalCryptoProvider` chưa được cài đặt và ném lỗi rõ ràng khi gọi. Cần thực hiện thử nghiệm khả thi để chọn thư viện Signal chạy được trong trình duyệt (ứng viên là `@privacyresearch/libsignal-protocol-typescript`, giấy phép GPL-3.0, chưa xác minh việc bảo trì và kiểm toán); xem ghi chú đầu tệp `crypto/signalProvider.ts`. Dự án không tự cài đặt thuật toán mật mã.
+1. E2EE dùng thư viện cộng đồng chưa kiểm toán, giấy phép GPL-3.0, có lỗi kiểm tra identity đã được chặn trong `signalProvider.ts`. Server vẫn là bên phải tin tưởng về mã JavaScript và lần ghim khóa đầu tiên. Xem [`docs/security/e2ee.md`](../docs/security/e2ee.md).
 2. Model AI là model demo, số đo không có ý nghĩa và không được dùng trong báo cáo. Dữ liệu tin nhắn tiếng Việt thật chưa được thu thập.
-3. Chưa chạy thử với backend thật. Hợp đồng giao tiếp được đối chiếu với `openapi.yaml` và mã Go, và đã đối chiếu lại với `openapi.yaml` sau khi merge BE2; transport được kiểm thử bằng WebSocket và `fetch` giả lập. Cần chạy thử bằng hai trình duyệt với docker-compose.
+3. `npm run test:e2e` chạy code client với backend thật trong Node; `e2e/browser-smoke.mjs` chạy trong Chrome headless với bản build (Signal, ảnh, reaction, tải lại trang). Chưa thử Firefox, Safari, điện thoại.
 4. Nội dung tin nhắn dạng rõ được lưu trong IndexedDB mà không mã hóa, nên người có quyền truy cập máy hoặc khai thác được XSS đều đọc được. Mã hóa dữ liệu lưu cục bộ cần khóa sinh từ mật khẩu và chưa được thực hiện. Đăng xuất sẽ xóa dữ liệu cục bộ.
 5. Refresh token nằm ở `sessionStorage` nên mất khi đóng tab. Nếu cần ghi nhớ đăng nhập, đổi `WebStorageTokenStore` sang `localStorage`, với đánh đổi là XSS có thể đọc được token.
 6. Ứng dụng giả định `deviceId` của người nhận là 1 (mỗi người một thiết bị); `deviceId` của người gửi được đọc từ `protocolMeta.deviceId` nếu có.

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { analyzer } from '../app/services';
 import { runBench, runOnOff, type BenchMeta, type BenchReport } from '../ai/bench/bench';
 import { BENCH_CASES } from '../ai/bench/samples';
-import { AiStatus } from '../components/warnings/AiStatus';
+import { AiTechStatus } from '../components/warnings/AiStatus';
 
 const f = (n: number | null | undefined) => (n != null && Number.isFinite(n) ? n.toFixed(1) : '—');
 const kb = (b: number | undefined) => (b ? `${(b / 1024).toFixed(1)} KB` : '—');
@@ -73,7 +73,7 @@ export function BenchPage() {
       </header>
       <p className="muted">
         Đo độ trễ phân tích trên thiết bị này. Hãy chạy trên máy yếu/điện thoại thật trước khi chốt
-        timeout, và ghi lại tên máy, trình duyệt. <AiStatus analyzer={analyzer} />
+        timeout, và ghi lại tên máy, trình duyệt. <AiTechStatus analyzer={analyzer} />
       </p>
       <button
         type="button"

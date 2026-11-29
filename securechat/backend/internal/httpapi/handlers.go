@@ -47,6 +47,16 @@ func (a *api) listConversations(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"conversations": convs})
 }
 
+func (a *api) lookupUser(w http.ResponseWriter, r *http.Request) {
+	u, err := a.Messaging.LookupUser(r.Context(), r.URL.Query().Get("username"))
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"userId": u.ID, "username": u.Username})
+}
+
 func (a *api) createConversation(w http.ResponseWriter, r *http.Request) {
 	uid, _ := auth.UserID(r.Context())
 	var req struct {
@@ -315,4 +325,41 @@ func (a *api) claimBundle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, b)
+}
+
+// keyStatus reports the caller's OWN device (the one bound to its session).
+func (a *api) keyStatus(w http.ResponseWriter, r *http.Request) {
+	uid, _ := auth.UserID(r.Context())
+	principal, _ := auth.FromContext(r.Context())
+	deviceID := principal.DeviceID
+	if deviceID <= 0 {
+		deviceID = 1
+	}
+	status, err := a.Keys.Status(r.Context(), uid, deviceID)
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, status)
+}
+
+func (a *api) peerIdentity(w http.ResponseWriter, r *http.Request) {
+	peerID, err := pathUUID(r, "id")
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	deviceID, err := strconv.Atoi(r.PathValue("deviceId"))
+	if err != nil || deviceID <= 0 {
+		writeError(w, a.Log, domain.ErrInvalidInput)
+		return
+	}
+	identity, err := a.Keys.Identity(r.Context(), peerID, deviceID)
+	if err != nil {
+		writeError(w, a.Log, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"identityKey": identity})
 }

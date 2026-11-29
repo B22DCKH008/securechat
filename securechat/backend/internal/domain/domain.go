@@ -5,11 +5,17 @@ package domain
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
+
+// ValidUsername is the single username rule shared by auth and lookup.
+func ValidUsername(username string) bool { return usernamePattern.MatchString(username) }
 
 var (
 	ErrNotFound       = errors.New("not found")
@@ -22,7 +28,32 @@ var (
 	// current member. Nothing was stored, so the client refetches members,
 	// encrypts again and may retry with the same clientMessageId.
 	ErrMembershipChanged = errors.New("recipient ciphertexts do not match current members")
+
+	ErrAttachmentTooLarge  = errors.New("attachment exceeds the size limit")
+	ErrQuotaExceeded       = errors.New("attachment quota exceeded")
+	ErrUploadIncomplete    = errors.New("uploaded object is missing or has the wrong size")
+	ErrStorageUnavailable  = errors.New("object storage unavailable")
+	ErrAttachmentsDisabled = errors.New("attachments are not configured")
 )
+
+const (
+	AttachmentPending = "pending"
+	AttachmentReady   = "ready"
+)
+
+// Attachment is the authorization record of one encrypted blob. It never holds
+// the file key, name or type.
+type Attachment struct {
+	ID             uuid.UUID
+	ConversationID uuid.UUID
+	UploaderID     uuid.UUID
+	ObjectKey      string
+	SizeBytes      int64
+	Status         string
+	CreatedSeq     int64
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+}
 
 const (
 	KindDirect = "direct"
@@ -76,6 +107,8 @@ type Member struct {
 	Role      string    `json:"role"`
 	JoinedSeq int64     `json:"joinedSeq"`
 	JoinedAt  time.Time `json:"joinedAt"`
+	// Username is filled by member listings; empty in internal lock results.
+	Username string `json:"username,omitempty"`
 }
 
 // Departure tells a removed member's client that a conversation is gone.

@@ -51,7 +51,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/Credentials" }
       responses:
-        "201": { description: registered, content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } } }
+        "201": { description: "registered; the response alone carries recoveryCode (shown once)", content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } } }
         "400": { description: invalid username or password }
         "409": { description: username already exists including a passwordless dev account }
         "429": { description: too many attempts }
@@ -95,6 +95,88 @@ paths:
       responses:
         "204": { description: logged out }
         "401": { description: no active session }
+        "503": { description: authentication unavailable }
+  /v1/auth/password:
+    post:
+      summary: Change password; every other session family of the user is revoked, the caller's stays valid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string, maxLength: 1024 }
+                newPassword: { type: string, maxLength: 1024, description: "12 to 1024 UTF-8 bytes" }
+      responses:
+        "204": { description: changed }
+        "400": { description: invalid new password }
+        "401": { description: no active session or passwordless account }
+        "403": { description: "wrong current password (error: wrong_password); not 401 so clients keep the session" }
+        "429": { description: too many attempts }
+        "503": { description: authentication unavailable }
+  /v1/auth/recovery-code:
+    post:
+      summary: Issue a new 6-digit recovery code (replaces the previous one, clears failures and any lock)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string, maxLength: 1024 }
+      responses:
+        "200": { description: issued, content: { application/json: { schema: { $ref: "#/components/schemas/RecoveryCode" } } } }
+        "401": { description: no active session or passwordless account }
+        "403": { description: "wrong current password (error: wrong_password)" }
+        "429": { description: too many attempts }
+        "503": { description: authentication unavailable }
+  /v1/auth/recover:
+    post:
+      summary: Reset a forgotten password with the 6-digit recovery code; the code rotates and all sessions are revoked
+      description: |
+        Every 5 wrong codes lock recovery for the account (15 min, then 1 h, then 24 h);
+        the 20th wrong code disables it until a new code is issued with POST /v1/auth/recovery-code.
+        While locked, even the right code is refused. Malformed codes are not counted.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, recoveryCode, newPassword]
+              additionalProperties: false
+              properties:
+                username: { type: string, pattern: "^[a-zA-Z0-9_]{3,32}$" }
+                recoveryCode: { type: string, maxLength: 32, description: "6 digits; spaces and dashes are ignored" }
+                newPassword: { type: string, maxLength: 1024, description: "12 to 1024 UTF-8 bytes" }
+      responses:
+        "200": { description: "password reset; log in again; keep the NEW recovery code", content: { application/json: { schema: { $ref: "#/components/schemas/RecoveryCode" } } } }
+        "400": { description: invalid new password }
+        "401":
+          description: "wrong_recovery_code (unknown usernames look the same) or recovery_disabled (no code, or 20 wrong tries)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [wrong_recovery_code, recovery_disabled] }
+                  attemptsBeforeLock: { type: integer, description: "wrong_recovery_code only: tries left before the next lock" }
+        "429":
+          description: "recovery_locked (Retry-After header set) or rate_limited"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [recovery_locked, rate_limited] }
+                  retryAfterSeconds: { type: integer }
         "503": { description: authentication unavailable }
   /v1/auth/dev-login:
     post:
@@ -286,9 +368,62 @@ paths:
                         leftSeq: { type: integer, format: int64 }
                         leftAt: { type: string, format: date-time }
 
+  /v1/conversations/{id}/attachments:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      summary: Reserve an encrypted upload (members only)
+      description: |
+        The client encrypts the file first and sends only the ciphertext size. The
+        response is a signed S3 POST bound to a server-chosen key and that EXACT
+        size: send uploadFields as multipart fields, then the blob as the LAST
+        field named "file". Treat any non-2xx (including redirects) as failure.
+        The file key, name, type and hash travel inside the E2EE message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sizeBytes]
+              additionalProperties: false
+              properties:
+                sizeBytes: { type: integer, format: int64, minimum: 1, description: ciphertext bytes }
+      responses:
+        "201": { description: upload slot, content: { application/json: { schema: { $ref: "#/components/schemas/AttachmentUpload" } } } }
+        "400": { description: invalid_input }
+        "403": { description: forbidden (not a member) }
+        "413": { description: attachment_too_large or quota_exceeded }
+        "429": { description: rate_limited }
+        "503": { description: attachments_disabled or storage_unavailable }
+  /v1/attachments/{id}/complete:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      summary: Verify the uploaded size and make the attachment readable (uploader only, idempotent)
+      responses:
+        "200": { description: "{attachmentId, status: ready, sizeBytes, expiresAt}" }
+        "404": { description: not_found (unknown, expired or not the uploader) }
+        "409": { description: upload_incomplete (object missing or wrong size) }
+        "503": { description: attachments_disabled or storage_unavailable }
+  /v1/attachments/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      summary: Short-lived signed download URL
+      description: |
+        Allowed for the uploader and for current members whose joinedSeq is not
+        later than the conversation seq at upload time. A group sender that gets
+        membership_changed must upload again so new members can read the file.
+        An already issued URL works until it expires, even after removal.
+      responses:
+        "200": { description: download slot, content: { application/json: { schema: { $ref: "#/components/schemas/AttachmentDownload" } } } }
+        "404": { description: not_found (unknown, pending, expired or not allowed) }
+        "503": { description: attachments_disabled or storage_unavailable }
   /v1/keys/bundle:
     put:
       summary: Upload my PUBLIC Signal pre-key bundle (SC2)
+      description: |
+        One-time pre-keys are appended. If identityKey differs from the stored one,
+        all previous one-time pre-keys of the device are deleted first. At most 100
+        pre-keys per upload with unique key IDs; keys <= 64 B, signature <= 128 B.
       requestBody:
         content:
           application/json:
@@ -308,6 +443,42 @@ paths:
       responses:
         "204": { description: stored }
 
+  /v1/keys/status:
+    get:
+      summary: My device's published identity and remaining one-time pre-keys (consumes nothing)
+      responses:
+        "200": { description: "{deviceId, identityKey: base64 | null, oneTimePreKeys: integer}" }
+  /v1/users/lookup:
+    get:
+      summary: Find a user by exact (case-sensitive) username to start a direct chat
+      parameters:
+        - { name: username, in: query, required: true, schema: { type: string, pattern: "^[a-zA-Z0-9_]{3,32}$" } }
+      responses:
+        "200":
+          description: found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, username]
+                properties:
+                  userId: { type: string, format: uuid }
+                  username: { type: string }
+        "400": { description: invalid username }
+        "404": { description: no such user }
+  /v1/users/{id}/devices/{deviceId}/identity:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: deviceId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: A peer's public identity key without consuming a one-time pre-key
+      description: |
+        Used to notice a reinstalled peer before encrypting with an old session.
+        The server is not trusted: a change must be confirmed by the user through
+        the safety number.
+      responses:
+        "200": { description: "{identityKey: base64}" }
+        "404": { description: no bundle }
   /v1/users/{id}/devices/{deviceId}/bundle:
     get:
       summary: Claim a peer's bundle (consumes one one-time pre-key)
@@ -359,6 +530,12 @@ components:
         accessToken: { type: string }
         refreshToken: { type: string }
         expiresAt: { type: string, format: date-time }
+        recoveryCode: { type: string, pattern: "^[0-9]{6}$", description: "register only: 6 digits, shown once" }
+    RecoveryCode:
+      type: object
+      required: [recoveryCode]
+      properties:
+        recoveryCode: { type: string, pattern: "^[0-9]{6}$", description: "6 digits, stored only as bcrypt" }
     Receipt:
       type: object
       properties:
@@ -393,6 +570,7 @@ components:
         role: { type: string, enum: [owner, member] }
         joinedSeq: { type: integer, format: int64 }
         joinedAt: { type: string, format: date-time }
+        username: { type: string }
     RecipientCiphertext:
       type: object
       additionalProperties: false

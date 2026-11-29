@@ -2,6 +2,10 @@
 import { TokenManager, type TokenStore, MemoryTokenStore } from './tokenManager';
 import type {
   Accepted,
+  AttachmentDownload,
+  ClaimedBundle,
+  KeyStatus,
+  AttachmentUpload,
   ApiMessage,
   Conversation,
   Credentials,
@@ -10,6 +14,8 @@ import type {
   SyncRequest,
   SyncResponse,
   Tokens,
+  RecoveryRequest,
+  UserRef,
 } from './types';
 
 export class ApiError extends Error {
@@ -18,6 +24,8 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly code?: string,
+    /** Toàn bộ body JSON lỗi (vd. attemptsBeforeLock, retryAfterSeconds). */
+    readonly data: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -83,14 +91,16 @@ export class ApiClient {
     if (!res.ok) {
       let code: string | undefined;
       let message = `HTTP ${res.status}`;
+      let data: Record<string, unknown> = {};
       try {
         const j = (await res.json()) as { error?: string; message?: string; code?: string };
+        if (j && typeof j === 'object') data = j as Record<string, unknown>;
         code = j.code ?? j.error;
         message = j.message ?? j.error ?? message;
       } catch {
         /* body không phải JSON */
       }
-      throw new ApiError(res.status, message, code);
+      throw new ApiError(res.status, message, code, data);
     }
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
@@ -104,7 +114,9 @@ export class ApiClient {
       { deviceId: 1, ...c },
       { auth: false },
     );
-    this.tokens.set(t);
+    // Mã khôi phục chỉ trả về cho người gọi, không bao giờ ghi vào kho token.
+    const { recoveryCode: _code, ...stored } = t;
+    this.tokens.set(stored);
     return t;
   }
   async login(c: Credentials): Promise<Tokens> {
@@ -123,6 +135,31 @@ export class ApiClient {
     } finally {
       this.tokens.clear();
     }
+  }
+
+  /** Đổi mật khẩu; sai mật khẩu hiện tại => ApiError 403 'wrong_password' (không phải 401). */
+  changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    return this.request('POST', '/v1/auth/password', { currentPassword, newPassword });
+  }
+  /** Tạo mã khôi phục mới (mã cũ hết hiệu lực). */
+  async newRecoveryCode(currentPassword: string): Promise<string> {
+    return (
+      await this.request<{ recoveryCode: string }>('POST', '/v1/auth/recovery-code', {
+        currentPassword,
+      })
+    ).recoveryCode;
+  }
+  /** Quên mật khẩu: đặt lại bằng mã khôi phục; trả về mã khôi phục MỚI. Không đăng nhập. */
+  async recover(r: RecoveryRequest): Promise<string> {
+    return (
+      await this.request<{ recoveryCode: string }>('POST', '/v1/auth/recover', r, { auth: false })
+    ).recoveryCode;
+  }
+
+  // ---- người dùng
+  /** Tìm người theo tên đăng nhập (khớp chính xác, phân biệt hoa thường); không có => 404. */
+  lookupUser(username: string): Promise<UserRef> {
+    return this.request('GET', `/v1/users/lookup?username=${encodeURIComponent(username)}`);
   }
 
   // ---- hội thoại / tin nhắn
@@ -156,11 +193,34 @@ export class ApiClient {
     return this.request('POST', '/v1/sync', req);
   }
 
+  // ---- file đính kèm (chỉ bản mã; khóa nằm trong tin E2EE)
+  createAttachment(conversationId: string, sizeBytes: number): Promise<AttachmentUpload> {
+    return this.request('POST', `/v1/conversations/${conversationId}/attachments`, { sizeBytes });
+  }
+  completeAttachment(attachmentId: string): Promise<void> {
+    return this.request('POST', `/v1/attachments/${attachmentId}/complete`);
+  }
+  getAttachment(attachmentId: string): Promise<AttachmentDownload> {
+    return this.request('GET', `/v1/attachments/${attachmentId}`);
+  }
+
   // ---- khóa công khai (SC2)
   putKeyBundle(b: PublicKeyBundle): Promise<void> {
     return this.request('PUT', '/v1/keys/bundle', b);
   }
-  getPeerBundle(userId: string, deviceId: number): Promise<PublicKeyBundle> {
+  getKeyStatus(): Promise<KeyStatus> {
+    return this.request('GET', '/v1/keys/status');
+  }
+  /** Chỉ đọc identity key, không tiêu thụ prekey. */
+  async getPeerIdentity(userId: string, deviceId: number): Promise<string> {
+    return (
+      await this.request<{ identityKey: string }>(
+        'GET',
+        `/v1/users/${userId}/devices/${deviceId}/identity`,
+      )
+    ).identityKey;
+  }
+  getPeerBundle(userId: string, deviceId: number): Promise<ClaimedBundle> {
     return this.request('GET', `/v1/users/${userId}/devices/${deviceId}/bundle`);
   }
 }

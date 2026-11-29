@@ -13,11 +13,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "models:sync": "node scripts/sync-models.mjs"
   },
   "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@privacyresearch/libsignal-protocol-typescript": "0.0.16",
     "idb": "^8.0.4",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",

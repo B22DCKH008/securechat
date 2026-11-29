@@ -6,7 +6,7 @@
  * bao giờ thấy plaintext. Mỗi tin chỉ có MỘT ciphertext (gửi cho thiết bị của người nhận), nên người gửi
  * phải tự giữ plaintext của tin mình gửi ở local (xem storage).
  */
-import type { PublicKeyBundle } from '../transport/types';
+import type { ClaimedBundle, KeyStatus, PublicKeyBundle } from '../transport/types';
 
 export interface PeerRef {
   userId: string;
@@ -20,6 +20,33 @@ export interface EncryptedMessage {
 
 export class DecryptError extends Error {
   override name = 'DecryptError';
+}
+
+/**
+ * Identity key của người kia khác với khóa đã ghim. Có thể do họ cài lại ứng dụng, hoặc do ai đó
+ * (kể cả server) tráo khóa. Chỉ người dùng được quyết định, sau khi đối chiếu mã an toàn.
+ */
+export class IdentityChangedError extends Error {
+  override name = 'IdentityChangedError';
+  constructor(readonly peer: PeerRef) {
+    super('Mã an toàn của người này đã thay đổi. Hãy đối chiếu trước khi tiếp tục.');
+  }
+}
+
+/** Phần REST cần để công bố và bổ sung khóa công khai. */
+export interface KeyDirectory {
+  putKeyBundle(bundle: PublicKeyBundle): Promise<void>;
+  getKeyStatus(): Promise<KeyStatus>;
+}
+
+/** 'replaced': một thiết bị khác của tài khoản đã thay khóa; thiết bị này không giành lại. */
+export type PublishResult = 'ok' | 'replaced';
+
+export interface SafetyInfo {
+  /** Mã an toàn (60 chữ số) với khóa đang tin cậy; null khi chưa có phiên. */
+  current: string | null;
+  /** Mã an toàn với khóa mới đang chờ người dùng xác nhận. */
+  pending: string | null;
 }
 
 export interface CryptoProvider {
@@ -42,6 +69,19 @@ export interface CryptoProvider {
 
   /** Xóa toàn bộ khóa/session cục bộ (đăng xuất, đổi tài khoản). */
   wipe(): Promise<void>;
+
+  // ---- tùy chọn: chỉ provider có khóa thật mới cài đặt
+
+  /** Công bố bundle và bổ sung prekey dùng một lần. Gọi lại an toàn (đăng nhập, mỗi lần kết nối lại). */
+  publishKeys?(directory: KeyDirectory): Promise<PublishResult>;
+  /** Gọi SAU khi plaintext đã được lưu bền: bỏ bản dự phòng chống mất tin khi crash. */
+  confirmDecrypted?(peer: PeerRef, ciphertext: Uint8Array): Promise<void>;
+  safetyInfo?(peer: PeerRef): Promise<SafetyInfo>;
+  /** Người dùng xác nhận khóa mới. `expected` là mã đã hiển thị, để không chấp nhận nhầm khóa khác. */
+  acceptIdentity?(peer: PeerRef, expected: string): Promise<void>;
+  /** Lần mã hóa kế tiếp phải hỏi lại identity của người nhận (vd. sau khi kết nối lại). */
+  recheckIdentities?(): void;
 }
 
-export type BundleFetcher = (peer: PeerRef) => Promise<PublicKeyBundle>;
+export type BundleFetcher = (peer: PeerRef) => Promise<ClaimedBundle>;
+export type IdentityFetcher = (peer: PeerRef) => Promise<string>;

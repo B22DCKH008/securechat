@@ -63,6 +63,44 @@ type Config struct {
 	WSMaxFrameBytes    int64 // complete inbound WS JSON message, including base64 and metadata
 	RateLimitPerSecond int
 	PresenceTTL        time.Duration
+
+	Attachments AttachmentConfig
+}
+
+// AttachmentConfig configures encrypted media storage. Disabled by default.
+type AttachmentConfig struct {
+	Enabled          bool
+	S3Endpoint       string // backend → store
+	S3PublicEndpoint string // client → store (signed URLs cover this host)
+	S3AccessKey      string
+	S3SecretKey      string
+	S3Bucket         string
+	S3Region         string
+	CORSOrigins      []string // exact browser origins allowed to read responses
+	MaxBytes         int64    // ciphertext bytes per file
+	UserQuotaBytes   int64
+	URLTTL           time.Duration
+	PendingTTL       time.Duration
+	Retention        time.Duration
+	CleanupInterval  time.Duration
+}
+
+func (a AttachmentConfig) validate() error {
+	if !a.Enabled {
+		return nil
+	}
+	if a.S3Endpoint == "" || a.S3PublicEndpoint == "" || a.S3AccessKey == "" || a.S3SecretKey == "" || len(a.S3Bucket) < 3 {
+		return fmt.Errorf("attachments require S3_ENDPOINT, S3_PUBLIC_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY and S3_BUCKET")
+	}
+	if a.MaxBytes <= 0 || a.UserQuotaBytes < a.MaxBytes || a.Retention <= 0 || a.CleanupInterval <= 0 {
+		return fmt.Errorf("invalid attachment size, quota, retention or cleanup interval")
+	}
+	// An upload URL must die before its unfinished row is cleaned up, otherwise a
+	// late upload would leave an object nothing refers to.
+	if a.URLTTL < time.Second || a.URLTTL > time.Hour || a.PendingTTL <= a.URLTTL {
+		return fmt.Errorf("ATTACHMENT_URL_TTL must be within 1s..1h and shorter than ATTACHMENT_PENDING_TTL")
+	}
+	return nil
 }
 
 func Load() (Config, error) {
@@ -111,6 +149,23 @@ func Load() (Config, error) {
 		WSMaxFrameBytes:    int64(envInt("WS_MAX_FRAME_BYTES", 128*1024)),
 		RateLimitPerSecond: envInt("RATE_LIMIT_PER_SECOND", 20),
 		PresenceTTL:        envDuration("PRESENCE_TTL", 60*time.Second),
+
+		Attachments: AttachmentConfig{
+			Enabled:          envBool("ATTACHMENTS_ENABLED", false),
+			S3Endpoint:       env("S3_ENDPOINT", ""),
+			S3PublicEndpoint: env("S3_PUBLIC_ENDPOINT", ""),
+			S3AccessKey:      env("S3_ACCESS_KEY", ""),
+			S3SecretKey:      env("S3_SECRET_KEY", ""),
+			S3Bucket:         env("S3_BUCKET", "securechat-media"),
+			S3Region:         env("S3_REGION", "us-east-1"),
+			CORSOrigins:      strings.Split(env("S3_CORS_ORIGINS", "http://localhost:5173"), ","),
+			MaxBytes:         int64(envInt("ATTACHMENT_MAX_BYTES", 25<<20+16)),
+			UserQuotaBytes:   int64(envInt("ATTACHMENT_USER_QUOTA_BYTES", 500<<20)),
+			URLTTL:           envDuration("ATTACHMENT_URL_TTL", 10*time.Minute),
+			PendingTTL:       envDuration("ATTACHMENT_PENDING_TTL", time.Hour),
+			Retention:        envDuration("ATTACHMENT_RETENTION", 720*time.Hour),
+			CleanupInterval:  envDuration("ATTACHMENT_CLEANUP_INTERVAL", 5*time.Minute),
+		},
 	}
 	if c.KafkaConsumerGroup == "" {
 		c.KafkaConsumerGroup = c.InstanceID
@@ -144,6 +199,9 @@ func (c Config) validate() error {
 	}
 	if c.PresenceTTL <= c.WSPingInterval+c.WSPongTimeout {
 		return fmt.Errorf("PRESENCE_TTL must exceed WS_PING_INTERVAL + WS_PONG_TIMEOUT so live connections do not expire")
+	}
+	if err := c.Attachments.validate(); err != nil {
+		return err
 	}
 	switch c.DeliveryTransport {
 	case TransportKafka, TransportRedis:

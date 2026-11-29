@@ -400,6 +400,14 @@ func (s *Service) ListConversations(ctx context.Context, userID uuid.UUID) ([]do
 	return store.ListConversations(ctx, s.pool, userID)
 }
 
+// LookupUser finds a user by exact username so a client can start a chat.
+func (s *Service) LookupUser(ctx context.Context, username string) (domain.User, error) {
+	if !domain.ValidUsername(username) {
+		return domain.User{}, domain.ErrInvalidInput
+	}
+	return store.UserByUsername(ctx, s.pool, username)
+}
+
 func (s *Service) requireMember(ctx context.Context, convID, userID uuid.UUID) error {
 	ok, err := store.IsMember(ctx, s.pool, convID, userID)
 	if err != nil {

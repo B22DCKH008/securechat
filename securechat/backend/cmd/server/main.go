@@ -26,9 +26,11 @@ import (
 	"github.com/securechat/backend/internal/logger"
 	"github.com/securechat/backend/internal/outbox"
 	"github.com/securechat/backend/internal/platform/kafka"
+	"github.com/securechat/backend/internal/platform/objectstore"
 	"github.com/securechat/backend/internal/platform/postgres"
 	"github.com/securechat/backend/internal/presence"
 	"github.com/securechat/backend/internal/ratelimit"
+	"github.com/securechat/backend/internal/service/attachments"
 	"github.com/securechat/backend/internal/service/keys"
 	"github.com/securechat/backend/internal/service/messaging"
 	"github.com/securechat/backend/internal/service/users"
@@ -101,6 +103,18 @@ func run(cfg config.Config, log *slog.Logger) error {
 		}
 	}
 
+	var media *attachments.Service
+	var objects *objectstore.S3
+	if ac := cfg.Attachments; ac.Enabled {
+		objects, err = objectstore.New(objectstore.Config{Endpoint: ac.S3Endpoint, PublicEndpoint: ac.S3PublicEndpoint,
+			AccessKey: ac.S3AccessKey, SecretKey: ac.S3SecretKey, Bucket: ac.S3Bucket, Region: ac.S3Region, CORSOrigins: ac.CORSOrigins})
+		if err != nil {
+			return err
+		}
+		media = attachments.New(pool, objects, attachments.Limits{MaxBytes: ac.MaxBytes, UserQuotaBytes: ac.UserQuotaBytes,
+			URLTTL: ac.URLTTL, PendingTTL: ac.PendingTTL, Retention: ac.Retention})
+	}
+
 	router := httpapi.NewRouter(httpapi.Deps{
 		Messaging: msgSvc, Keys: keySvc, Users: users.New(pool), Auth: authSvc, Limiter: limiter, WS: wsHandler,
 		DevLogin: devLogin, Log: log, InstanceID: cfg.InstanceID,
@@ -162,6 +176,14 @@ func run(cfg config.Config, log *slog.Logger) error {
 		relayPublisher = delivery.NewRedisPublisher(rdb)
 	}
 
+	if media != nil {
+		wg.Add(2)
+		// Object storage is optional for chat: prepare it in the background and
+		// keep it out of readiness so an outage only affects media.
+		go func() { defer wg.Done(); ensureBucket(bg, objects, log) }()
+		go func() { defer wg.Done(); media.RunCleanup(bg, cfg.Attachments.CleanupInterval, log) }()
+	}
+
 	if cfg.RelayEnabled {
 		relay := outbox.NewRelay(pool, relayPublisher, outbox.Config{
 			PollInterval: cfg.RelayPollInterval, BatchSize: cfg.RelayBatchSize,
@@ -199,4 +221,24 @@ func run(cfg config.Config, log *slog.Logger) error {
 		log.Warn("presence cleanup on shutdown failed", "err", err)
 	}
 	return nil
+}
+
+// ensureBucket retries until the bucket exists with its CORS rule.
+func ensureBucket(ctx context.Context, s *objectstore.S3, log *slog.Logger) {
+	delay := time.Second
+	for ctx.Err() == nil {
+		op, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := s.EnsureBucket(op)
+		cancel()
+		if err == nil {
+			log.Info("object storage ready")
+			return
+		}
+		log.Warn("object storage not ready; media unavailable", "err", err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(delay):
+		}
+		delay = min(delay*2, 30*time.Second)
+	}
 }
