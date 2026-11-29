@@ -24,6 +24,27 @@ publisher và k6 dùng đăng ký thật. Linux race với PostgreSQL/Kafka/Redi
 [verification BE2](verification-be2.md).
 
 ## A. Messaging, delivery, consistency
+
+### User-directed frontend support (2026-11-29)
+
+These extension IDs supplement the original Word plan; they are not original
+RS/SC requirements. Owner BE1, frontend integration FE1. Team week 2–4 gates
+remain unverified. Fresh BE1 checks PASS: 31 Windows unit cases and Linux race
+with 31 unit + 29 real PostgreSQL/Kafka/Redis integration cases, zero failed or
+skipped tests. State: DONE (BE1 implementation and verification); FE1
+integration/browser acceptance is TODO. Migration 4 → 5 is clean with all five
+existing account metadata rows preserved; current-image A/B HTTP smoke passes
+12 checks, with zero unpublished outbox rows and no isolated test schemas left.
+See [structured evidence](experiments/be1-directory-tests-2026-11-29.json),
+[runtime evidence](experiments/be1-directory-runtime-2026-11-29.json) and
+[verification](verification-be1.md).
+
+| ID | Behavior | Baseline relationship | Evidence |
+| --- | --- | --- | --- |
+| UX-BE1-1 | Current account UUID/username/creation date and integer session device ID | SC5/SC6/INF2 | `/v1/me`; `TestAccountDirectoryAPI`: session subject/device, public fields, auth/logout/no-store |
+| UX-BE1-2 | Conversation `participants` and member `username` | SC5/SC6/RS34 | `TestConversationNamesAndMembershipAuthorization`: aligned names, owner/member roles, removed/foreign member denied, REST metadata absent from Kafka payloads |
+| UX-BE1-3 | Authenticated case-insensitive literal-prefix username search | SC5/SC6/RS19/INF2 | `TestAccountDirectoryAPI` + `TestDirectoryRoutesUseRateLimit`: bounded prefix/limit, literal underscore, self exclusion, empty results, auth and 429; migration 000005 |
+
 | ID | Trạng thái | Code | Ghi chú / việc còn lại |
 |---|---|---|---|
 | RS1 | ✅ | `service/messaging.Send`, `gateway/handler.go` | ACK chỉ trả sau commit; client retry cùng `clientMessageId` |

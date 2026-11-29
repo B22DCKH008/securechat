@@ -79,6 +79,32 @@ override this baseline; record agreed scope changes here.
 
 ## Work and evidence
 
+### BE1 frontend support — 2026-11-29 (user-directed extension)
+
+The user authorized the next BE1 steps after reviewing missing frontend APIs.
+This extension does not replace the four-week baseline or close any team gate.
+Owner: BE1; FE1 consumes the additive REST metadata. No frontend UI, profile
+editing, password changes, presence, Signal or expanded group roles are included.
+
+| ID | Requirement / baseline relationship | State | Evidence / handoff |
+| --- | --- | --- | --- |
+| UX-BE1-1 | Authenticated current-account metadata; supports SC5/SC6/INF2 | DONE (BE1) | `GET /v1/me`; `TestAccountDirectoryAPI` and current-image A/B HTTP smoke; subject/device from session, no credentials or keys |
+| UX-BE1-2 | Readable participant/member usernames; supports SC5/SC6 and group RS34 | DONE (BE1) | `TestConversationNamesAndMembershipAuthorization` + runtime create/list/add/remove checks; aligned names, owner/member rights and Kafka fields preserved |
+| UX-BE1-3 | Bounded username discovery for chat/group selection; supports SC5/SC6/RS19/INF2 | DONE (BE1) | `/v1/users/search`; prefix/limit/auth/429 regressions PASS; migration 4 → 5 clean, existing account metadata preserved |
+
+Fresh 2026-11-29 evidence: 31 Windows unit cases, vet/build/module verification,
+OpenAPI validation and Linux race (31 unit + 29 real PostgreSQL/Kafka/Redis
+integration cases) PASS, zero failed/skipped tests or race warnings. The rebuilt
+local A/B runtime passes 12 directory/group-metadata HTTP checks; migration 5
+is clean and outbox backlog is zero. See [verification](verification-be1.md),
+[test report](experiments/be1-directory-tests-2026-11-29.json),
+[runtime report](experiments/be1-directory-runtime-2026-11-29.json) and
+[FE1 handoff](be1-handoff.md#account-directory-and-readable-names--2026-11-29).
+FE1 integration/browser acceptance remains TODO.
+
+Relevant full-team gates remain weeks 2–4 integration, privacy and reproducible
+demo; completing these BE1 additions alone establishes none of those gates.
+
 ### BE2 continuation — 2026-11-21
 
 Branch `be2`. Details: [BE2 handoff](be2-handoff.md); evidence:

@@ -1,0 +1,77 @@
+{
+  "at": "2026-11-29T03:35:43.778414+00:00",
+  "project": "securechat-local",
+  "baseA": "http://127.0.0.1:38081",
+  "baseB": "http://127.0.0.1:38082",
+  "checks": [
+    "Both rebuilt backend instances ready",
+    "Three disposable accounts registered with integer device IDs",
+    "Current account/session metadata on A and B ignores a foreign userId query",
+    "Directory routes reject absent and invalid authentication",
+    "Case-insensitive search returns bounded public summaries and hasMore",
+    "Optional @ prefix and literal underscore search exclude the caller",
+    "Empty results and invalid prefix/limit handling",
+    "Direct creation/retry preserves conversation identity and participant names across A/B",
+    "Group creation and conversation listing include aligned participant names",
+    "Member names preserve owner/member roles and outsider/member authorization",
+    "Owner add/remove responses carry names; removed member loses access",
+    "Logout invalidates directory access across backend instances"
+  ],
+  "passed": true,
+  "fixture": {
+    "accountCount": 3,
+    "directConversations": 1,
+    "groups": 1,
+    "usernamePrefix": "b1decb752f5",
+    "sessionsLoggedOut": true
+  },
+  "limitation": "Real HTTP REST smoke, not browser UI, Signal, AI, load or a new outage experiment. Three accounts, two conversations and group system messages retained in local DB; credentials/tokens omitted.",
+  "migration": {
+    "before": {
+      "schemaVersion": 4,
+      "dirty": false,
+      "userCount": 5,
+      "usersFingerprint": "6e3ea3aab3599ee7624d6e126bf2a394"
+    },
+    "after": {
+      "schemaVersion": 5,
+      "dirty": false,
+      "userCount": 5,
+      "usersFingerprint": "6e3ea3aab3599ee7624d6e126bf2a394",
+      "indexDefinition": "CREATE INDEX idx_users_username_lower_prefix ON public.users USING btree (lower(username) text_pattern_ops)"
+    },
+    "existingAccountMetadataPreserved": true
+  },
+  "postconditions": {
+    "schemaVersion": 5,
+    "dirty": false,
+    "unpublishedOutboxRows": 0,
+    "isolatedTestSchemas": 0,
+    "userCount": 8,
+    "backendImageIDs": [
+      "sha256:91a2249a4b61c51d1aedae45e8204a33fd0f46fe5270a922d8d6e9a6ea5ee0e1",
+      "sha256:91a2249a4b61c51d1aedae45e8204a33fd0f46fe5270a922d8d6e9a6ea5ee0e1"
+    ],
+    "backendOOMKilled": [
+      false,
+      false
+    ]
+  },
+  "buildCommands": [
+    "docker compose -p securechat-local build backend-a",
+    "docker image tag securechat-local-backend-a:latest securechat-local-backend-b:latest",
+    "docker compose -p securechat-local run --rm --no-deps -T migrate",
+    "docker compose -p securechat-local up -d --no-build backend-a backend-b"
+  ],
+  "buildMaintenance": {
+    "temporaryStoppedServices": [
+      "backend-a",
+      "backend-b",
+      "kafka"
+    ],
+    "reason": "Free RAM during the sequential canonical runtime image build",
+    "restoredAndRunning": true,
+    "unrelatedProjectsStopped": false,
+    "volumesDeleted": false
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-28T13:59:51.625Z",
+  "project": "securechat-local",
+  "checks": [
+    "Frontend HTTP 200",
+    "Both backend instances healthy and ready",
+    "Registration through Vite API proxy and backend B",
+    "Login through Vite API proxy",
+    "Create direct conversation",
+    "Authenticated WebSocket through Vite proxy and backend B",
+    "WebSocket send A -> PostgreSQL/outbox -> Kafka -> WebSocket B",
+    "Retry preserves message ID and sequence",
+    "Read receipt routes B -> Kafka -> A",
+    "Offline message sync and independent receipt cursor",
+    "History has exactly two unique messages",
+    "Logout"
+  ],
+  "passed": true,
+  "limitation": "Runtime smoke with opaque fixture bytes; no browser UI, Signal, AI quality, race suite, load, or outage validation. Two generated accounts and two fixture messages retained."
+}

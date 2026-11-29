@@ -30,7 +30,8 @@ func CreateGroup(ctx context.Context, tx pgx.Tx, owner uuid.UUID, title string, 
 		return c, fmt.Errorf("insert group members: %w", err)
 	}
 	c.Members = all
-	return c, nil
+	c.Participants, err = UserSummaries(ctx, tx, all)
+	return c, err
 }
 
 // NextSeqForKind allocates a seq like NextSeq and also returns the kind.
@@ -89,7 +90,7 @@ func LockMemberShare(ctx context.Context, tx pgx.Tx, convID, userID uuid.UUID) (
 
 // ListMembers returns members ordered by join time.
 func ListMembers(ctx context.Context, db DBTX, convID uuid.UUID) ([]domain.Member, error) {
-	rows, err := db.Query(ctx, `SELECT m.user_id, m.role, m.joined_seq, m.joined_at, u.username
+	rows, err := db.Query(ctx, `SELECT m.user_id, u.username, m.role, m.joined_seq, m.joined_at
 		FROM conversation_members m JOIN users u ON u.id = m.user_id
 		WHERE m.conversation_id = $1 ORDER BY m.joined_at, m.user_id`, convID)
 	if err != nil {
@@ -99,7 +100,7 @@ func ListMembers(ctx context.Context, db DBTX, convID uuid.UUID) ([]domain.Membe
 	out := make([]domain.Member, 0, 8)
 	for rows.Next() {
 		var m domain.Member
-		if err := rows.Scan(&m.UserID, &m.Role, &m.JoinedSeq, &m.JoinedAt, &m.Username); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Username, &m.Role, &m.JoinedSeq, &m.JoinedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

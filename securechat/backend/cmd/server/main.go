@@ -33,6 +33,7 @@ import (
 	"github.com/securechat/backend/internal/service/attachments"
 	"github.com/securechat/backend/internal/service/keys"
 	"github.com/securechat/backend/internal/service/messaging"
+	"github.com/securechat/backend/internal/service/users"
 	"github.com/securechat/backend/internal/store"
 )
 
@@ -115,8 +116,7 @@ func run(cfg config.Config, log *slog.Logger) error {
 	}
 
 	router := httpapi.NewRouter(httpapi.Deps{
-		Attachments: media,
-		Messaging:   msgSvc, Keys: keySvc, Auth: authSvc, Limiter: limiter, WS: wsHandler,
+		Messaging: msgSvc, Keys: keySvc, Users: users.New(pool), Auth: authSvc, Limiter: limiter, WS: wsHandler,
 		DevLogin: devLogin, Log: log, InstanceID: cfg.InstanceID,
 		Ready: func(ctx context.Context) error { return pool.Ping(ctx) }, // Kafka/Redis are not required for readiness (KF8)
 	})

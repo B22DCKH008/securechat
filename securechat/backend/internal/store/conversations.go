@@ -35,7 +35,8 @@ func GetOrCreateDirect(ctx context.Context, tx pgx.Tx, a, b uuid.UUID) (domain.C
 		return c, fmt.Errorf("insert members: %w", err)
 	}
 	c.Members = []uuid.UUID{a, b}
-	return c, nil
+	c.Participants, err = UserSummaries(ctx, tx, c.Members)
+	return c, err
 }
 
 func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain.Conversation, error) {
@@ -43,9 +44,10 @@ func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain
 		SELECT c.id, c.kind, c.title, c.created_by, c.last_seq, m.joined_seq, c.created_at,
 		       ARRAY(SELECT m2.user_id FROM conversation_members m2 WHERE m2.conversation_id = c.id
 		             ORDER BY m2.joined_at, m2.user_id),
-		       (SELECT COALESCE(jsonb_object_agg(u.id::text, u.username), '{}'::jsonb)
-		        FROM conversation_members m3 JOIN users u ON u.id = m3.user_id
-		        WHERE m3.conversation_id = c.id)
+		       (SELECT jsonb_agg(jsonb_build_object('userId', m2.user_id, 'username', u.username)
+		             ORDER BY m2.joined_at, m2.user_id)
+		        FROM conversation_members m2 JOIN users u ON u.id = m2.user_id
+		        WHERE m2.conversation_id = c.id)
 		FROM conversations c
 		JOIN conversation_members m ON m.conversation_id = c.id
 		WHERE m.user_id = $1
@@ -57,7 +59,7 @@ func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain
 	var out []domain.Conversation
 	for rows.Next() {
 		var c domain.Conversation
-		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.Members, &c.MemberUsernames); err != nil {
+		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.Members, &c.Participants); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

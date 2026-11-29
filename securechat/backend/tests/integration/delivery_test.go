@@ -33,6 +33,7 @@ import (
 	kafkaplatform "github.com/securechat/backend/internal/platform/kafka"
 	"github.com/securechat/backend/internal/service/keys"
 	"github.com/securechat/backend/internal/service/messaging"
+	"github.com/securechat/backend/internal/service/users"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -402,7 +403,7 @@ func server(t *testing.T, f *fixture) (*httptest.Server, *auth.Service, *gateway
 	}
 	hub := gateway.NewHub(5)
 	handler := gateway.NewHandler(hub, f.svc, noPresence{}, allowAll{}, a, gateway.Options{AllowedOrigins: []string{"*"}, PingInterval: 100 * time.Millisecond, PongTimeout: time.Second, SendBuffer: 32, MaxFrameBytes: 131072}, quiet)
-	router := httpapi.NewRouter(httpapi.Deps{Messaging: f.svc, Keys: keys.New(f.pool), Auth: a, Limiter: allowAll{}, WS: handler, Log: quiet, Ready: f.pool.Ping, InstanceID: "test"})
+	router := httpapi.NewRouter(httpapi.Deps{Messaging: f.svc, Keys: keys.New(f.pool), Users: users.New(f.pool), Auth: a, Limiter: allowAll{}, WS: handler, Log: quiet, Ready: f.pool.Ping, InstanceID: "test"})
 	s := httptest.NewServer(router)
 	t.Cleanup(func() { hub.CloseAll("test done"); s.Close() })
 	return s, a, hub

@@ -3,6 +3,94 @@
 Implementation date: 2026-11-09. Fresh evidence and limits are tracked in
 [verification](verification-be1.md) and the [project plan](PROJECT_PLAN.md).
 
+## Account directory and readable names — 2026-11-29
+
+Owner: BE1; FE1 integrates these additive REST fields (UX-BE1-1/2/3,
+supporting SC5/SC6/RS19/INF2 and group RS34). Existing paths, camelCase JSON,
+integer device IDs, the `members` UUID array and Kafka events retain their
+contracts. Verification and rollout evidence for this addition are recorded in
+[verification](verification-be1.md); FE1 acceptance and team gates remain open.
+
+All requests below require `Authorization: Bearer <accessToken>`. Both new
+directory routes use the existing per-user HTTP rate limiter, return 401 for
+invalid/revoked sessions and set `Cache-Control: no-store` on handler responses.
+
+`GET /v1/me` returns only the authenticated account and current session device:
+
+```json
+{
+  "userId": "11111111-1111-4111-8111-111111111111",
+  "username": "alice",
+  "createdAt": "2026-11-29T00:00:00Z",
+  "deviceId": 1
+}
+```
+
+The caller cannot select another account via a query parameter. Credentials,
+tokens, session identifiers and keys are never included in this response.
+
+`GET /v1/users/search?q=ali&limit=20` returns public summaries:
+
+```json
+{
+  "users": [
+    {"userId": "11111111-1111-4111-8111-111111111111", "username": "alice"}
+  ],
+  "hasMore": false
+}
+```
+
+After trimming whitespace and one optional leading `@`, the prefix must contain
+3–32 ASCII letters, digits or underscores. Discovery is case-insensitive;
+registration uniqueness and login stay case-sensitive. `_` is a literal
+character. Results exclude the caller, contain only `userId`/`username` and are
+sorted by lowercase username, then original username, with C collation.
+`limit` defaults to 20 and must be 1–50; invalid input returns 400, rate limiting
+returns 429. Empty results are `{"users": [], "hasMore": false}`. Refine the
+prefix when `hasMore` is true; there is no full-directory or paging endpoint.
+Discovery grants no conversation or group permissions.
+
+Conversation list, direct-create and group-create responses add `participants`:
+
+```json
+{
+  "members": ["11111111-1111-4111-8111-111111111111"],
+  "participants": [
+    {"userId": "11111111-1111-4111-8111-111111111111", "username": "alice"}
+  ]
+}
+```
+
+This fragment illustrates the added field, not a complete conversation.
+`participants` follows the same order as `members`. Member-list and add-member
+responses add `username` beside the existing `userId`, `role`, `joinedSeq` and
+`joinedAt`; owner/member authorization is unchanged. Frontend should keep UUIDs
+as identities and use usernames for display and selection. Group management
+already exists from migration 000004; this addition does not add custom roles,
+manual ownership transfer or client encryption.
+
+FE1 acceptance remains TODO:
+
+- Load `/v1/me` after login/refresh and display the returned username; keep the
+  integer session device ID and UUID identity.
+- Use bounded prefix search for peer/group selection, handle empty results and
+  400/401/429, and ask the user to refine the prefix when `hasMore` is true.
+- Display participant/member usernames while retaining UUIDs for requests and
+  message identities; refresh group metadata after membership changes.
+- Verify logout and removed-member access with real browsers. Signal handling,
+  plaintext inspection and the original shared acceptance checklist stay open.
+
+Apply forward migration `000005_user_directory.up.sql` with the normal migrate
+service before deploying this version. It adds a case-insensitive prefix-search
+index and leaves existing username uniqueness/data intact. Do not edit older
+migrations, run down migrations or remove volumes. The local project for this
+checkout is `securechat-local`; `securechat-be1` belongs to another checkout.
+
+The 2026-11-12 sections below are dated evidence. BE2 subsequently resolved the
+DLQ/offset issue and added retry, lag and presence handling; see
+[BE2 verification](verification-be2.md). Final Signal/client privacy and shared
+acceptance still require FE1/BE2 participation.
+
 ## BE2 acceptance checklist — updated 2026-11-12
 
 This is a handoff for continued integration. BE2/FE1 acceptance is pending;
@@ -167,23 +255,29 @@ replayed with the same eventId. Global head retries can delay other conversation
 
 ## Running checks
 
-From the inner `securechat` directory:
+From the inner `securechat` directory of this checkout, use the local project
+`securechat-local`. Check `.env` port overrides before starting; do not target
+the existing `securechat-be1` project, which points to another checkout:
 
 ```powershell
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 # Replace JWT_SECRET with a random secret of at least 32 bytes; example is rejected.
-docker compose -p securechat-be1 up -d --build
-docker compose -p securechat-be1 -f docker-compose.yml -f compose.test.yml run --rm be1-test
-./scripts/verify-be1.ps1 -Project securechat-be1
+docker compose -p securechat-local up -d --build
+docker compose -p securechat-local -f docker-compose.yml -f compose.test.yml run --rm --no-deps -T be1-test
 ```
 
-Host ports can be overridden in `.env`. The local verification environment uses
-25432/26379/29094 for PostgreSQL/Redis/Kafka and 28081/28082 for gateways:
+Host ports can be overridden in `.env`. This checkout's local environment uses
+35432/36379/39094 for PostgreSQL/Redis/Kafka and 38081/38082 for gateways. The
+outage script below is an additional disruptive check on this dedicated local
+project; it is not part of the directory-only HTTP smoke:
 
 ```powershell
-./scripts/verify-be1.ps1 -Project securechat-be1 -BaseA http://localhost:28081 -BaseB http://localhost:28082
+./scripts/verify-be1.ps1 -Project securechat-local -BaseA http://localhost:38081 -BaseB http://localhost:38082
 cd backend
-$env:POSTGRES_DSN='postgres://securechat:securechat@localhost:25432/securechat?sslmode=disable'
+$env:GOMAXPROCS='2'
+$env:GOFLAGS='-p=1'
+$env:GOMEMLIMIT='256MiB'
+$env:POSTGRES_DSN='postgres://securechat:securechat@localhost:35432/securechat?sslmode=disable'
 go run ./cmd/dbbench -out ../docs/experiments/be1-db.json
 ```
 

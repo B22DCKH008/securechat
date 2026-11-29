@@ -20,6 +20,7 @@ import (
 	"github.com/securechat/backend/internal/service/attachments"
 	"github.com/securechat/backend/internal/service/keys"
 	"github.com/securechat/backend/internal/service/messaging"
+	"github.com/securechat/backend/internal/service/users"
 )
 
 type Limiter interface {
@@ -27,17 +28,16 @@ type Limiter interface {
 }
 
 type Deps struct {
-	Messaging *messaging.Service
-	// Attachments is nil when no object store is configured.
-	Attachments *attachments.Service
-	Keys        *keys.Service
-	Auth        *auth.Service
-	Limiter     Limiter
-	WS          http.Handler
-	DevLogin    func(ctx context.Context, username string) (uuid.UUID, error) // nil = disabled
-	Ready       func(ctx context.Context) error
-	Log         *slog.Logger
-	InstanceID  string
+	Messaging  *messaging.Service
+	Keys       *keys.Service
+	Users      *users.Service
+	Auth       *auth.Service
+	Limiter    Limiter
+	WS         http.Handler
+	DevLogin   func(ctx context.Context, username string) (uuid.UUID, error) // nil = disabled
+	Ready      func(ctx context.Context) error
+	Log        *slog.Logger
+	InstanceID string
 }
 
 type api struct{ Deps }
@@ -66,6 +66,8 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /v1/auth/recovery-code", d.Auth.Middleware(a.authLimit(http.HandlerFunc(a.newRecoveryCode))))
 
 	authed := func(h http.HandlerFunc) http.Handler { return d.Auth.Middleware(a.rateLimit(h)) }
+	mux.Handle("GET /v1/me", authed(a.currentUser))
+	mux.Handle("GET /v1/users/search", authed(a.searchUsers))
 	mux.Handle("GET /v1/conversations", authed(a.listConversations))
 	mux.Handle("POST /v1/conversations", authed(a.createConversation))
 	mux.Handle("POST /v1/conversations/group", authed(a.createGroup))

@@ -13,6 +13,34 @@ security:
   - bearer: []
 
 paths:
+  /v1/me:
+    get:
+      summary: Current account metadata from the authenticated session
+      description: Returns only the caller's userId, username, createdAt and session deviceId. Cache-Control is no-store. Does not expose credentials, session IDs or keys.
+      responses:
+        "200": { description: current account, content: { application/json: { schema: { $ref: "#/components/schemas/CurrentUser" } } } }
+        "401": { description: no active session }
+        "404": { description: account not found }
+        "429": { description: per-user request limit exceeded }
+  /v1/users/search:
+    get:
+      summary: Find other users by a literal case-insensitive username prefix
+      description: |
+        Authenticated autocomplete, excluding the caller. q must contain 3–32 ASCII
+        letters, digits or underscores after trimming whitespace and an optional
+        leading @. Underscores are literal, not wildcards. Returns UUID and username
+        only, ordered by lowercase username and then original username using C
+        collation. Username uniqueness and login remain case-sensitive. When
+        hasMore is true, refine q; there is no unfiltered listing or paging cursor.
+        Cache-Control is no-store. Search does not grant conversation membership.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string }, description: "Username prefix, e.g. binh or @binh" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        "200": { description: bounded matches, content: { application/json: { schema: { $ref: "#/components/schemas/UserSearchResult" } } } }
+        "400": { description: missing or invalid q or limit }
+        "401": { description: no active session }
+        "429": { description: per-user request limit exceeded }
   /v1/auth/register:
     post:
       summary: Create a password account and initial device session
@@ -232,7 +260,7 @@ paths:
             schema: { type: object, additionalProperties: false, required: [userIds], properties: { userIds: { type: array, minItems: 1, items: { type: string, format: uuid } } } }
       responses:
         "200": { description: members after the change, content: { application/json: { schema: { type: object, properties: { members: { type: array, items: { $ref: "#/components/schemas/Member" } } } } } } }
-        "400": { description: would exceed 32 members, or not a group }
+        "400": { description: "would exceed 32 members, or not a group" }
         "403": { description: not the owner }
         "404": { description: user does not exist }
 
@@ -245,7 +273,7 @@ paths:
       responses:
         "204": { description: removed; member_removed or member_left system message (also pushed to the removed user) }
         "400": { description: not a group }
-        "403": { description: caller is not a member, or not the owner when removing someone else }
+        "403": { description: "caller is not a member, or not the owner when removing someone else" }
         "404": { description: target is not a member }
 
   /v1/conversations/{id}/messages:
@@ -465,23 +493,26 @@ components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
   schemas:
-    AttachmentUpload:
+    UserSummary:
       type: object
-      required: [attachmentId, uploadUrl, uploadFields, urlExpiresAt]
+      required: [userId, username]
       properties:
-        attachmentId: { type: string, format: uuid }
-        uploadUrl: { type: string }
-        uploadFields: { type: object, additionalProperties: { type: string } }
-        urlExpiresAt: { type: string, format: date-time }
-    AttachmentDownload:
+        userId: { type: string, format: uuid }
+        username: { type: string }
+    CurrentUser:
+      allOf:
+        - { $ref: "#/components/schemas/UserSummary" }
+        - type: object
+          required: [deviceId, createdAt]
+          properties:
+            deviceId: { type: integer, minimum: 0, description: "Integer device ID from the current session; 0 is reserved for explicitly enabled dev-login tokens" }
+            createdAt: { type: string, format: date-time }
+    UserSearchResult:
       type: object
-      required: [attachmentId, sizeBytes, downloadUrl, urlExpiresAt, expiresAt]
+      required: [users, hasMore]
       properties:
-        attachmentId: { type: string, format: uuid }
-        sizeBytes: { type: integer, format: int64 }
-        downloadUrl: { type: string }
-        urlExpiresAt: { type: string, format: date-time }
-        expiresAt: { type: string, format: date-time }
+        users: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/UserSummary" } }
+        hasMore: { type: boolean, description: Refine the prefix to narrow results }
     Credentials:
       type: object
       required: [username, password]
@@ -526,12 +557,16 @@ components:
         lastSeq: { type: integer }
         joinedSeq: { type: integer, description: "groups: the caller sees messages with seq > joinedSeq (omitted when 0)" }
         members: { type: array, items: { type: string, format: uuid } }
-        memberUsernames: { type: object, additionalProperties: { type: string }, description: "member id -> username (GET /v1/conversations only)" }
+        participants:
+          type: array
+          description: "Additive REST metadata: userId/username entries aligned with members, only for conversations the caller belongs to. Also included in direct/group creation responses. Existing members UUID array is unchanged."
+          items: { $ref: "#/components/schemas/UserSummary" }
         createdAt: { type: string, format: date-time }
     Member:
       type: object
       properties:
         userId: { type: string, format: uuid }
+        username: { type: string, description: Additive public metadata in member-list and add-member responses }
         role: { type: string, enum: [owner, member] }
         joinedSeq: { type: integer, format: int64 }
         joinedAt: { type: string, format: date-time }
@@ -573,11 +608,11 @@ components:
       type: object
       properties:
         messageId: { type: string, format: uuid }
-        kind: { type: string, enum: [message, system], description: system = server membership event, nothing to decrypt }
+        kind: { type: string, enum: [message, system], description: "system = server membership event, nothing to decrypt" }
         clientMessageId: { type: string }
         conversationId: { type: string, format: uuid }
         seq: { type: integer }
-        senderId: { type: string, format: uuid, description: for system messages, the acting user }
+        senderId: { type: string, format: uuid, description: "for system messages, the acting user" }
         ciphertext: { type: string, format: byte, description: "group messages: the reader's own pairwise copy; empty for the sender's own group messages and for system messages" }
         protocolMeta: { type: object }
         clientCreatedAt: { type: string, format: date-time }

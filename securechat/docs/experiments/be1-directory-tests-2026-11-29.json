@@ -1,0 +1,606 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Bangkok",
+  "baseCommit": "b659bf659fad263d70bf5dd738cd7c0151791553",
+  "sourceSHA256": "2fc1d9322a5c2b0a4f4d78c84759868fd35c59b129b7251756395e1c00a03d29",
+  "openapiSHA256": "d227095c1feb9ceb47affe8e1bb067ba58a163d1ed4f62311253ab0d789c2a47",
+  "scope": "BE1 UX-BE1-1/2/3 account directory and readable participant/member usernames; supports SC5/SC6/RS19/INF2/RS34, not a complete team week 2-4 gate",
+  "settings": {
+    "GOMAXPROCS": "2",
+    "GOFLAGS": "-p=1",
+    "GOMEMLIMIT": "256MiB"
+  },
+  "host": {
+    "exitCode": 0,
+    "topLevelPassed": 31,
+    "integrationPassed": 0,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "raceWarnings": false,
+    "packages": [
+      {
+        "package": "github.com/securechat/backend/internal/auth",
+        "seconds": 1.738
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "seconds": 1.041
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "seconds": 0.339
+      },
+      {
+        "package": "github.com/securechat/backend/internal/domain",
+        "seconds": 1.5230000000000001
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "seconds": 1.371
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "seconds": 0.48
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "seconds": 0.282
+      },
+      {
+        "package": "github.com/securechat/backend/internal/logger",
+        "seconds": 0.959
+      }
+    ],
+    "cases": [
+      {
+        "package": "github.com/securechat/backend/internal/auth",
+        "name": "TestIssueVerify",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/auth",
+        "name": "TestVerifyRejectsWrongSecretAndExpired",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "name": "TestWebSocketBudgetConfiguration",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "name": "TestRejectUnsafeAuthAndRelayConfiguration",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "name": "TestRetryLagAndPresenceConfiguration",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestDedupe",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterGroupPushesEachRecipientOnlyItsCopy",
+        "seconds": 0.05
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterSystemEventGoesToAllRecipients",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterGroupCopyWithoutCiphertextIsPermanent",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestDLQFailureKeepsPoisonOffsetAndReplays",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRestartAfterDLQFailureReplaysFromCommit",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestTransientWithoutRetryTopicBlocksInPlace",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestTransientGoesThroughRetryTopicThenDLQ",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRetryPublishFailureBlocksSource",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRetryDelayBounds",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestWithHeadersDoesNotAliasSource",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRunAllowsRebalanceOnExit",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterPushesOnceDespiteDuplicateEvent",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterPoisonIsPermanent",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/domain",
+        "name": "TestGroupSendValidation",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/domain",
+        "name": "TestValidGroupTitle",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "name": "TestEnvelopeRoundTrip",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "name": "TestDecodeRejectsMissingID",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "name": "TestDecodeIgnoresUnknownFields",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "name": "TestWebSocketCiphertextAndFrameBudgets",
+        "seconds": 0.03
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "name": "TestHubConnectionLimit",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "name": "TestPushOnlyToTargetUser",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "name": "TestDecodeRejectsUnknownTrailingAndOversizedJSON",
+        "seconds": 0.01
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "name": "TestCursorQueryRejectsMalformedAndRepeatedValues",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "name": "TestAccessLogOmitsClientPathQueryAndBody",
+        "seconds": 0.01
+      },
+      {
+        "package": "github.com/securechat/backend/internal/logger",
+        "name": "TestRedactsSensitiveFields",
+        "seconds": 0
+      }
+    ],
+    "localLog": "be1-directory-unit-2026-11-29.log",
+    "command": "go test -x -count=1 -json ./...",
+    "toolchain": "go1.27.3 windows/amd64"
+  },
+  "linuxRace": {
+    "exitCode": 0,
+    "topLevelPassed": 60,
+    "integrationPassed": 29,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "raceWarnings": false,
+    "packages": [
+      {
+        "package": "github.com/securechat/backend/internal/auth",
+        "seconds": 1.038
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "seconds": 1.036
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "seconds": 1.063
+      },
+      {
+        "package": "github.com/securechat/backend/internal/domain",
+        "seconds": 1.026
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "seconds": 1.033
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "seconds": 1.6760000000000002
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "seconds": 1.124
+      },
+      {
+        "package": "github.com/securechat/backend/internal/logger",
+        "seconds": 1.02
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "seconds": 232.653
+      }
+    ],
+    "cases": [
+      {
+        "package": "github.com/securechat/backend/internal/auth",
+        "name": "TestIssueVerify",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/auth",
+        "name": "TestVerifyRejectsWrongSecretAndExpired",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "name": "TestWebSocketBudgetConfiguration",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "name": "TestRejectUnsafeAuthAndRelayConfiguration",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/config",
+        "name": "TestRetryLagAndPresenceConfiguration",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestDedupe",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterGroupPushesEachRecipientOnlyItsCopy",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterSystemEventGoesToAllRecipients",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterGroupCopyWithoutCiphertextIsPermanent",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestDLQFailureKeepsPoisonOffsetAndReplays",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRestartAfterDLQFailureReplaysFromCommit",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestTransientWithoutRetryTopicBlocksInPlace",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestTransientGoesThroughRetryTopicThenDLQ",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRetryPublishFailureBlocksSource",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRetryDelayBounds",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestWithHeadersDoesNotAliasSource",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRunAllowsRebalanceOnExit",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterPushesOnceDespiteDuplicateEvent",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/delivery",
+        "name": "TestRouterPoisonIsPermanent",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/domain",
+        "name": "TestGroupSendValidation",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/domain",
+        "name": "TestValidGroupTitle",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "name": "TestEnvelopeRoundTrip",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "name": "TestDecodeRejectsMissingID",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/events",
+        "name": "TestDecodeIgnoresUnknownFields",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "name": "TestWebSocketCiphertextAndFrameBudgets",
+        "seconds": 0.49
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "name": "TestHubConnectionLimit",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/gateway",
+        "name": "TestPushOnlyToTargetUser",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "name": "TestDecodeRejectsUnknownTrailingAndOversizedJSON",
+        "seconds": 0.06
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "name": "TestCursorQueryRejectsMalformedAndRepeatedValues",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/internal/httpapi",
+        "name": "TestAccessLogOmitsClientPathQueryAndBody",
+        "seconds": 0.01
+      },
+      {
+        "package": "github.com/securechat/backend/internal/logger",
+        "name": "TestRedactsSensitiveFields",
+        "seconds": 0
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestDLQOutageDoesNotCommitPastPoison",
+        "seconds": 8.66
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestPresencePerConnectionTTLAndInstanceCleanup",
+        "seconds": 2.78
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRedisTransportPublisherToSubscriber",
+        "seconds": 0.25
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestWebSocketLargeCiphertextPersistsAndRetriesOverREST",
+        "seconds": 12.77
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRetryJSONBNumbersAndTimestampPrecision",
+        "seconds": 0.65
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestMessagePageByteBudgetAndInputBounds",
+        "seconds": 0.94
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestPasswordlessAccountAndKeyDeviceScope",
+        "seconds": 21.39
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestIdempotentRetryCreatesOneMessage",
+        "seconds": 1.46
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestSeqIsGaplessUnderConcurrentWriters",
+        "seconds": 1.62
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestSendAndReceiptRollback",
+        "seconds": 0.99
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestOfflineRecipientSyncsAfterReconnect",
+        "seconds": 0.86
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestReceiptsMonotonicAndLateSync",
+        "seconds": 0.78
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestNonMemberCannotReadOrSend",
+        "seconds": 0.93
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestReceiptMigrationBackfillsExistingState",
+        "seconds": 0.45
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestAuthRotationLogoutAndRevocation",
+        "seconds": 27.09
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRefreshConcurrencyRevokesFamily",
+        "seconds": 9.19
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestHTTPContractsAndSessionWebSocket",
+        "seconds": 15.35
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRelayCrashBetweenPublishAndMarkIsDeduped",
+        "seconds": 1.05
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRelayRetryAndLeadership",
+        "seconds": 1.08
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestCrossInstanceDelivery",
+        "seconds": 17.32
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestGroupLifecycleVisibilityAndFanoutContract",
+        "seconds": 0.89
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestGroupConcurrentSendAndMembershipChange",
+        "seconds": 0.74
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestGroupFanoutAcrossInstancesOverKafka",
+        "seconds": 36.75
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRelaySeesLateCommittedOutbox",
+        "seconds": 2.87
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestRelayLockLossCancelsPublish",
+        "seconds": 6.92
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestKafkaOutageBacklogDrains",
+        "seconds": 6.07
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestAccountDirectoryAPI",
+        "seconds": 14.98
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestConversationNamesAndMembershipAuthorization",
+        "seconds": 18.57
+      },
+      {
+        "package": "github.com/securechat/backend/tests/integration",
+        "name": "TestDirectoryRoutesUseRateLimit",
+        "seconds": 17.76
+      }
+    ],
+    "localLog": "be1-directory-linux-race-2026-11-29.log",
+    "command": "docker compose -p securechat-local -f docker-compose.yml -f compose.test.yml run --rm --no-deps -T be1-test go test -race -count=1 -json -tags=integration -timeout=900s ./...",
+    "toolchain": "go1.27.3 linux/amd64",
+    "realInfrastructure": [
+      "PostgreSQL 16.15",
+      "Kafka 3.8.0",
+      "Redis 7.4"
+    ],
+    "settings": {
+      "GOMAXPROCS": "2",
+      "GOFLAGS": "-p=1",
+      "GOMEMLIMIT": "256MiB"
+    },
+    "compilationCache": "Missing build-cache entries copied into securechat-local_be1_go_build from a read-only mount of securechat-be1_be1_go_build; no old test result counted, -count=1 forces fresh tests",
+    "priorAttempts": [
+      {
+        "GOMEMLIMIT": "256MiB",
+        "exitCode": 143,
+        "countedAsPass": false,
+        "reason": "Stopped only the dedicated test container after approximately ten minutes compiling Redis with race instrumentation",
+        "localLog": "be1-directory-linux-race-256MiB-interrupted-2026-11-29.log"
+      },
+      {
+        "GOMEMLIMIT": "512MiB",
+        "exitCode": 143,
+        "countedAsPass": false,
+        "reason": "Stopped only the dedicated test container to reuse compatible pre-existing compilation cache at the original memory limit",
+        "localLog": "be1-directory-linux-race-512MiB-interrupted-2026-11-29.log"
+      }
+    ]
+  },
+  "otherChecks": {
+    "goVet": "PASS",
+    "goBuild": "PASS",
+    "goModVerify": "PASS",
+    "openapiSpecValidator": "PASS (0.9.0)",
+    "runtimeSmokeStatus": "PASS",
+    "runtimeSmokeReport": "be1-directory-runtime-2026-11-29.json"
+  },
+  "limits": [
+    "No new Signal/browser UI/AI/load/outage experiment in this verification",
+    "Shared FE1/BE2 acceptance and complete plaintext inspection remain open",
+    "No throughput/capacity claim from functional test results"
+  ]
+}
