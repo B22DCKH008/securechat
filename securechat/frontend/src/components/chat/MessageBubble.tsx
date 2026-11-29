@@ -3,7 +3,7 @@ import type { ReactionSummary } from '../../features/messages/timeline';
 import type { LocalMessage, MessageStatus } from '../../storage';
 import { MediaAttachment, type LoadMedia } from './MediaAttachment';
 import { Reactions } from './Reactions';
-import { RiskBanner } from '../warnings/RiskBanner';
+import { RiskBanner, SentRiskNote } from '../warnings/RiskBanner';
 import { Icon } from '../ui/Icon';
 import { avatarClass } from '../ui/peer';
 import { clockTime, fullDateTime } from '../../lib/dates';
@@ -96,12 +96,11 @@ export function MessageBubble({
               {mine && <StatusMark m={m} />}
             </span>
           </div>
-          <RiskBanner
-            mine={mine}
-            risk={m.risk}
-            text={m.text === null ? null : analyzableText(m.text)}
-          />
+          {!mine && (
+            <RiskBanner risk={m.risk} text={m.text === null ? null : analyzableText(m.text)} />
+          )}
         </div>
+        {/* Chip cảm xúc ngay dưới (đè mép) bong bóng; nút "+cảm xúc" nằm cạnh bong bóng (CSS) */}
         <div className="bubble-foot">
           {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
             <button type="button" className="link retry" onClick={() => onRetry?.(m.id)}>
@@ -117,6 +116,9 @@ export function MessageBubble({
             }
           />
         </div>
+        {mine && (
+          <SentRiskNote risk={m.risk} text={m.text === null ? null : analyzableText(m.text)} />
+        )}
         {mine && m.status === 'failed' && m.error && <div className="bubble-error">{m.error}</div>}
       </div>
     </li>

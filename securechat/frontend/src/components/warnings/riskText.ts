@@ -65,9 +65,9 @@ export function notesForOutgoing(r: RiskAssessment): RiskNote[] {
   }));
 }
 
-export const SENT_SENSITIVE_TEXT = 'Tin này có chứa thông tin nhạy cảm';
+export const SENT_SENSITIVE_TEXT = 'Có thông tin nhạy cảm';
 /** Trung tính: không dùng chữ "lừa đảo"/"spam" lên tin của chính người gửi (model có thể sai). */
-export const SENT_FLAGGED_TEXT = 'Tin này có thể bị người nhận cảnh báo';
+export const SENT_FLAGGED_TEXT = 'Người nhận có thể thấy cảnh báo';
 
 /**
  * Cho tin ĐÃ GỬI (phía người gửi): dòng xám nhẹ, không phải khung cảnh báo. Không có dòng

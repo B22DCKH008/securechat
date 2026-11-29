@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MessageList } from '../../src/components/chat/MessageList';
+import { Reactions, pickShownReactions } from '../../src/components/chat/Reactions';
 import { encodeMedia, encodeReaction } from '../../src/features/messages/content';
 import type { LocalMessage } from '../../src/storage';
 
@@ -58,6 +59,39 @@ describe('reaction trong khung chat', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'Thả cảm xúc' })).toBeNull();
+  });
+});
+
+describe('gộp cảm xúc trên góc tin', () => {
+  const r = (emoji: string, count: number, mine = false) => ({ emoji, count, mine });
+
+  it('nhiều loại: chỉ hiện 3 loại nhiều lượt nhất', () => {
+    const shown = pickShownReactions([r('👍', 1), r('❤️', 3), r('😂', 2), r('😮', 1), r('😢', 1)]);
+    expect(shown.map((x) => x.emoji)).toEqual(['❤️', '😂', '👍']);
+  });
+
+  it('emoji của mình luôn có mặt (để còn gỡ được), dù ít lượt', () => {
+    const shown = pickShownReactions([r('❤️', 3), r('😂', 2), r('👍', 2), r('🙏', 1, true)]);
+    expect(shown.map((x) => x.emoji)).toEqual(['❤️', '😂', '🙏']);
+  });
+
+  it('hiện số tổng khi > 1 lượt; rê chuột thấy đủ từng loại', () => {
+    const { container } = render(
+      <Reactions
+        reactions={[r('👍', 1), r('❤️', 3), r('😂', 2), r('😮', 1)]}
+        onReact={() => {}}
+      />,
+    );
+    expect(container.querySelectorAll('.reaction-chips .chip')).toHaveLength(3);
+    expect(screen.getByLabelText('7 lượt thả cảm xúc').textContent).toBe('7');
+    expect(container.querySelector('.reaction-chips')?.getAttribute('title')).toBe(
+      '👍 1 · ❤️ 3 · 😂 2 · 😮 1',
+    );
+  });
+
+  it('chỉ 1 lượt: không hiện số', () => {
+    const { container } = render(<Reactions reactions={[r('👍', 1)]} onReact={() => {}} />);
+    expect(container.querySelector('.chip-count')).toBeNull();
   });
 });
 

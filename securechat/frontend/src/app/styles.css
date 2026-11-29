@@ -646,27 +646,6 @@ button.icon-btn.ghost:hover,
   font-size: 0.88rem;
   line-height: 1.5;
 }
-.my-id {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px 0 16px;
-  border-top: 1px solid var(--border);
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-.my-id strong,
-.my-id code {
-  color: var(--text);
-  font-size: 0.78rem;
-}
-.my-id .link {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
 .avatar {
   width: 49px;
   height: 49px;
@@ -1020,6 +999,7 @@ button.icon-btn.ghost:hover,
   margin-top: 8px;
 }
 .bubble-stack {
+  position: relative; /* mốc cho nút thả cảm xúc nằm cạnh bong bóng */
   max-width: min(65%, 560px);
   display: flex;
   flex-direction: column;
@@ -1129,14 +1109,57 @@ button.icon-btn.ghost:hover,
   font-size: 0.72rem;
   padding: 4px 10px 6px;
 }
-.mine .bubble .risk-info {
-  color: rgb(255 255 255 / 0.78);
+/* Tin của mình: một dòng nhỏ, mờ, ngay dưới bong bóng (không nằm trong bong bóng) */
+.sent-note {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+  margin: 3px 4px 0;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--muted);
+  opacity: 0.7;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.sent-note span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bubble-row:hover .sent-note {
+  opacity: 1;
 }
 /* Cảnh báo trong bong bóng: nhỏ hơn chữ tin nhắn, và KHÔNG làm bong bóng giãn rộng theo câu cảnh báo
    (width 0 + min-width 100%: dải cảnh báo xuống dòng theo bề rộng bong bóng chứ không đẩy nó rộng ra). */
+/* Bong bóng nới ra theo câu cảnh báo (tới giới hạn 65% của .bubble-stack) để câu nằm trên một dòng,
+   thay vì bị bẻ thành 4–5 dòng trong bong bóng ngắn như "alo". */
 .bubble > .risk-notes {
-  width: 0;
   min-width: 100%;
+}
+/* Trong bong bóng: chữ nhỏ hơn hộp thoại "Vẫn gửi/Sửa lại" (hộp thoại vẫn dùng cỡ .risk gốc),
+   và dịu hơn (nền nhạt, chữ không đậm) để không lấn át nội dung tin. */
+.bubble > .risk-notes .risk {
+  gap: 5px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  padding: 5px 10px;
+}
+.bubble > .risk-notes .risk-danger,
+.bubble > .risk-notes .risk-warning {
+  font-weight: 500;
+  opacity: 0.85;
+}
+.bubble > .risk-notes .risk-danger {
+  background: color-mix(in srgb, var(--danger-bg) 55%, transparent);
+}
+.bubble > .risk-notes .risk-warning {
+  background: color-mix(in srgb, var(--warn-bg) 55%, transparent);
+}
+.bubble > .risk-notes .risk-info {
+  font-size: 0.68rem;
+  padding: 3px 10px 5px;
 }
 .bubble:has(> .risk-notes) {
   min-width: min(200px, 100%);
@@ -1154,13 +1177,52 @@ button.icon-btn.ghost:hover,
   font-size: 0.78rem;
   min-height: 24px;
 }
+/* .reactions KHÔNG đặt position: nút "+cảm xúc" và bảng chọn bám theo .bubble-stack (nằm cạnh bong bóng) */
 .reactions {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
+/* Chip cảm xúc đã thả: đè lên mép trên bong bóng (góc phải), không chiếm hàng bên dưới nên dòng
+   ghi chú vẫn sát tin. Hàng có chip được chừa thêm khoảng trên để chip không đè lên tin phía trước. */
+.reaction-chips {
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  z-index: 1;
+  display: flex;
+  gap: 1px;
+}
+/* Chỉ emoji (không nền, không viền), nhỏ gọn; bóng nhẹ để nổi trên nền xanh/trắng/hình nền.
+   Số lượng chỉ hiện khi > 1. Emoji mình đã thả vẫn bấm được để gỡ (aria-pressed). */
+.reaction-chips .chip,
+.reaction-chips .chip-mine {
+  min-height: 0;
+  padding: 0 1px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
+  transition: transform 0.1s;
+}
+.reaction-chips .chip:hover:not(:disabled) {
+  transform: scale(1.2);
+}
+.chip-count {
+  align-self: center;
+  margin-left: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--on-wall, var(--muted));
+  text-shadow: var(--on-wall-shadow, 0 0 2px var(--surface));
+}
+.bubble-row:has(.reaction-chips) {
+  margin-top: 8px;
+}
 .chip {
+  position: relative; /* vẽ đè lên bong bóng */
   min-height: 26px;
   padding: 1px 8px;
   border-radius: 999px;
@@ -1184,6 +1246,15 @@ button.icon-btn.ghost:hover,
   padding: 0 6px;
   opacity: 0;
   transition: opacity 0.12s;
+  /* Nằm cạnh bong bóng (bên trái tin mình, bên phải tin nhận), ngang phần đầu bong bóng */
+  position: absolute;
+  top: 6px;
+}
+.mine .chip-add {
+  right: calc(100% + 4px);
+}
+.theirs .chip-add {
+  left: calc(100% + 4px);
 }
 .bubble-row:hover .chip-add,
 .chip-add:focus-visible,
@@ -1195,11 +1266,20 @@ button.icon-btn.ghost:hover,
     opacity: 1;
   }
 }
+/* Bảng chọn cảm xúc mở ngay cạnh nút, cùng hàng với bong bóng (không đẩy các tin khác xuống) */
 .reaction-picker {
+  position: absolute;
+  top: 0;
+  z-index: 5;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
-  width: 100%;
+}
+.mine .reaction-picker {
+  right: calc(100% + 40px);
+}
+.theirs .reaction-picker {
+  left: calc(100% + 40px);
 }
 .room-foot {
   display: flex;
@@ -1517,14 +1597,6 @@ html {
 }
 .conv-count {
   font-size: 0.8rem;
-}
-.my-id {
-  min-height: 52px;
-  font-size: 0.88rem;
-}
-.my-id strong,
-.my-id code {
-  font-size: 0.88rem;
 }
 button.icon-btn.ghost,
 .side-head .menu-wrap > .icon-btn {
