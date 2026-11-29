@@ -4,7 +4,6 @@ import { Link, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { api } from '../app/services';
 import { useSettings } from '../app/settings';
 import { useAuth } from '../features/auth/authStore';
-import { copyText } from '../lib/clipboard';
 import { parsePeerQuery } from '../features/auth/validation';
 import { knownUsername } from '../features/auth/account';
 import { ApiError } from '../transport/rest';
@@ -56,7 +55,6 @@ export function ChatListPage({ session }: { session: Session }) {
   const [view, setView] = useState<'chats' | 'friends'>('chats');
   useFriendsSync(api);
   const incomingCount = useFriends((s) => s.incoming.length);
-  const [copied, setCopied] = useState(false);
   const names = useNicknames((st) => st.names);
   const search = useRef<HTMLInputElement>(null);
   const [creating, setCreating] = useState(false);
@@ -335,28 +333,6 @@ export function ChatListPage({ session }: { session: Session }) {
             )}
           </ul>
         )}
-
-        <footer className="my-id">
-          <span>
-            {myName && (
-              <>
-                <strong>@{myName}</strong> ·{' '}
-              </>
-            )}
-            ID:{' '}
-            <code title={session.user.userId}>
-              {session.user.userId.slice(0, 8)}…{session.user.userId.slice(-4)}
-            </code>
-          </span>
-          <button
-            type="button"
-            className="link"
-            onClick={() => void copyText(session.user.userId).then(setCopied)}
-          >
-            <Icon name="copy" size={15} />
-            {copied ? 'Đã chép' : 'Chép'}
-          </button>
-        </footer>
       </aside>
 
       <section className="chat-pane">
