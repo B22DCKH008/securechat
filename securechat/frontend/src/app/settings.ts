@@ -5,12 +5,17 @@ const KEY = 'securechat.settings';
 /** 'system' = theo cài đặt sáng/tối của hệ điều hành hoặc trình duyệt. */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
+/** Hình nền khung chat ('default' = nền chấm theo sáng/tối). Chỉ là CSS, không tải ảnh ngoài. */
+export const CHAT_BGS = ['default', 'stars', 'ocean', 'sunset', 'sunrise', 'meadow'] as const;
+export type ChatBg = (typeof CHAT_BGS)[number];
+
 interface Persisted {
   aiEnabled: boolean;
   theme: ThemeChoice;
+  chatBg: ChatBg;
 }
 
-const DEFAULTS: Persisted = { aiEnabled: true, theme: 'system' };
+const DEFAULTS: Persisted = { aiEnabled: true, theme: 'system', chatBg: 'default' };
 
 function load(): Persisted {
   try {
@@ -18,6 +23,7 @@ function load(): Persisted {
     if (raw) {
       const p = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Persisted>) };
       if (!['system', 'light', 'dark'].includes(p.theme)) p.theme = 'system';
+      if (!CHAT_BGS.includes(p.chatBg)) p.chatBg = 'default';
       return p;
     }
   } catch {
@@ -29,14 +35,15 @@ function load(): Persisted {
 interface SettingsState extends Persisted {
   setAiEnabled(v: boolean): void;
   setTheme(v: ThemeChoice): void;
+  setChatBg(v: ChatBg): void;
 }
 
 /** Cài đặt cục bộ của người dùng (chỉ lưu trong trình duyệt này). */
 export const useSettings = create<SettingsState>((set, get) => {
   const save = () => {
     try {
-      const { aiEnabled, theme } = get();
-      globalThis.localStorage?.setItem(KEY, JSON.stringify({ aiEnabled, theme }));
+      const { aiEnabled, theme, chatBg } = get();
+      globalThis.localStorage?.setItem(KEY, JSON.stringify({ aiEnabled, theme, chatBg }));
     } catch {
       /* bỏ qua */
     }
@@ -49,6 +56,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setTheme(v) {
       set({ theme: v });
+      save();
+    },
+    setChatBg(v) {
+      set({ chatBg: v });
       save();
     },
   };

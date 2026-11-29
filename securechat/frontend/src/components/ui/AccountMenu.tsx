@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useSettings, type ThemeChoice } from '../../app/settings';
+import { useSettings, type ChatBg, type ThemeChoice } from '../../app/settings';
 import { ChangePasswordDialog, type ChangePasswordApi } from '../account/ChangePasswordDialog';
 import { RecoveryCodeDialog, type RecoveryCodeApi } from '../account/RecoveryCodeDialog';
 import { Icon, type IconName } from './Icon';
@@ -13,6 +13,15 @@ const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
   { value: 'system', label: 'Theo máy', icon: 'monitor' },
   { value: 'light', label: 'Sáng', icon: 'sun' },
   { value: 'dark', label: 'Tối', icon: 'moon' },
+];
+
+const CHAT_BG_OPTIONS: { value: ChatBg; label: string }[] = [
+  { value: 'default', label: 'Mặc định' },
+  { value: 'stars', label: 'Bầu trời sao' },
+  { value: 'ocean', label: 'Đáy biển' },
+  { value: 'sunset', label: 'Hoàng hôn' },
+  { value: 'sunrise', label: 'Bình minh' },
+  { value: 'meadow', label: 'Đồng cỏ' },
 ];
 
 interface Props {
@@ -43,11 +52,12 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
       setPhotoBusy(false);
     }
   };
-  const { theme, setTheme } = useSettings();
+  const { theme, setTheme, chatBg, setChatBg } = useSettings();
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<'password' | 'recovery' | 'backup' | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const labelId = useId();
+  const bgLabelId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -97,6 +107,24 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
                 />
                 <Icon name={t.icon} size={18} />
                 {t.label}
+              </label>
+            ))}
+          </div>
+          <p className="menu-label" id={bgLabelId}>
+            Hình nền khung chat
+          </p>
+          <div className="wall-picker" role="radiogroup" aria-labelledby={bgLabelId}>
+            {CHAT_BG_OPTIONS.map((b) => (
+              <label key={b.value} title={b.label}>
+                <input
+                  type="radio"
+                  name="chat-bg"
+                  value={b.value}
+                  checked={chatBg === b.value}
+                  onChange={() => setChatBg(b.value)}
+                />
+                <span className="wall-swatch" data-bg={b.value} aria-hidden="true" />
+                <span className="wall-name">{b.label}</span>
               </label>
             ))}
           </div>
