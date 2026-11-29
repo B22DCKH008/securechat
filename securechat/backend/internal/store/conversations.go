@@ -62,6 +62,10 @@ func ListConversations(ctx context.Context, db DBTX, userID uuid.UUID) ([]domain
 		if err := rows.Scan(&c.ID, &c.Kind, &c.Title, &c.CreatedBy, &c.LastSeq, &c.JoinedSeq, &c.CreatedAt, &c.Members, &c.Participants); err != nil {
 			return nil, err
 		}
+		c.MemberUsernames = make(map[string]string, len(c.Participants))
+		for _, participant := range c.Participants {
+			c.MemberUsernames[participant.UserID.String()] = participant.Username
+		}
 		out = append(out, c)
 	}
 	return out, rows.Err()

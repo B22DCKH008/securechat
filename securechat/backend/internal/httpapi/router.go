@@ -28,16 +28,18 @@ type Limiter interface {
 }
 
 type Deps struct {
-	Messaging  *messaging.Service
-	Keys       *keys.Service
-	Users      *users.Service
-	Auth       *auth.Service
-	Limiter    Limiter
-	WS         http.Handler
-	DevLogin   func(ctx context.Context, username string) (uuid.UUID, error) // nil = disabled
-	Ready      func(ctx context.Context) error
-	Log        *slog.Logger
-	InstanceID string
+	// Attachments is nil when no object store is configured.
+	Attachments *attachments.Service
+	Messaging   *messaging.Service
+	Keys        *keys.Service
+	Users       *users.Service
+	Auth        *auth.Service
+	Limiter     Limiter
+	WS          http.Handler
+	DevLogin    func(ctx context.Context, username string) (uuid.UUID, error) // nil = disabled
+	Ready       func(ctx context.Context) error
+	Log         *slog.Logger
+	InstanceID  string
 }
 
 type api struct{ Deps }

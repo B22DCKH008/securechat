@@ -401,7 +401,7 @@ paths:
       summary: Verify the uploaded size and make the attachment readable (uploader only, idempotent)
       responses:
         "200": { description: "{attachmentId, status: ready, sizeBytes, expiresAt}" }
-        "404": { description: not_found (unknown, expired or not the uploader) }
+        "404": { description: "not_found (unknown, expired or not the uploader)" }
         "409": { description: upload_incomplete (object missing or wrong size) }
         "503": { description: attachments_disabled or storage_unavailable }
   /v1/attachments/{id}:
@@ -415,7 +415,7 @@ paths:
         An already issued URL works until it expires, even after removal.
       responses:
         "200": { description: download slot, content: { application/json: { schema: { $ref: "#/components/schemas/AttachmentDownload" } } } }
-        "404": { description: not_found (unknown, pending, expired or not allowed) }
+        "404": { description: "not_found (unknown, pending, expired or not allowed)" }
         "503": { description: attachments_disabled or storage_unavailable }
   /v1/keys/bundle:
     put:
@@ -513,6 +513,23 @@ components:
       properties:
         users: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/UserSummary" } }
         hasMore: { type: boolean, description: Refine the prefix to narrow results }
+    AttachmentUpload:
+      type: object
+      required: [attachmentId, uploadUrl, uploadFields, urlExpiresAt]
+      properties:
+        attachmentId: { type: string, format: uuid }
+        uploadUrl: { type: string }
+        uploadFields: { type: object, additionalProperties: { type: string } }
+        urlExpiresAt: { type: string, format: date-time }
+    AttachmentDownload:
+      type: object
+      required: [attachmentId, sizeBytes, downloadUrl, urlExpiresAt, expiresAt]
+      properties:
+        attachmentId: { type: string, format: uuid }
+        sizeBytes: { type: integer, format: int64 }
+        downloadUrl: { type: string }
+        urlExpiresAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
     Credentials:
       type: object
       required: [username, password]
@@ -561,6 +578,7 @@ components:
           type: array
           description: "Additive REST metadata: userId/username entries aligned with members, only for conversations the caller belongs to. Also included in direct/group creation responses. Existing members UUID array is unchanged."
           items: { $ref: "#/components/schemas/UserSummary" }
+        memberUsernames: { type: object, additionalProperties: { type: string }, description: "member id -> username (GET /v1/conversations only)" }
         createdAt: { type: string, format: date-time }
     Member:
       type: object
@@ -570,7 +588,6 @@ components:
         role: { type: string, enum: [owner, member] }
         joinedSeq: { type: integer, format: int64 }
         joinedAt: { type: string, format: date-time }
-        username: { type: string }
     RecipientCiphertext:
       type: object
       additionalProperties: false
