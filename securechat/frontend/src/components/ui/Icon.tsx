@@ -90,6 +90,74 @@ const PATHS = {
       <path d="M8 20h8M12 16v4" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </>
+  ),
+  paperclip: (
+    <path d="M21 11.5l-8.5 8.5a5 5 0 01-7-7l8.5-8.5a3.5 3.5 0 015 5L10.5 18a2 2 0 01-3-3L15 7.5" />
+  ),
+  newChat: (
+    <>
+      <path d="M20 12.5V18a2 2 0 01-2 2H6l-3 3V6a2 2 0 012-2h7" />
+      <path d="M18 2l4 4-7 7h-4V9z" />
+    </>
+  ),
+  tick: <path d="M4 12.5l4.5 4.5L19 6.5" />,
+  ticks: (
+    <>
+      <path d="M2 12.5l4.5 4.5L17 6.5" />
+      <path d="M11.5 16.5L12 17 22.5 6.5" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l2.5 2" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h6" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v11M7 11l5 5 5-5" />
+      <path d="M5 20h14" />
+    </>
+  ),
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5a4.5 4.5 0 007 0M9 9.5h.01M15 9.5h.01" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0113 0" />
+      <path d="M16 4.6a3.5 3.5 0 010 6.8M18 14a6.5 6.5 0 013.5 6" />
+    </>
+  ),
+  userPlus: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0113 0M19 8v6M16 11h6" />
+    </>
+  ),
+  play: <path d="M8 5l11 7-11 7z" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="M21 16l-5-5-8 8" />
+    </>
+  ),
   logout: (
     <>
       <path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3" />

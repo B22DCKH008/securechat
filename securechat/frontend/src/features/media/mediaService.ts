@@ -1,12 +1,13 @@
 /** Mã hóa → xin chỗ upload → upload thẳng lên kho object → xác nhận; và chiều tải về. */
 import type { ApiClient, FetchFn } from '../../transport/rest';
-import { MAX_MEDIA_BYTES, MEDIA_TYPES, isMediaMime, type MediaRef } from '../messages/content';
+import { MAX_MEDIA_BYTES, MAX_FILE_NAME, kindOf, type MediaRef } from '../messages/content';
 import { GCM_TAG_BYTES, MediaError, decryptFile, encryptFile } from './mediaCrypto';
 
 export type MediaApi = Pick<ApiClient, 'createAttachment' | 'completeAttachment' | 'getAttachment'>;
 
-export function validateFile(file: { type: string; size: number }): string | null {
-  if (!isMediaMime(file.type)) return 'Chỉ hỗ trợ ảnh JPEG, PNG, GIF, WebP và video MP4, WebM';
+/** Nhận mọi loại file; ảnh/video hiển thị trực tiếp, còn lại chỉ để tải về. */
+export function validateFile(file: { type: string; size: number; name?: string }): string | null {
+  if (file.name !== undefined && file.name.length > MAX_FILE_NAME) return 'Tên file quá dài';
   if (file.size < 1) return 'File rỗng';
   if (file.size > MAX_MEDIA_BYTES)
     return `File lớn hơn ${Math.floor(MAX_MEDIA_BYTES / 1024 / 1024)} MB`;
@@ -27,7 +28,15 @@ export class MediaService {
   async upload(conversationId: string, file: Blob): Promise<MediaRef> {
     const problem = validateFile(file);
     if (problem) throw new MediaError(problem);
-    const mime = file.type as MediaRef['mime'];
+    const name = (file as File).name as string | undefined;
+    // Kiểu lạ/trống => file thường. Ảnh/video giả kiểu cũng chỉ là bytes đã mã hóa.
+    const rawType = (file.type || '').toLowerCase();
+    const mime =
+      /^[\w.+-]+\/[\w.+-]+$/.test(rawType) && rawType.length <= 100
+        ? rawType
+        : 'application/octet-stream';
+    const kind = kindOf(mime);
+    if (kind === 'file' && !name) throw new MediaError('File thiếu tên');
     const plain = new Uint8Array(await file.arrayBuffer());
     const enc = await encryptFile(plain);
     const slot = await this.api.createAttachment(conversationId, enc.ciphertext.length);
@@ -45,8 +54,9 @@ export class MediaService {
     await this.api.completeAttachment(slot.attachmentId);
 
     return {
-      kind: MEDIA_TYPES[mime],
+      kind,
       mime,
+      ...(kind === 'file' ? { name: name! } : {}),
       attachmentId: slot.attachmentId,
       key: enc.key,
       iv: enc.iv,
@@ -63,7 +73,8 @@ export class MediaService {
     const res = await this.fetchFn(slot.downloadUrl, { redirect: 'error' });
     if (!res.ok) throw new MediaError(`Tải file thất bại (HTTP ${res.status})`);
     const plain = await decryptFile(new Uint8Array(await res.arrayBuffer()), ref);
-    // Kiểu MIME đã qua allowlist khi parse nội dung.
-    return new Blob([plain], { type: ref.mime });
+    // Ảnh/video đã qua allowlist khi parse nội dung. File thường luôn là octet-stream để không bao giờ
+    // được trình duyệt mở/chạy (HTML, SVG...): chỉ lưu về máy.
+    return new Blob([plain], { type: ref.kind === 'file' ? 'application/octet-stream' : ref.mime });
   }
 }

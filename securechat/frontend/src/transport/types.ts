@@ -1,4 +1,5 @@
 /** DTO của REST — khớp backend/api/openapi.yaml. */
+import type { RecipientCiphertext, SystemEvent } from './protocol';
 export interface Credentials {
   username: string;
   password: string;
@@ -22,12 +23,42 @@ export interface Conversation {
   members: string[];
   /** id thành viên -> tên đăng nhập (chỉ có trong danh sách hội thoại). */
   memberUsernames?: Record<string, string>;
+  /** Dạng backend trả về; api client chuyển thành memberUsernames. */
+  participants?: { userId: string; username: string }[];
   createdAt: string;
+  /** Nhóm: tên nhóm. */
+  title?: string;
+  /** Nhóm: người tạo (chủ nhóm ban đầu). */
+  createdBy?: string;
+  /** Nhóm: chỉ thấy tin có seq > joinedSeq (người được thêm sau). */
+  joinedSeq?: number;
+  /** Cục bộ: mình đã rời / bị xóa khỏi nhóm (không còn gửi/đồng bộ được). */
+  left?: boolean;
+}
+
+/** Thành viên nhóm (GET /v1/conversations/{id}/members). */
+export interface GroupMember {
+  userId: string;
+  username?: string;
+  role: 'owner' | 'member';
+  joinedSeq: number;
+  joinedAt: string;
 }
 
 export interface UserRef {
   userId: string;
   username: string;
+}
+
+export interface FriendEntry extends UserRef {
+  since: string;
+}
+
+/** GET /v1/friends: bạn bè, lời mời nhận được, lời mời đã gửi. */
+export interface FriendLists {
+  friends: FriendEntry[];
+  incoming: FriendEntry[];
+  outgoing: FriendEntry[];
 }
 
 export interface RecoveryRequest {
@@ -48,6 +79,7 @@ export interface ApiMessage {
   createdAt: string;
   /** Vắng mặt = tin thường. 'system' = sự kiện thành viên của nhóm, ciphertext rỗng, không giải mã. */
   kind?: 'message' | 'system';
+  system?: SystemEvent;
 }
 
 export interface ApiReceipt {
@@ -63,7 +95,10 @@ export interface ApiReceipt {
 
 export interface SendRequest {
   clientMessageId: string;
-  ciphertext: string; // base64
+  /** 1:1 */
+  ciphertext?: string; // base64
+  /** nhóm: một bản cho mỗi thành viên trừ mình */
+  ciphertexts?: RecipientCiphertext[];
   protocolMeta?: Record<string, unknown>;
   clientCreatedAt?: string;
 }
@@ -97,6 +132,8 @@ export interface SyncConversation {
 
 export interface SyncResponse {
   conversations: SyncConversation[];
+  /** Nhóm mình đã rời / bị xóa (cursor cũ vẫn gửi lên). */
+  left?: { conversationId: string; leftSeq: number; leftAt: string }[];
 }
 
 /** Pre-key bundle CÔNG KHAI (SC2). Các trường byte là base64. */

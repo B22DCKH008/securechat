@@ -15,6 +15,8 @@ export async function openStorage(
 ): Promise<{ storage: ChatStorage; persistent: boolean }> {
   try {
     if (typeof indexedDB === 'undefined') throw new Error('no indexedDB');
+    // Xin trình duyệt KHÔNG tự dọn dữ liệu này khi thiếu dung lượng (khóa Signal + lịch sử).
+    void globalThis.navigator?.storage?.persist?.().catch(() => false);
     return { storage: await IndexedDbStorage.open(`securechat-${userId}`), persistent: true };
   } catch {
     return { storage: new MemoryStorage(), persistent: false };

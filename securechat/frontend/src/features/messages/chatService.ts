@@ -18,11 +18,8 @@ import type { CryptoProvider } from '../../crypto';
 import type { ApiClient } from '../../transport/rest';
 import type { WsClient } from '../../transport/ws';
 import { WsClient as WsClientStatic } from '../../transport/ws';
-import type { AcceptedPayload, SendPayload } from '../../transport/protocol';
-
-/** Tin 1:1 luôn có `ciphertext`; `SendPayload` để tùy chọn vì tin nhóm dùng `ciphertexts`. */
-type DirectSendPayload = SendPayload & { ciphertext: string };
-import type { ApiMessage, ApiReceipt, Conversation } from '../../transport/types';
+import type { AcceptedPayload, SendPayload, SystemEvent } from '../../transport/protocol';
+import type { ApiMessage, ApiReceipt, Conversation, GroupMember } from '../../transport/types';
 import type { ChatStorage, LocalMessage } from '../../storage';
 import { assessRisk, type RiskAnalyzer } from '../../ai';
 import {
@@ -48,7 +45,10 @@ import {
 
 export interface ChatServiceDeps {
   me: { userId: string; deviceId: number };
-  api: Pick<ApiClient, 'send' | 'receipt' | 'sync' | 'listConversations' | 'openConversation'>;
+  api: Pick<ApiClient, 'send' | 'receipt' | 'sync' | 'listConversations' | 'openConversation'> &
+    Partial<
+      Pick<ApiClient, 'createGroup' | 'listMembers' | 'addMembers' | 'removeMember' | 'renameGroup'>
+    >;
   ws: Pick<WsClient, 'send' | 'ack' | 'on' | 'start' | 'stop'>;
   crypto: CryptoProvider;
   storage: ChatStorage;
@@ -90,6 +90,7 @@ export class ChatService extends Emitter<Events> {
     if (this.started) return;
     this.started = true;
     for (const c of await this.d.storage.listConversations()) this.convCache.set(c.id, c);
+    await this.initSeenFlags();
     this.unsub.push(
       this.d.ws.on('open', () => {
         void this.onConnected();
@@ -130,6 +131,9 @@ export class ChatService extends Emitter<Events> {
     try {
       await this.syncAll();
       await this.retryPending();
+      // Thay cho nút "Thử giải mã lại": mỗi lần kết nối, thử lại các tin đến còn giữ bản mã
+      // (lỗi tạm thời đã qua). Tin mã hóa cho khóa cũ sẽ vẫn lỗi và giữ nguyên lý do.
+      for (const c of this.convCache.values()) await this.retryDecrypt(c.id);
     } catch (e) {
       this.fail('connect', e);
     }
@@ -141,14 +145,135 @@ export class ChatService extends Emitter<Events> {
   }
 
   async refreshConversations(): Promise<Conversation[]> {
-    // MVP chỉ có chat 1:1; nhóm (kind='group') do backend hỗ trợ nhưng giao diện chưa dùng.
-    const list = (await this.d.api.listConversations()).filter((c) => c.kind === 'direct');
+    const list = await this.d.api.listConversations();
+    const seen = new Set<string>();
     for (const c of list) {
-      this.convCache.set(c.id, c);
-      await this.d.storage.putConversation(c);
+      seen.add(c.id);
+      // Giữ tên đã biết của người cũ (vd. đã rời nhóm) để tin hệ thống vẫn hiện đúng tên.
+      const prev = this.convCache.get(c.id);
+      const next: Conversation = prev?.memberUsernames
+        ? { ...c, memberUsernames: { ...prev.memberUsernames, ...c.memberUsernames } }
+        : c;
+      this.convCache.set(c.id, next);
+      await this.d.storage.putConversation(next);
+    }
+    // Nhóm không còn trong danh sách => mình đã rời hoặc bị xóa: giữ lịch sử, chặn gửi.
+    for (const c of this.convCache.values()) {
+      if (c.kind === 'group' && !seen.has(c.id) && !c.left) await this.markLeft(c.id);
     }
     this.emit('conversations', undefined);
     return list;
+  }
+
+  private async markLeft(conversationId: string): Promise<void> {
+    const c = this.convCache.get(conversationId);
+    if (!c || c.left) return;
+    const next = { ...c, left: true };
+    this.convCache.set(c.id, next);
+    await this.d.storage.putConversation(next);
+  }
+
+  // ---------------------------------------------------------------- nhóm
+  private groupApi() {
+    const a = this.d.api;
+    if (!a.createGroup || !a.listMembers || !a.addMembers || !a.removeMember || !a.renameGroup)
+      throw new Error('API nhóm không khả dụng');
+    return a as Required<
+      Pick<ApiClient, 'createGroup' | 'listMembers' | 'addMembers' | 'removeMember' | 'renameGroup'>
+    >;
+  }
+
+  /** Tạo nhóm; mình là chủ nhóm. `usernames` (nếu biết) giúp hiện tên ngay. */
+  async createGroup(
+    title: string,
+    members: { userId: string; username?: string }[],
+  ): Promise<Conversation> {
+    const created = await this.groupApi().createGroup(
+      title,
+      members.map((m) => m.userId),
+    );
+    const names: Record<string, string> = { ...created.memberUsernames };
+    for (const m of members) if (m.username && !names[m.userId]) names[m.userId] = m.username;
+    const c: Conversation = { ...created, memberUsernames: names };
+    this.convCache.set(c.id, c);
+    await this.d.storage.putConversation(c);
+    this.emit('conversations', undefined);
+    this.syncSoon();
+    return c;
+  }
+
+  /**
+   * Server không đẩy tin hệ thống về cho chính người thực hiện (tạo nhóm, thêm/xóa, đổi tên), nên
+   * đồng bộ ngay để tin đó hiện ra và cursor không bị hụt.
+   */
+  private syncSoon(): void {
+    void this.syncAll().catch((e) => this.fail('group.sync', e));
+  }
+
+  /** Danh sách thành viên mới nhất từ server; đồng thời cập nhật hội thoại đã lưu. */
+  async groupMembers(conversationId: string): Promise<GroupMember[]> {
+    const members = await this.groupApi().listMembers(conversationId);
+    await this.applyMembers(conversationId, members);
+    return members;
+  }
+
+  private async applyMembers(conversationId: string, members: GroupMember[]): Promise<void> {
+    const c = this.convCache.get(conversationId);
+    if (!c) return;
+    const names = { ...c.memberUsernames };
+    for (const m of members) if (m.username) names[m.userId] = m.username;
+    const next: Conversation = {
+      ...c,
+      members: members.map((m) => m.userId),
+      memberUsernames: names,
+    };
+    this.convCache.set(c.id, next);
+    await this.d.storage.putConversation(next);
+    this.emit('conversations', undefined);
+  }
+
+  async addGroupMembers(
+    conversationId: string,
+    users: { userId: string; username?: string }[],
+  ): Promise<void> {
+    const members = await this.groupApi().addMembers(
+      conversationId,
+      users.map((u) => u.userId),
+    );
+    const named = members.map((m) => ({
+      ...m,
+      username: m.username ?? users.find((u) => u.userId === m.userId)?.username,
+    }));
+    await this.applyMembers(conversationId, named);
+    this.syncSoon();
+  }
+
+  async removeGroupMember(conversationId: string, userId: string): Promise<void> {
+    await this.groupApi().removeMember(conversationId, userId);
+    if (userId === this.d.me.userId) {
+      await this.markLeft(conversationId);
+      this.emit('conversations', undefined);
+      this.emit('changed', { conversationId });
+    } else {
+      await this.groupMembers(conversationId);
+      this.syncSoon();
+    }
+  }
+
+  leaveGroup(conversationId: string): Promise<void> {
+    return this.removeGroupMember(conversationId, this.d.me.userId);
+  }
+
+  async renameGroup(conversationId: string, title: string): Promise<void> {
+    await this.groupApi().renameGroup(conversationId, title);
+    const c = this.convCache.get(conversationId);
+    if (c) {
+      const next = { ...c, title };
+      this.convCache.set(c.id, next);
+      await this.d.storage.putConversation(next);
+      this.emit('conversations', undefined);
+    }
+    this.syncSoon();
   }
 
   /**
@@ -209,6 +334,35 @@ export class ChatService extends Emitter<Events> {
     return this.sendContent(conversationId, encodeReaction(targetMessageId, emoji, op));
   }
 
+  /**
+   * Mã hóa cho mọi người nhận. 1:1: một bản. Nhóm: mỗi thành viên khác mình một bản qua phiên Signal 1:1
+   * sẵn có (pairwise fan-out); server yêu cầu ĐÚNG một bản cho mỗi thành viên hiện tại.
+   */
+  private async encryptFor(
+    conv: Conversation,
+    text: string,
+  ): Promise<NonNullable<LocalMessage['pending']>> {
+    if (conv.kind !== 'group') {
+      const peerId = peerOf(conv.members, this.d.me.userId);
+      if (!peerId) throw new Error('hội thoại không có người nhận');
+      const enc = await this.d.crypto.encrypt({ userId: peerId, deviceId: 1 }, text);
+      return { ciphertext: bytesToBase64(enc.ciphertext), protocolMeta: enc.protocolMeta };
+    }
+    const others = conv.members.filter((u) => u !== this.d.me.userId);
+    if (others.length === 0) throw new Error('nhóm chưa có thành viên nào khác');
+    const ciphertexts = [];
+    for (const userId of others) {
+      const enc = await this.d.crypto.encrypt({ userId, deviceId: 1 }, text);
+      ciphertexts.push({
+        recipientId: userId,
+        deviceId: 1,
+        ciphertext: bytesToBase64(enc.ciphertext),
+        protocolMeta: enc.protocolMeta,
+      });
+    }
+    return { ciphertext: '', protocolMeta: {}, ciphertexts };
+  }
+
   /** `text` là nội dung đã mã hóa định dạng (content.ts), cũng là thứ được lưu cục bộ. */
   private async sendContent(
     conversationId: string,
@@ -216,8 +370,9 @@ export class ChatService extends Emitter<Events> {
     risk?: LocalMessage['risk'],
   ): Promise<LocalMessage> {
     const conv = await this.conversation(conversationId);
-    const peerId = peerOf(conv.members, this.d.me.userId);
-    if (!peerId) throw new Error('hội thoại không có người nhận');
+    if (conv.left) throw new Error('Bạn không còn ở trong nhóm này');
+    if (conv.kind !== 'group' && !peerOf(conv.members, this.d.me.userId))
+      throw new Error('hội thoại không có người nhận');
 
     const id = this.newId();
     const msg = await this.queue.run(conversationId, async () => {
@@ -233,8 +388,7 @@ export class ChatService extends Emitter<Events> {
         risk,
       };
       try {
-        const enc = await this.d.crypto.encrypt({ userId: peerId, deviceId: 1 }, text);
-        m.pending = { ciphertext: bytesToBase64(enc.ciphertext), protocolMeta: enc.protocolMeta };
+        m.pending = await this.encryptFor(conv, text);
         WsClientStatic.validate(this.payloadOf(m)); // quá lớn => lỗi vĩnh viễn, không tốn mạng
       } catch (e) {
         m.status = 'failed';
@@ -257,12 +411,10 @@ export class ChatService extends Emitter<Events> {
     if (!m.pending) {
       // lần mã hóa trước thất bại: mã hóa lại (chưa có gì gửi đi nên không vi phạm idempotency)
       const conv = await this.conversation(m.conversationId);
-      const peerId = peerOf(conv.members, this.d.me.userId);
-      if (!peerId || m.text === null) return;
+      if (m.text === null || conv.left) return;
       const encrypted = await this.queue.run(m.conversationId, async () => {
         try {
-          const enc = await this.d.crypto.encrypt({ userId: peerId, deviceId: 1 }, m.text!);
-          m.pending = { ciphertext: bytesToBase64(enc.ciphertext), protocolMeta: enc.protocolMeta };
+          m.pending = await this.encryptFor(conv, m.text!);
           m.status = 'sending';
           m.error = undefined;
         } catch (e) {
@@ -290,10 +442,29 @@ export class ChatService extends Emitter<Events> {
     return { userId, deviceId: 1 };
   }
 
-  /** null khi mô-đun mã hóa không có khóa thật. */
+  /** Mọi người mình mã hóa cho trong hội thoại (1:1: một người; nhóm: các thành viên khác). */
+  private async peerRefs(conversationId: string) {
+    const conv = await this.conversation(conversationId);
+    if (conv.kind !== 'group') return [await this.peerRef(conversationId)];
+    return conv.members
+      .filter((u) => u !== this.d.me.userId)
+      .map((userId) => ({ userId, deviceId: 1 }));
+  }
+
+  /**
+   * null khi mô-đun mã hóa không có khóa thật. Nhóm: trả về người đầu tiên có khóa mới đang chờ xác
+   * nhận (để hiện cảnh báo), không có thì không có mã chung để so.
+   */
   async safetyInfo(conversationId: string) {
-    if (!this.d.crypto.safetyInfo) return null;
-    return this.d.crypto.safetyInfo(await this.peerRef(conversationId));
+    const fn = this.d.crypto.safetyInfo?.bind(this.d.crypto);
+    if (!fn) return null;
+    const conv = await this.conversation(conversationId);
+    if (conv.kind !== 'group') return fn(await this.peerRef(conversationId));
+    for (const peer of await this.peerRefs(conversationId)) {
+      const info = await fn(peer);
+      if (info.pending) return { ...info, userId: peer.userId };
+    }
+    return { current: null, pending: null };
   }
 
   /**
@@ -301,7 +472,19 @@ export class ChatService extends Emitter<Events> {
    * mã hóa được. Tin đã gửi vào phiên cũ KHÔNG được mã hóa lại (server đã có bản đó).
    */
   async trustPeer(conversationId: string, safetyNumber: string): Promise<void> {
-    await this.d.crypto.acceptIdentity?.(await this.peerRef(conversationId), safetyNumber);
+    const conv = await this.conversation(conversationId);
+    if (conv.kind !== 'group') {
+      await this.d.crypto.acceptIdentity?.(await this.peerRef(conversationId), safetyNumber);
+    } else {
+      // Nhóm: tìm đúng thành viên có mã mới khớp với mã người dùng vừa xác nhận.
+      for (const peer of await this.peerRefs(conversationId)) {
+        const info = await this.d.crypto.safetyInfo?.(peer);
+        if (info?.pending === safetyNumber) {
+          await this.d.crypto.acceptIdentity?.(peer, safetyNumber);
+          break;
+        }
+      }
+    }
     await this.retryDecrypt(conversationId);
     for (const m of await this.d.storage.listMessages(conversationId)) {
       if (m.direction === 'out' && m.status === 'failed' && !m.pending) await this.retry(m.id);
@@ -342,35 +525,65 @@ export class ChatService extends Emitter<Events> {
     }
   }
 
-  private payloadOf(m: LocalMessage): DirectSendPayload {
-    return {
+  private payloadOf(m: LocalMessage): SendPayload {
+    const p = m.pending!;
+    const base = {
       clientMessageId: m.clientMessageId,
       conversationId: m.conversationId,
-      ciphertext: m.pending!.ciphertext,
-      protocolMeta: m.pending!.protocolMeta,
+      protocolMeta: p.protocolMeta,
       clientCreatedAt: m.createdAt,
     };
+    return p.ciphertexts
+      ? { ...base, ciphertexts: p.ciphertexts }
+      : { ...base, ciphertext: p.ciphertext };
+  }
+
+  private async sendOnce(payload: SendPayload): Promise<AcceptedPayload> {
+    try {
+      return await this.d.ws.send(payload);
+    } catch (e) {
+      if (!shouldFallbackToRest(e)) throw e;
+      const r = await this.d.api.send(payload.conversationId, {
+        clientMessageId: payload.clientMessageId,
+        ...(payload.ciphertexts
+          ? { ciphertexts: payload.ciphertexts }
+          : { ciphertext: payload.ciphertext }),
+        protocolMeta: payload.protocolMeta,
+        clientCreatedAt: payload.clientCreatedAt,
+      });
+      return { ...r, state: 'accepted' };
+    }
   }
 
   private async transmit(id: string): Promise<void> {
     const m = await this.d.storage.getMessage(id);
     if (!m?.pending || m.messageId) return;
-    const payload = this.payloadOf(m);
     try {
-      let acc: AcceptedPayload;
-      try {
-        acc = await this.d.ws.send(payload);
-      } catch (e) {
-        if (!shouldFallbackToRest(e)) throw e;
-        const r = await this.d.api.send(m.conversationId, {
-          clientMessageId: payload.clientMessageId,
-          ciphertext: payload.ciphertext,
-          protocolMeta: payload.protocolMeta,
-          clientCreatedAt: payload.clientCreatedAt,
-        });
-        acc = { ...r, state: 'accepted' };
+      let acc: AcceptedPayload | undefined;
+      for (let attempt = 0; ; attempt++) {
+        const cur = await this.d.storage.getMessage(id);
+        if (!cur?.pending || cur.messageId) return;
+        try {
+          acc = await this.sendOnce(this.payloadOf(cur));
+          break;
+        } catch (e) {
+          // Nhóm đổi thành viên giữa chừng: server KHÔNG lưu gì, nên mã hóa lại cho danh sách mới và
+          // gửi lại cùng clientMessageId là an toàn.
+          if (!isMembershipChanged(e) || !cur.pending.ciphertexts || attempt >= 2) throw e;
+          await this.groupMembers(cur.conversationId);
+          const conv = await this.conversation(cur.conversationId);
+          if (conv.left || cur.text === null) throw e;
+          await this.queue.run(cur.conversationId, async () => {
+            const again = await this.d.storage.getMessage(id);
+            if (!again?.pending || again.messageId) return;
+            again.pending = await this.encryptFor(conv, again.text!);
+            await this.d.storage.putMessage(again);
+          });
+        }
       }
-      await this.queue.run(m.conversationId, () => this.onAccepted(id, acc));
+      if (!acc) return;
+      const accepted = acc;
+      await this.queue.run(m.conversationId, () => this.onAccepted(id, accepted));
     } catch (e) {
       await this.queue.run(m.conversationId, async () => {
         const cur = await this.d.storage.getMessage(id);
@@ -467,9 +680,25 @@ export class ChatService extends Emitter<Events> {
   }
 
   private async processOne(m: ApiMessage): Promise<void> {
-    // Sự kiện thành viên của nhóm: ciphertext rỗng, không giải mã, không gửi ack. `ingest` vẫn tiến cursor.
-    if (m.kind === 'system') return;
     if (await this.d.storage.findByMessageId(m.messageId)) return; // trùng
+    // Sự kiện thành viên của nhóm: ciphertext rỗng, không giải mã, không gửi ack. Lưu để hiển thị.
+    if (m.kind === 'system') {
+      await this.d.storage.putMessage({
+        id: m.messageId,
+        clientMessageId: m.clientMessageId,
+        messageId: m.messageId,
+        conversationId: m.conversationId,
+        seq: m.seq,
+        senderId: m.senderId,
+        direction: m.senderId === this.d.me.userId ? 'out' : 'in',
+        text: null,
+        status: 'received',
+        createdAt: m.createdAt,
+        ...(m.system ? { system: m.system } : {}),
+      });
+      if (m.system) void this.onSystemEvent(m.conversationId, m.system);
+      return;
+    }
 
     if (m.senderId === this.d.me.userId) {
       const local = await this.d.storage.findByClientMessageId(m.clientMessageId);
@@ -527,6 +756,35 @@ export class ChatService extends Emitter<Events> {
     if (scannable !== null) void this.analyzeIncoming(local.id, m.conversationId, scannable);
   }
 
+  /** Cập nhật danh sách thành viên/tên nhóm sau một sự kiện hệ thống (ngoài hàng đợi). */
+  private async onSystemEvent(conversationId: string, ev: SystemEvent): Promise<void> {
+    try {
+      const me = this.d.me.userId;
+      if ((ev.type === 'member_removed' || ev.type === 'member_left') && ev.userIds?.includes(me)) {
+        await this.markLeft(conversationId);
+        this.emit('conversations', undefined);
+        return;
+      }
+      if (ev.type === 'title_changed') {
+        const c = this.convCache.get(conversationId);
+        if (c) {
+          const next = { ...c, title: ev.title ?? '' };
+          this.convCache.set(c.id, next);
+          await this.d.storage.putConversation(next);
+          this.emit('conversations', undefined);
+        }
+      }
+      if (
+        ev.type !== 'title_changed' &&
+        this.d.api.listMembers &&
+        !this.convCache.get(conversationId)?.left
+      )
+        await this.groupMembers(conversationId);
+    } catch (e) {
+      this.fail('group', e);
+    }
+  }
+
   private async analyzeIncoming(id: string, conversationId: string, text: string): Promise<void> {
     if (!this.d.analyzer) return;
     try {
@@ -555,18 +813,69 @@ export class ChatService extends Emitter<Events> {
 
   /** Đánh dấu đã đọc mọi tin nhận chưa đọc trong hội thoại (gọi khi người dùng đang xem). */
   async markRead(conversationId: string, readIds: Set<string> = new Set()): Promise<void> {
+    await this.markSeen(conversationId);
     const msgs = await this.d.storage.listMessages(conversationId);
     for (const m of msgs) {
       if (
         m.direction === 'in' &&
         m.messageId &&
         m.status === 'received' &&
+        !m.system &&
         !isReaction(m.text) &&
         !readIds.has(m.messageId)
       ) {
         readIds.add(m.messageId);
         await this.sendReceipt(m.messageId, 'read');
       }
+    }
+  }
+
+  /** Cờ "đã xem" chỉ nằm trên máy này: để đếm tin chưa đọc trong danh sách chat. */
+  private markSeen(conversationId: string): Promise<void> {
+    return this.queue.run(conversationId, async () => {
+      let changed = false;
+      for (const m of await this.d.storage.listMessages(conversationId)) {
+        if (m.direction === 'in' && !m.seen) {
+          await this.d.storage.putMessage({ ...m, seen: true });
+          changed = true;
+        }
+      }
+      if (changed) this.emit('changed', { conversationId });
+    });
+  }
+
+  /**
+   * Tin mới nhất (bỏ qua reaction) và số tin đến chưa xem của một cuộc trò chuyện, tính từ dữ liệu
+   * đã giải mã trên máy: server không đọc được nội dung để làm việc này.
+   */
+  async summary(conversationId: string): Promise<{ last?: LocalMessage; unread: number }> {
+    const msgs = await this.d.storage.listMessages(conversationId);
+    let last: LocalMessage | undefined;
+    let unread = 0;
+    for (const m of msgs) {
+      if (isReaction(m.text)) continue;
+      last = m;
+      if (m.direction === 'in' && !m.seen && !m.system) unread++;
+    }
+    return { last, unread };
+  }
+
+  /**
+   * Lần đầu chạy phiên bản có đếm tin chưa đọc: coi mọi tin đã có là đã xem, để không hiện hàng trăm
+   * "tin mới" cũ. Chỉ chạy một lần cho mỗi tài khoản trên trình duyệt này.
+   */
+  private async initSeenFlags(): Promise<void> {
+    const key = `securechat.seenInit.${this.d.me.userId}`;
+    try {
+      if (globalThis.localStorage?.getItem(key)) return;
+    } catch {
+      return;
+    }
+    for (const c of this.convCache.values()) await this.markSeen(c.id);
+    try {
+      globalThis.localStorage?.setItem(key, '1');
+    } catch {
+      /* bỏ qua */
     }
   }
 
@@ -623,7 +932,7 @@ export class ChatService extends Emitter<Events> {
     const limit = this.d.syncLimit ?? 100;
     for (let round = 0; round < 1000; round++) {
       const cursors = await this.d.storage.allCursors();
-      const convIds = [...this.convCache.keys()];
+      const convIds = [...this.convCache.values()].filter((c) => !c.left).map((c) => c.id);
       const body = {
         cursors: Object.fromEntries(convIds.map((id) => [id, cursors[id]?.seq ?? 0])),
         receiptCursors: Object.fromEntries(convIds.map((id) => [id, cursors[id]?.receiptSeq ?? 0])),
@@ -631,6 +940,8 @@ export class ChatService extends Emitter<Events> {
       };
       if (convIds.length === 0) return;
       const res = await this.d.api.sync(body);
+      for (const l of res.left ?? []) await this.markLeft(l.conversationId);
+      if (res.left?.length) this.emit('conversations', undefined);
       let more = false;
       for (const sc of res.conversations ?? []) {
         const before = cursors[sc.conversationId] ?? { seq: 0, receiptSeq: 0 };
@@ -646,4 +957,9 @@ export class ChatService extends Emitter<Events> {
       if (!more) return;
     }
   }
+}
+
+function isMembershipChanged(e: unknown): boolean {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === 'membership_changed';
 }

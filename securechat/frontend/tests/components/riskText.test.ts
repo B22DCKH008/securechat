@@ -20,11 +20,14 @@ describe('notesForStored (tin nhận)', () => {
     expect(notesForStored({ level: 'warn', label: 'spam' })[0]!.kind).toBe('warning');
     expect(notesForStored({ level: 'warn', badUrls: ['http://x'] })[0]!.kind).toBe('danger');
   });
-  it('AI không chạy được => nói thẳng là chưa kiểm tra', () => {
-    const n = notesForStored({ level: 'unknown' });
+  it('AI không chạy được => không hiện ghi chú nào', () => {
+    expect(notesForStored({ level: 'unknown' })).toEqual([]);
+  });
+  it('tin đến chứa OTP => cảnh báo đỏ, kể cả khi model không chạy', () => {
+    const n = notesForStored({ level: 'unknown' }, 'otp 123456');
     expect(n).toHaveLength(1);
-    expect(n[0]!.kind).toBe('info');
-    expect(n[0]!.text).toMatch(/chưa kiểm tra/i);
+    expect(n[0]!.kind).toBe('danger');
+    expect(n[0]!.text).toMatch(/OTP/);
   });
 });
 
@@ -58,9 +61,10 @@ describe('notesForOutgoing (tin sắp gửi)', () => {
     expect(n[0]!.text).toMatch(/đáng ngờ/);
     expect(n[0]!.text).not.toMatch(/độc hại/);
   });
-  it('AI timeout → chỉ ghi chú info (không chặn gửi)', () => {
-    const n = notesForOutgoing(base({ level: 'unknown', message: { status: 'timeout' } }));
-    expect(n.every((x) => x.kind === 'info')).toBe(true);
+  it('AI timeout → không ghi chú (không chặn gửi)', () => {
+    expect(notesForOutgoing(base({ level: 'unknown', message: { status: 'timeout' } }))).toEqual(
+      [],
+    );
   });
   it('tin sạch → không ghi chú', () => {
     expect(notesForOutgoing(base({}))).toEqual([]);

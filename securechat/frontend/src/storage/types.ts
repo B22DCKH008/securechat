@@ -1,4 +1,5 @@
 import type { Conversation } from '../transport/types';
+import type { RecipientCiphertext, SystemEvent } from '../transport/protocol';
 
 /**
  * Trạng thái hiển thị của tin nhắn.
@@ -35,7 +36,10 @@ export interface LocalMessage {
   createdAt: string;
   /** Chỉ giữ cho tin gửi chưa được server nhận: phải gửi lại ĐÚNG ciphertext này (idempotency). */
   pending?: {
+    /** 1:1: bản mã; nhóm: chuỗi rỗng (xem ciphertexts). */
     ciphertext: string;
+    /** Nhóm: một bản mã cho mỗi thành viên khác mình (pairwise fan-out). */
+    ciphertexts?: RecipientCiphertext[];
     protocolMeta: Record<string, unknown>;
     permanentFailure?: boolean;
   };
@@ -46,6 +50,10 @@ export interface LocalMessage {
   sealed?: { ciphertext: string; protocolMeta: Record<string, unknown> };
   risk?: StoredRisk;
   error?: string;
+  /** Tin hệ thống của nhóm (tạo nhóm, thêm/xóa thành viên, đổi tên). Không có nội dung mã hóa. */
+  system?: SystemEvent;
+  /** Tin đến: mình đã mở cuộc trò chuyện và thấy tin này (dùng đếm "tin chưa đọc"). */
+  seen?: boolean;
 }
 
 export interface Cursor {
@@ -71,6 +79,17 @@ export interface ChatStorage {
 
   /** Xóa mọi dữ liệu (đăng xuất). */
   clear(): Promise<void>;
+
+  /** Toàn bộ dữ liệu, cho bản sao lưu mã hóa. */
+  exportAll?(): Promise<ChatDump>;
+  /** Thay TOÀN BỘ dữ liệu bằng bản dump (khôi phục từ bản sao lưu). */
+  importAll?(dump: ChatDump): Promise<void>;
+}
+
+export interface ChatDump {
+  messages: LocalMessage[];
+  cursors: (Cursor & { conversationId: string })[];
+  conversations: Conversation[];
 }
 
 export function sortMessages(ms: LocalMessage[]): LocalMessage[] {

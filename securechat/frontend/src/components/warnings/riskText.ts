@@ -1,9 +1,9 @@
 /**
  * Chuyển kết quả AI thành câu chữ hiển thị. Tách riêng để kiểm thử.
- * Nguyên tắc: KHÔNG BAO GIỜ nói "an toàn". 'none' = không hiện gì; 'unknown' = nói thẳng là chưa kiểm tra được.
+ * Nguyên tắc: KHÔNG BAO GIỜ nói "an toàn". 'none' hoặc 'unknown' (AI tắt/lỗi) = không hiện gì.
  */
 import type { RiskAssessment } from '../../ai';
-import { SENSITIVE_LABELS_VI } from '../../ai/rules/sensitive';
+import { SENSITIVE_LABELS_VI, checkSensitive } from '../../ai/rules/sensitive';
 import type { StoredRisk } from '../../storage';
 
 export interface RiskNote {
@@ -16,10 +16,21 @@ const LABEL_VI: Record<string, string> = {
   spam: 'có dấu hiệu spam/quảng cáo rác',
 };
 
-/** Cho tin ĐÃ nhận (đọc từ StoredRisk). */
-export function notesForStored(r: StoredRisk | undefined): RiskNote[] {
-  if (!r) return [];
+/**
+ * Cho tin ĐÃ nhận: kết quả model đã lưu (StoredRisk) + luật dữ liệu nhạy cảm chạy lại trên chữ
+ * (regex, rẻ; nên cả tin cũ nhận lúc chưa có luật này cũng được cảnh báo).
+ */
+export function notesForStored(r: StoredRisk | undefined, text?: string | null): RiskNote[] {
   const notes: RiskNote[] = [];
+  if (text) {
+    for (const s of checkSensitive(text)) {
+      notes.push({
+        kind: 'danger',
+        text: `Tin nhắn có chứa ${SENSITIVE_LABELS_VI[s.kind]}. Cẩn thận lừa đảo: không chia sẻ hay nhập lại thông tin này cho bất kỳ ai.`,
+      });
+    }
+  }
+  if (!r) return notes;
   if (r.label && LABEL_VI[r.label]) {
     notes.push({
       kind: r.label === 'scam' ? 'danger' : 'warning',
@@ -31,9 +42,6 @@ export function notesForStored(r: StoredRisk | undefined): RiskNote[] {
       kind: 'danger',
       text: 'Chứa liên kết đáng ngờ — đừng bấm vào nếu chưa chắc chắn.',
     });
-  if (r.level === 'unknown' && notes.length === 0) {
-    notes.push({ kind: 'info', text: 'AI chưa kiểm tra được tin này (tắt hoặc gặp lỗi).' });
-  }
   return notes;
 }
 
@@ -55,9 +63,6 @@ export function notesForOutgoing(r: RiskAssessment): RiskNote[] {
       kind: 'danger',
       text: 'Tin chứa liên kết có dấu hiệu đáng ngờ — hãy kiểm tra lại trước khi gửi.',
     });
-  }
-  if (notes.length === 0 && r.level === 'unknown') {
-    notes.push({ kind: 'info', text: 'AI chưa kiểm tra được tin này nên không có đánh giá.' });
   }
   return notes;
 }

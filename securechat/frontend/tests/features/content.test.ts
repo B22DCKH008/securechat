@@ -56,7 +56,15 @@ describe('định dạng nội dung', () => {
       'reaction không phải emoji',
       raw({ v: 1, type: 'reaction', target: 'm', emoji: 'ok', op: 'add' }),
     ],
-    ['SVG', raw({ v: 1, type: 'media', media: { ...mediaRef, mime: 'image/svg+xml' } })],
+    ['SVG như ảnh', raw({ v: 1, type: 'media', media: { ...mediaRef, mime: 'image/svg+xml' } })],
+    [
+      'file không có tên',
+      raw({ v: 1, type: 'media', media: { ...mediaRef, kind: 'file', mime: 'application/pdf' } }),
+    ],
+    [
+      'ảnh khai là file',
+      raw({ v: 1, type: 'media', media: { ...mediaRef, kind: 'file', name: 'a.png' } }),
+    ],
     ['kind lệch mime', raw({ v: 1, type: 'media', media: { ...mediaRef, kind: 'video' } })],
     [
       'id không phải UUID',

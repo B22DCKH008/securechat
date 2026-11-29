@@ -3,6 +3,11 @@ import { useSettings, type ThemeChoice } from '../../app/settings';
 import { ChangePasswordDialog, type ChangePasswordApi } from '../account/ChangePasswordDialog';
 import { RecoveryCodeDialog, type RecoveryCodeApi } from '../account/RecoveryCodeDialog';
 import { Icon, type IconName } from './Icon';
+import { Avatar } from './Avatar';
+import { changeMyAvatar, removeMyAvatar, useAvatarUrl } from '../../features/contacts/avatars';
+import { squareImage } from '../../lib/image';
+import { BackupDialog } from '../backup/BackupDialog';
+import type { BackupService } from '../../features/backup/backupService';
 
 const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
   { value: 'system', label: 'Theo máy', icon: 'monitor' },
@@ -13,14 +18,34 @@ const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
 interface Props {
   api: ChangePasswordApi & RecoveryCodeApi;
   username?: string;
-  onLogout(): void;
+  onLogout(wipe: boolean): void;
+  /** id của chính mình (ảnh đại diện). */
+  me?: string;
+  /** null: không dùng Signal thật, ẩn mục sao lưu. */
+  backup?: BackupService | null;
 }
 
 /** Nút tài khoản: giao diện sáng/tối, đổi mật khẩu, mã khôi phục, đăng xuất. */
-export function AccountMenu({ api, username, onLogout }: Props) {
+export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
+  const myPhoto = useAvatarUrl(me);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoErr, setPhotoErr] = useState<string>();
+  const changePhoto = async (file: File) => {
+    if (!me) return;
+    setPhotoBusy(true);
+    setPhotoErr(undefined);
+    try {
+      await changeMyAvatar(me, await squareImage(file));
+    } catch (e) {
+      setPhotoErr((e as Error).message);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
   const { theme, setTheme } = useSettings();
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState<'password' | 'recovery' | null>(null);
+  const [dialog, setDialog] = useState<'password' | 'recovery' | 'backup' | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const labelId = useId();
 
@@ -43,12 +68,12 @@ export function AccountMenu({ api, username, onLogout }: Props) {
     >
       <button
         type="button"
-        className="icon-btn"
+        className={`icon-btn${myPhoto ? ' photo-btn' : ''}`}
         aria-label="Tài khoản và giao diện"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <Icon name="user" />
+        {myPhoto ? <Avatar userId={me} size="sm" /> : <Icon name="user" />}
       </button>
       {open && (
         <div className="menu">
@@ -75,6 +100,46 @@ export function AccountMenu({ api, username, onLogout }: Props) {
               </label>
             ))}
           </div>
+          {me && (
+            <div className="menu-photo">
+              <Avatar userId={me} name={username} size="lg" />
+              <input
+                ref={photoInput}
+                type="file"
+                hidden
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                aria-label="Chọn ảnh đại diện"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void changePhoto(f);
+                }}
+              />
+              <span className="menu-photo-actions">
+                <button
+                  type="button"
+                  className="link"
+                  disabled={photoBusy}
+                  onClick={() => photoInput.current?.click()}
+                >
+                  {photoBusy ? 'Đang tải ảnh…' : myPhoto ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
+                </button>
+                {myPhoto && (
+                  <button
+                    type="button"
+                    className="link danger-link"
+                    disabled={photoBusy}
+                    onClick={() =>
+                      void removeMyAvatar(me).catch((e: Error) => setPhotoErr(e.message))
+                    }
+                  >
+                    Xóa ảnh
+                  </button>
+                )}
+              </span>
+              {photoErr && <p className="field-error">{photoErr}</p>}
+            </div>
+          )}
           <p className="menu-label">Tài khoản</p>
           <button
             type="button"
@@ -98,13 +163,45 @@ export function AccountMenu({ api, username, onLogout }: Props) {
             <Icon name="key" />
             Tạo mã khôi phục mới
           </button>
-          <button type="button" className="menu-item" onClick={onLogout}>
+          {backup && (
+            <button
+              type="button"
+              className="menu-item neutral"
+              onClick={() => {
+                setOpen(false);
+                setDialog('backup');
+              }}
+            >
+              <Icon name="shield" />
+              Sao lưu tin nhắn
+            </button>
+          )}
+          <button type="button" className="menu-item" onClick={() => onLogout(false)}>
             <Icon name="logout" />
             Đăng xuất
+          </button>
+          <button
+            type="button"
+            className="menu-item"
+            title="Dùng khi đây là máy dùng chung. Lần đăng nhập sau sẽ tạo khóa mới và không đọc lại được tin cũ."
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Xóa khóa mã hóa và lịch sử chat trên máy này? Tin cũ sẽ không đọc lại được ở đây, và người khác sẽ thấy mã an toàn của bạn thay đổi.',
+                )
+              )
+                onLogout(true);
+            }}
+          >
+            <Icon name="close" />
+            Đăng xuất và xóa dữ liệu trên máy này
           </button>
         </div>
       )}
       {dialog === 'password' && <ChangePasswordDialog api={api} onClose={() => setDialog(null)} />}
+      {dialog === 'backup' && backup && (
+        <BackupDialog backup={backup} onClose={() => setDialog(null)} />
+      )}
       {dialog === 'recovery' && <RecoveryCodeDialog api={api} onClose={() => setDialog(null)} />}
     </div>
   );

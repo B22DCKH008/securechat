@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { SafetyInfo } from '../../crypto';
-import { Icon } from '../ui/Icon';
 
 export interface SecurityChat {
   safetyInfo(conversationId: string): Promise<SafetyInfo | null>;
@@ -23,7 +22,6 @@ export function SecurityPanel({
   conversationId: string;
 }) {
   const [info, setInfo] = useState<SafetyInfo | null>(null);
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -70,26 +68,6 @@ export function SecurityPanel({
       </div>
     );
   }
-  return (
-    <div className="security">
-      <button
-        type="button"
-        className="link"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <Icon name="lock" size={14} />
-        Mã an toàn
-      </button>
-      {open &&
-        (info.current ? (
-          <>
-            <code className="safety-number">{groupDigits(info.current)}</code>
-            <p className="muted small">Hai người phải thấy cùng một dãy số.</p>
-          </>
-        ) : (
-          <p className="muted small">Mã sẽ có sau khi gửi hoặc nhận tin đầu tiên.</p>
-        ))}
-    </div>
-  );
+  // Không có thay đổi khóa: không hiện gì (đã bỏ nút xem "Mã an toàn" theo yêu cầu giao diện).
+  return null;
 }

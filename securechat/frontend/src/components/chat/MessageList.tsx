@@ -1,9 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import type { ReactionOp } from '../../features/messages/content';
 import { buildTimeline } from '../../features/messages/timeline';
 import type { LocalMessage } from '../../storage';
 import type { LoadMedia } from './MediaAttachment';
 import { MessageBubble } from './MessageBubble';
+import { dayKey, dayLabel } from '../../lib/dates';
+import { systemText } from '../../features/messages/systemText';
+
+/** Chỉ có ở hội thoại nhóm: hiện tên người gửi và câu cho tin hệ thống. */
+export interface GroupContext {
+  me: string;
+  nameOf(userId: string): string;
+}
 
 interface Props {
   messages: LocalMessage[];
@@ -11,9 +19,17 @@ interface Props {
   onRetryDecrypt?(): void;
   onReact?(messageId: string, emoji: string, op: ReactionOp): void;
   loadMedia?: LoadMedia;
+  group?: GroupContext;
 }
 
-export function MessageList({ messages, onRetry, onRetryDecrypt, onReact, loadMedia }: Props) {
+export function MessageList({
+  messages,
+  onRetry,
+  onRetryDecrypt,
+  onReact,
+  loadMedia,
+  group,
+}: Props) {
   const items = useMemo(() => buildTimeline(messages), [messages]);
   const endRef = useRef<HTMLLIElement>(null);
   // Theo số tin HIỂN THỊ: một reaction mới không kéo màn hình xuống cuối.
@@ -25,17 +41,45 @@ export function MessageList({ messages, onRetry, onRetryDecrypt, onReact, loadMe
     return <p className="empty">Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.</p>;
   return (
     <ul className="messages" aria-live="polite">
-      {items.map(({ message, reactions }) => (
-        <MessageBubble
-          key={message.id}
-          m={message}
-          reactions={reactions}
-          onRetry={onRetry}
-          onRetryDecrypt={onRetryDecrypt}
-          onReact={onReact}
-          loadMedia={loadMedia}
-        />
-      ))}
+      {items.map(({ message, reactions }, i) => {
+        const key = dayKey(message.createdAt);
+        const newDay = key !== '' && (i === 0 || key !== dayKey(items[i - 1]!.message.createdAt));
+        return (
+          <Fragment key={message.id}>
+            {newDay && (
+              <li className="day-sep" aria-label={dayLabel(message.createdAt)}>
+                <span>{dayLabel(message.createdAt)}</span>
+              </li>
+            )}
+            {message.system ? (
+              <li className="system-msg">
+                <span>
+                  {group ? systemText(message.system, group.me, group.nameOf) : 'Nhóm vừa thay đổi'}
+                </span>
+              </li>
+            ) : (
+              <MessageBubble
+                senderName={
+                  group &&
+                  message.direction === 'in' &&
+                  (i === 0 ||
+                    newDay ||
+                    items[i - 1]!.message.senderId !== message.senderId ||
+                    items[i - 1]!.message.system !== undefined)
+                    ? group.nameOf(message.senderId)
+                    : undefined
+                }
+                m={message}
+                reactions={reactions}
+                onRetry={onRetry}
+                onRetryDecrypt={onRetryDecrypt}
+                onReact={onReact}
+                loadMedia={loadMedia}
+              />
+            )}
+          </Fragment>
+        );
+      })}
       <li ref={endRef} aria-hidden="true" />
     </ul>
   );

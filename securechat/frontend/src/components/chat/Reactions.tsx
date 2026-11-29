@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '../ui/Icon';
 import { QUICK_REACTIONS, type ReactionOp } from '../../features/messages/content';
 import type { ReactionSummary } from '../../features/messages/timeline';
 
@@ -39,13 +40,19 @@ export function Reactions({ reactions, onReact }: Props) {
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          ☺
+          <Icon name="smile" size={22} />
         </button>
       )}
       {open && (
         <div className="reaction-picker" role="group" aria-label="Chọn cảm xúc">
           {QUICK_REACTIONS.map((e) => (
-            <button key={e} type="button" className="chip" onClick={() => react(e)}>
+            <button
+              key={e}
+              type="button"
+              className={`picker-emoji${e === mine ? ' picked' : ''}`}
+              aria-label={e}
+              onClick={() => react(e)}
+            >
               {e}
             </button>
           ))}

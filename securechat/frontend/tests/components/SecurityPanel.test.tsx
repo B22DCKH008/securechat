@@ -16,10 +16,11 @@ function chat(info: { current: string | null; pending: string | null } | null) {
 }
 
 describe('SecurityPanel', () => {
-  it('bình thường: mở ra xem mã an toàn', async () => {
-    render(<SecurityPanel chat={chat({ current, pending: null })} conversationId="c" />);
-    fireEvent.click(await screen.findByRole('button', { name: /Mã an toàn/ }));
-    expect(screen.getByText(groupDigits(current))).toBeTruthy();
+  it('bình thường: không hiện gì (nút Mã an toàn đã bỏ khỏi giao diện)', async () => {
+    const c = chat({ current, pending: null });
+    const { container } = render(<SecurityPanel chat={c} conversationId="c" />);
+    await vi.waitFor(() => expect(c.safetyInfo).toHaveBeenCalled());
+    expect(container.textContent).toBe('');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { analyzer, api } from '../../app/services';
-import { startSession, type Session } from '../../app/session';
+import { startSession, type RestorePrompt, type Session } from '../../app/session';
 import { ApiError } from '../../transport/rest';
 import type { Credentials, Tokens } from '../../transport/types';
 import { rememberUsername } from './account';
@@ -15,11 +15,18 @@ interface AuthState {
   /** Mã khôi phục vừa nhận khi đăng ký; chỉ giữ trong bộ nhớ đến khi người dùng xác nhận đã lưu. */
   recoveryCode: string | null;
   dismissRecoveryCode(): void;
+  /** Đang chờ người dùng nhập cụm mật khẩu sao lưu (trình duyệt mới / dữ liệu đã bị xóa). */
+  restorePrompt: (RestorePrompt & { answer(passphrase: string | null): void }) | null;
   /** Khôi phục phiên từ token đã lưu (khi tải lại trang). */
   restore(): Promise<void>;
   login(c: Credentials): Promise<void>;
   register(c: Credentials): Promise<void>;
-  logout(): Promise<void>;
+  /**
+   * Mặc định GIỮ khóa Signal và lịch sử trên máy này (như Signal/WhatsApp): đăng nhập lại vẫn là cùng
+   * một thiết bị nên tin mới vẫn giải mã được và mã an toàn không đổi. `wipe: true` dùng cho máy dùng
+   * chung: xóa sạch, lần đăng nhập sau sinh khóa mới.
+   */
+  logout(opts?: { wipe?: boolean }): Promise<void>;
 }
 
 export function authErrorText(e: unknown): string {
@@ -37,7 +44,22 @@ export function authErrorText(e: unknown): string {
 
 export const useAuth = create<AuthState>((set, get) => {
   const enter = async (tokens: Tokens) => {
-    const session = await startSession(tokens, { api, analyzer });
+    const session = await startSession(tokens, {
+      api,
+      analyzer,
+      askRestore: (p) =>
+        new Promise<string | null>((resolve) =>
+          set({
+            restorePrompt: {
+              ...p,
+              answer: (passphrase) => {
+                set({ restorePrompt: null });
+                resolve(passphrase);
+              },
+            },
+          }),
+        ),
+    });
     set({ status: 'authed', session, error: null });
   };
 
@@ -53,6 +75,7 @@ export const useAuth = create<AuthState>((set, get) => {
     busy: false,
     recoveryCode: null,
     dismissRecoveryCode: () => set({ recoveryCode: null }),
+    restorePrompt: null,
 
     async restore() {
       const t = api.tokens.current;
@@ -91,7 +114,7 @@ export const useAuth = create<AuthState>((set, get) => {
       }
     },
 
-    async logout() {
+    async logout(opts) {
       const s = get().session;
       set({ busy: true });
       try {
@@ -99,7 +122,8 @@ export const useAuth = create<AuthState>((set, get) => {
       } catch {
         /* vẫn đăng xuất cục bộ */
       }
-      await s?.wipe();
+      if (opts?.wipe) await s?.wipe();
+      else s?.stop();
       set({ status: 'anon', session: null, busy: false, error: null, recoveryCode: null });
     },
   };
