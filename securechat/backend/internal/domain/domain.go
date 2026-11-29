@@ -34,6 +34,12 @@ var (
 	ErrUploadIncomplete    = errors.New("uploaded object is missing or has the wrong size")
 	ErrStorageUnavailable  = errors.New("object storage unavailable")
 	ErrAttachmentsDisabled = errors.New("attachments are not configured")
+	// ErrBackupStale: a key backup older than (or equal to) the stored one.
+	ErrBackupStale = errors.New("key backup version is not newer than the stored one")
+	// ErrAvatarTooLarge: the profile picture exceeds the size limit.
+	ErrAvatarTooLarge = errors.New("avatar exceeds the size limit")
+	// ErrBackupTooLarge: the encrypted key backup exceeds the size limit.
+	ErrBackupTooLarge = errors.New("key backup exceeds the size limit")
 )
 
 const (
@@ -266,7 +272,8 @@ func validMeta(raw json.RawMessage) bool {
 func ValidGroupTitle(title string) (string, bool) {
 	title = strings.TrimSpace(title)
 	n := len([]rune(title))
-	return title, n >= 1 && n <= MaxGroupTitle
+	// Empty is allowed: clients show an unnamed group by its member names.
+	return title, n <= MaxGroupTitle
 }
 
 // SendResult is returned to the sender as the server-accepted ACK.

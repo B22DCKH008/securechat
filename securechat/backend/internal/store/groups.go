@@ -16,8 +16,12 @@ import (
 
 // CreateGroup inserts a group conversation, its owner and members (joined_seq 0).
 func CreateGroup(ctx context.Context, tx pgx.Tx, owner uuid.UUID, title string, members []uuid.UUID) (domain.Conversation, error) {
-	c := domain.Conversation{Kind: domain.KindGroup, Title: &title, CreatedBy: &owner}
-	err := tx.QueryRow(ctx, `INSERT INTO conversations (kind, title, created_by) VALUES ('group', $1, $2)
+	// An empty title is stored as NULL (unnamed group; clients show member names).
+	c := domain.Conversation{Kind: domain.KindGroup, CreatedBy: &owner}
+	if title != "" {
+		c.Title = &title
+	}
+	err := tx.QueryRow(ctx, `INSERT INTO conversations (kind, title, created_by) VALUES ('group', NULLIF($1, ''), $2)
 		RETURNING id, last_seq, created_at`, title, owner).Scan(&c.ID, &c.LastSeq, &c.CreatedAt)
 	if err != nil {
 		return c, fmt.Errorf("insert group: %w", err)
@@ -148,7 +152,7 @@ func PromoteOldestMember(ctx context.Context, tx pgx.Tx, convID uuid.UUID) (uuid
 }
 
 func SetTitle(ctx context.Context, tx pgx.Tx, convID uuid.UUID, title string) error {
-	_, err := tx.Exec(ctx, `UPDATE conversations SET title = $2 WHERE id = $1`, convID, title)
+	_, err := tx.Exec(ctx, `UPDATE conversations SET title = NULLIF($2, '') WHERE id = $1`, convID, title)
 	return err
 }
 

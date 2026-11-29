@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -62,8 +63,8 @@ func TestGroupLifecycleVisibilityAndFanoutContract(t *testing.T) {
 	if _, err := f.pool.Exec(ctx, `INSERT INTO users (id,username) VALUES ($1,'user3')`, d); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.CreateGroup(ctx, a, " ", []uuid.UUID{b}); !errors.Is(err, domain.ErrInvalidInput) {
-		t.Fatal("blank title accepted")
+	if _, err := f.svc.CreateGroup(ctx, a, strings.Repeat("x", domain.MaxGroupTitle+1), []uuid.UUID{b}); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatal("over-long title accepted")
 	}
 	if _, err := f.svc.CreateGroup(ctx, a, "x", []uuid.UUID{uuid.New()}); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatal("unknown member accepted")
