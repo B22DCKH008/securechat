@@ -16,6 +16,13 @@ import { base64ToBytes, bytesToBase64 } from '../../lib/base64';
 const MAGIC = new TextEncoder().encode('SCB1');
 export const PBKDF2_ITERATIONS = 600_000;
 export const MIN_PASSPHRASE = 8;
+/**
+ * Số vòng PBKDF2 đọc từ header (do server trả về) chỉ được nhận trong khoảng này. Header nằm trong dữ
+ * liệu xác thực của AES-GCM nên sửa nó không làm yếu được mã hóa (giải mã sẽ thất bại), nhưng một số
+ * vòng cực lớn có thể làm treo trình duyệt trước khi kịp thất bại.
+ */
+export const MIN_KDF_ITERATIONS = 100_000;
+export const MAX_KDF_ITERATIONS = 10_000_000;
 
 export interface BackupHeader {
   v: 1;
@@ -24,6 +31,11 @@ export interface BackupHeader {
   iv: string;
   /** nội dung đã nén gzip trước khi mã hóa */
   gzip: boolean;
+  /**
+   * Bản cài đặt đã ghi bản này (id ngẫu nhiên, chung cho mọi tab của một trình duyệt/địa chỉ). Dùng để
+   * phân biệt "tab khác của chính mình" với "trình duyệt/máy khác" khi server trả 409. Bản cũ không có.
+   */
+  writer?: string;
 }
 
 export class BackupError extends Error {
@@ -105,7 +117,7 @@ export function newSalt(): Uint8Array {
 export async function sealBackup(
   payload: unknown,
   key: CryptoKey,
-  meta: { userId: string; salt: Uint8Array; iterations: number },
+  meta: { userId: string; salt: Uint8Array; iterations: number; writer?: string },
 ): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const gzip = canGzip();
@@ -115,6 +127,7 @@ export async function sealBackup(
     kdf: { alg: 'PBKDF2-SHA256', iterations: meta.iterations, salt: bytesToBase64(meta.salt) },
     iv: bytesToBase64(iv),
     gzip,
+    ...(meta.writer ? { writer: meta.writer } : {}),
   };
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   let plain = new TextEncoder().encode(JSON.stringify(toJsonSafe(payload)));
@@ -143,6 +156,9 @@ export function readHeader(blob: Uint8Array): { header: BackupHeader; headerByte
   const header = JSON.parse(new TextDecoder().decode(headerBytes)) as BackupHeader;
   if (header.v !== 1 || header.kdf?.alg !== 'PBKDF2-SHA256')
     throw new BackupError('Phiên bản sao lưu không được hỗ trợ');
+  const it = header.kdf.iterations;
+  if (!Number.isInteger(it) || it < MIN_KDF_ITERATIONS || it > MAX_KDF_ITERATIONS)
+    throw new BackupError('Bản sao lưu có tham số mã hóa không hợp lệ');
   return { header, headerBytes };
 }
 
