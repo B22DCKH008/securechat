@@ -178,7 +178,7 @@ paths:
             schema: { type: object, additionalProperties: false, required: [userIds], properties: { userIds: { type: array, minItems: 1, items: { type: string, format: uuid } } } }
       responses:
         "200": { description: members after the change, content: { application/json: { schema: { type: object, properties: { members: { type: array, items: { $ref: "#/components/schemas/Member" } } } } } } }
-        "400": { description: would exceed 32 members, or not a group }
+        "400": { description: "would exceed 32 members, or not a group" }
         "403": { description: not the owner }
         "404": { description: user does not exist }
 
@@ -191,7 +191,7 @@ paths:
       responses:
         "204": { description: removed; member_removed or member_left system message (also pushed to the removed user) }
         "400": { description: not a group }
-        "403": { description: caller is not a member, or not the owner when removing someone else }
+        "403": { description: "caller is not a member, or not the owner when removing someone else" }
         "404": { description: target is not a member }
 
   /v1/conversations/{id}/messages:
@@ -430,11 +430,11 @@ components:
       type: object
       properties:
         messageId: { type: string, format: uuid }
-        kind: { type: string, enum: [message, system], description: system = server membership event, nothing to decrypt }
+        kind: { type: string, enum: [message, system], description: "system = server membership event, nothing to decrypt" }
         clientMessageId: { type: string }
         conversationId: { type: string, format: uuid }
         seq: { type: integer }
-        senderId: { type: string, format: uuid, description: for system messages, the acting user }
+        senderId: { type: string, format: uuid, description: "for system messages, the acting user" }
         ciphertext: { type: string, format: byte, description: "group messages: the reader's own pairwise copy; empty for the sender's own group messages and for system messages" }
         protocolMeta: { type: object }
         clientCreatedAt: { type: string, format: date-time }

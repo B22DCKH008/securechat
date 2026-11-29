@@ -1,8 +1,88 @@
-# BE1 verification — runtime smoke 2026-11-28, startup check 2026-11-29
+# BE1 verification — account directory 2026-11-29
 
 This report concerns this repository, after adapting behavior from ChatE2e.
 It does not reuse the old project's passing tests as evidence. Backend source
 uses Go 1.27.3; the final dependency set is pinned by go.mod/go.sum.
+
+## Account directory and member names — 2026-11-29
+
+Scope: UX-BE1-1/2/3, owned by BE1, supporting SC5/SC6/RS19/INF2 and group
+RS34. The original week 2–4 team gates and FE1/BE2 acceptance remain open.
+
+Fresh Windows checks used Go 1.27.3 with `GOMAXPROCS=2`, `GOFLAGS=-p=1` and
+`GOMEMLIMIT=256MiB`: `go test -x -count=1 -json ./...` PASS (31 top-level
+unit cases, zero failed/skipped tests), `go vet ./...` PASS, `go build ./...`
+PASS and `go mod verify` PASS. These host unit checks exclude integration-tagged
+tests. One earlier host attempt was interrupted before results; only the
+completed run is counted.
+
+OpenAPI validation with the existing external `openapi-spec-validator` 0.9.0
+dependencies initially failed: four unquoted comma-containing group
+descriptions were parsed as extra YAML mapping keys. Quoting those descriptions
+fixes the schema without changing routes or runtime behavior; validation PASS.
+
+Linux race verification uses `compose.test.yml` against this checkout's running
+PostgreSQL/Kafka/Redis in `securechat-local`, with generated isolated schemas.
+An initial 256 MiB attempt was stopped only at its dedicated test container
+after approximately ten minutes compiling Redis with race instrumentation
+(exit 143, not a pass). A 512 MiB retry was also stopped at its test container
+(exit 143, not a pass) to reuse pre-existing compilation cache. Missing cache
+entries were copied into `securechat-local_be1_go_build` from a read-only mount
+of `securechat-be1_be1_go_build`; no old source, volume data or test results were
+modified or credited. The final run uses the original 256 MiB limit and
+`-count=1`, so test execution is fresh. Linux race PASS: 60 top-level cases
+(31 unit + 29 integration), exit 0, zero failed/skipped tests and no race warning.
+This includes all three new directory tests: account/session metadata and
+bounded discovery, participant/member names with membership authorization, and
+rate limiting on both new routes. Existing group, message/outbox, receipt,
+Kafka/Redis and recovery regression cases also passed.
+
+[Structured test evidence](experiments/be1-directory-tests-2026-11-29.json)
+retains case names, durations, commands, toolchains, cache/attempt provenance
+and the verified backend source SHA-256:
+`2fc1d9322a5c2b0a4f4d78c84759868fd35c59b129b7251756395e1c00a03d29`.
+The digest follows the DB benchmark's path/content algorithm; OpenAPI has a
+separate SHA-256 in the same report. Raw logs remain local/gitignored.
+
+Command from the inner application directory, with the local infrastructure
+already running:
+
+```powershell
+docker compose -p securechat-local -f docker-compose.yml -f compose.test.yml run --rm --no-deps -T be1-test go test -race -count=1 -json -tags=integration -timeout=900s ./...
+```
+
+The canonical Go 1.27.3 runtime image built successfully using the Dockerfile's
+ordinary 256 MiB/2-thread settings. To reduce RAM during this sequential build,
+only `securechat-local` backend-a/backend-b and Kafka were temporarily stopped;
+PostgreSQL/Redis stayed running. After building backend-a, the same image was
+tagged for backend-b and all three services were restored and confirmed running.
+No unrelated Compose project was stopped and no volumes were removed.
+
+Forward migration 000005 was applied with
+`docker compose -p securechat-local run --rm --no-deps -T migrate` before starting
+the new gateways. The runtime schema advanced 4 → 5, `dirty=false`, and the
+prefix index exists. A before/after fingerprint of UUID/username/createdAt for
+all five existing users is unchanged. Older/applied migrations were not edited.
+
+[Current-image HTTP smoke](experiments/be1-directory-runtime-2026-11-29.json)
+PASS: 12 checks against gateways 38081/38082. Coverage includes readiness,
+integer session device IDs and caller-only `/v1/me`, no-store/public fields,
+missing/invalid/revoked authentication, bounded case-insensitive prefix search,
+empty/invalid input, direct creation/retry and group create/list/member names,
+owner/member authorization, adding/removing a member and cross-instance logout.
+Both gateways use image
+`sha256:91a2249a4b61c51d1aedae45e8204a33fd0f46fe5270a922d8d6e9a6ea5ee0e1`.
+Final SQL confirms migration 5 clean, zero unpublished outbox rows and zero
+`be1_` test schemas. The three new fixture accounts, a direct conversation,
+a group and group system messages remain in this local database; all fixture
+sessions were logged out. Reports omit credentials, tokens and keys.
+
+UX-BE1-1/2/3 are DONE for BE1 implementation/verification. The
+[handoff](be1-handoff.md#account-directory-and-readable-names--2026-11-29) includes
+FE1 request/response examples and acceptance TODOs. No fresh browser UI, Signal,
+AI, load or measured runtime outage experiment was run for this addition. The
+full client plaintext inspection and shared FE1/BE2 acceptance remain open;
+these checks do not close any complete team weekly gate.
 
 ## Browser self-test preparation on 2026-11-29
 

@@ -88,9 +88,19 @@ editing, password changes, presence, Signal or expanded group roles are included
 
 | ID | Requirement / baseline relationship | State | Evidence / handoff |
 | --- | --- | --- | --- |
-| UX-BE1-1 | Authenticated current-account metadata; supports SC5/SC6/INF2 | DOING | `GET /v1/me`; session subject only, no credentials or keys |
-| UX-BE1-2 | Readable participant/member usernames; supports SC5/SC6 and group RS34 | DOING | Add `participants` beside unchanged `members`; add member `username`; Kafka unchanged |
-| UX-BE1-3 | Bounded username discovery for chat/group selection; supports SC5/SC6/RS19/INF2 | DOING | `GET /v1/users/search`; prefix 3–32 chars, max 50, exclude caller, literal underscore; forward migration 000005 |
+| UX-BE1-1 | Authenticated current-account metadata; supports SC5/SC6/INF2 | DONE (BE1) | `GET /v1/me`; `TestAccountDirectoryAPI` and current-image A/B HTTP smoke; subject/device from session, no credentials or keys |
+| UX-BE1-2 | Readable participant/member usernames; supports SC5/SC6 and group RS34 | DONE (BE1) | `TestConversationNamesAndMembershipAuthorization` + runtime create/list/add/remove checks; aligned names, owner/member rights and Kafka fields preserved |
+| UX-BE1-3 | Bounded username discovery for chat/group selection; supports SC5/SC6/RS19/INF2 | DONE (BE1) | `/v1/users/search`; prefix/limit/auth/429 regressions PASS; migration 4 → 5 clean, existing account metadata preserved |
+
+Fresh 2026-11-29 evidence: 31 Windows unit cases, vet/build/module verification,
+OpenAPI validation and Linux race (31 unit + 29 real PostgreSQL/Kafka/Redis
+integration cases) PASS, zero failed/skipped tests or race warnings. The rebuilt
+local A/B runtime passes 12 directory/group-metadata HTTP checks; migration 5
+is clean and outbox backlog is zero. See [verification](verification-be1.md),
+[test report](experiments/be1-directory-tests-2026-11-29.json),
+[runtime report](experiments/be1-directory-runtime-2026-11-29.json) and
+[FE1 handoff](be1-handoff.md#account-directory-and-readable-names--2026-11-29).
+FE1 integration/browser acceptance remains TODO.
 
 Relevant full-team gates remain weeks 2–4 integration, privacy and reproducible
 demo; completing these BE1 additions alone establishes none of those gates.
