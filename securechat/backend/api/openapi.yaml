@@ -253,15 +253,19 @@ paths:
         "200": { description: ok, content: { application/json: { schema: { type: object, properties: { members: { type: array, items: { $ref: "#/components/schemas/Member" } } } } } } }
         "403": { description: not a member }
     post:
-      summary: Add members (owner only). Existing members are ignored; new members see messages from the members_added system message on.
+      summary: >-
+        Add members (any member). The owner's adds, and every add in an "auto" group, take effect at once
+        (members_added); new members see messages from that system message on. In a "manual" group a
+        non-owner's add only creates join requests (join_requested) returned in pendingUserIds.
+        Existing members and already pending users are ignored.
       requestBody:
         content:
           application/json:
             schema: { type: object, additionalProperties: false, required: [userIds], properties: { userIds: { type: array, minItems: 1, items: { type: string, format: uuid } } } }
       responses:
-        "200": { description: members after the change, content: { application/json: { schema: { type: object, properties: { members: { type: array, items: { $ref: "#/components/schemas/Member" } } } } } } }
-        "400": { description: "would exceed 32 members, or not a group" }
-        "403": { description: not the owner }
+        "200": { description: members after the change, content: { application/json: { schema: { type: object, properties: { members: { type: array, items: { $ref: "#/components/schemas/Member" } }, pendingUserIds: { type: array, items: { type: string, format: uuid }, description: "users now waiting for the owner's approval (empty when all joined)" } } } } } }
+        "400": { description: "would exceed 32 members (members + pending), or not a group" }
+        "403": { description: not a member }
         "404": { description: user does not exist }
 
   /v1/conversations/{id}/members/{userId}:
@@ -489,6 +493,175 @@ paths:
         "200": { description: bundle }
         "404": { description: no bundle }
 
+  /v1/conversations/{id}/presence:
+    get:
+      summary: Members of this conversation (other than the caller) that are connected right now (Redis presence). Members only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { online: { type: array, items: { type: string, format: uuid } } } } } } }
+        "403": { description: not a member }
+
+  /v1/conversations/{id}/join-requests:
+    get:
+      summary: Pending join requests of a manual-approval group (any member may list them)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: oldest first, content: { application/json: { schema: { type: object, properties: { requests: { type: array, items: { $ref: "#/components/schemas/JoinRequest" } } } } } } }
+        "403": { description: not a member }
+
+  /v1/conversations/{id}/join-requests/{userId}:
+    delete:
+      summary: Owner declines a pending request; emits a join_request_declined system message
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: declined }
+        "400": { description: not a group }
+        "403": { description: not the owner }
+        "404": { description: no such pending request }
+
+  /v1/conversations/{id}/join-requests/{userId}/approve:
+    post:
+      summary: Owner approves a pending request; the user joins (members_added system message, actor = owner)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: approved }
+        "400": { description: "would exceed 32 members, or not a group" }
+        "403": { description: not the owner }
+        "404": { description: no such pending request }
+
+  /v1/conversations/{id}/join-approval:
+    put:
+      summary: Owner sets who must approve people added by members; emits join_approval_changed (no-op if unchanged)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [joinApproval], properties: { joinApproval: { type: string, enum: [auto, manual] } } }
+      responses:
+        "204": { description: saved }
+        "400": { description: "unknown mode, or not a group" }
+        "403": { description: not the owner }
+
+  /v1/backup:
+    get:
+      summary: The caller's end-to-end encrypted key + history backup (opaque bytes; the server never sees the passphrase)
+      responses:
+        "200":
+          description: ok
+          headers:
+            X-Backup-Version: { schema: { type: integer, format: int64 } }
+          content: { application/octet-stream: { schema: { type: string, format: binary } } }
+        "204": { description: no backup yet }
+    put:
+      summary: Store a new backup. X-Backup-Version must be greater than the stored one (optimistic concurrency).
+      parameters:
+        - { name: X-Backup-Version, in: header, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+      requestBody:
+        content:
+          application/octet-stream: { schema: { type: string, format: binary, maxLength: 33554432 } }
+      responses:
+        "200": { description: stored, content: { application/json: { schema: { type: object, properties: { version: { type: integer, format: int64 }, updatedAt: { type: string, format: date-time } } } } } }
+        "400": { description: missing or invalid X-Backup-Version, or empty body }
+        "409": { description: "backup_stale: a backup with an equal or greater version is stored (another tab/device wrote it)" }
+        "413": { description: "backup_too_large: over 32 MiB" }
+    delete:
+      summary: Delete the caller's backup
+      responses:
+        "204": { description: deleted }
+
+  /v1/friends:
+    get:
+      summary: The caller's friends, incoming and outgoing requests
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  friends: { type: array, items: { $ref: "#/components/schemas/FriendEntry" } }
+                  incoming: { type: array, items: { $ref: "#/components/schemas/FriendEntry" } }
+                  outgoing: { type: array, items: { $ref: "#/components/schemas/FriendEntry" } }
+
+  /v1/friends/{userId}:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Send a friend request. If the other user already asked, both become friends.
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [pending, accepted] } } } } } }
+        "400": { description: cannot befriend yourself }
+        "404": { description: user does not exist }
+    delete:
+      summary: Unfriend, cancel a sent request or decline a received one
+      responses:
+        "204": { description: removed }
+
+  /v1/friends/{userId}/accept:
+    post:
+      summary: Accept a request received from userId
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: now friends }
+        "404": { description: no pending request from this user }
+
+  /v1/nicknames:
+    get:
+      summary: "Nicknames the caller gave to other users. NOT end-to-end encrypted: the server can read them."
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { type: object, properties: { nicknames: { type: object, additionalProperties: { type: string }, description: "userId -> nickname" } } } } } }
+
+  /v1/nicknames/{userId}:
+    put:
+      summary: Set (or, with an empty string, clear) the caller's nickname for userId
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [nickname], properties: { nickname: { type: string, maxLength: 40 } } }
+      responses:
+        "204": { description: saved }
+        "400": { description: too long or invalid }
+        "404": { description: user does not exist }
+
+  /v1/users/{id}/avatar:
+    get:
+      summary: "A user's profile picture (public profile data like the username, not end-to-end encrypted). Any signed-in user."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-None-Match, in: header, required: false, schema: { type: string } }
+      responses:
+        "200": { description: image, content: { image/jpeg: {}, image/png: {}, image/webp: {} } }
+        "204": { description: no picture }
+        "304": { description: unchanged (ETag) }
+
+  /v1/me/avatar:
+    put:
+      summary: Set the caller's profile picture (the client shrinks it to a small square first)
+      requestBody:
+        content:
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 262144 } }
+          image/png: { schema: { type: string, format: binary, maxLength: 262144 } }
+          image/webp: { schema: { type: string, format: binary, maxLength: 262144 } }
+      responses:
+        "200": { description: saved, content: { application/json: { schema: { type: object, properties: { updatedAt: { type: string, format: date-time } } } } } }
+        "400": { description: not a JPEG/PNG/WebP image }
+        "413": { description: "avatar_too_large: over 256 KiB" }
+    delete:
+      summary: Remove the caller's profile picture
+      responses:
+        "204": { description: removed }
+
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -579,6 +752,7 @@ components:
           description: "Additive REST metadata: userId/username entries aligned with members, only for conversations the caller belongs to. Also included in direct/group creation responses. Existing members UUID array is unchanged."
           items: { $ref: "#/components/schemas/UserSummary" }
         memberUsernames: { type: object, additionalProperties: { type: string }, description: "member id -> username (GET /v1/conversations only)" }
+        joinApproval: { type: string, enum: [auto, manual], description: "groups only: who must approve people added by members (auto = nobody)" }
         createdAt: { type: string, format: date-time }
     Member:
       type: object
@@ -638,8 +812,22 @@ components:
     SystemEvent:
       type: object
       properties:
-        type: { type: string, enum: [group_created, members_added, member_removed, member_left, title_changed] }
+        type: { type: string, enum: [group_created, members_added, member_removed, member_left, title_changed, join_requested, join_request_declined, join_approval_changed] }
         actorId: { type: string, format: uuid }
         userIds: { type: array, items: { type: string, format: uuid } }
         title: { type: string }
         newOwnerId: { type: string, format: uuid }
+        joinApproval: { type: string, enum: [auto, manual], description: join_approval_changed only (the new mode) }
+    JoinRequest:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        username: { type: string }
+        requestedBy: { type: string, format: uuid, description: the member who proposed this user }
+        createdAt: { type: string, format: date-time }
+    FriendEntry:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        username: { type: string }
+        since: { type: string, format: date-time }
