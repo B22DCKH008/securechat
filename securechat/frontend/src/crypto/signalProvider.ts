@@ -291,15 +291,16 @@ export class SignalCryptoProvider implements CryptoProvider {
     };
   }
 
-  publishKeys(directory: KeyDirectory): Promise<PublishResult> {
+  publishKeys(directory: KeyDirectory, opts: { reclaim?: boolean } = {}): Promise<PublishResult> {
     return this.queue.run('publish', async () => {
       const status = await directory.getKeyStatus();
       const upload = await this.exclusive(async () => {
         const state = await this.state();
         const mine = toB64(state.identity.pubKey);
         const ours = status.identityKey === mine;
-        // Bản cài đặt khác đã thay khóa: không giành lại, tránh hai thiết bị ghi đè nhau mãi.
-        if (status.identityKey && !ours && state.published) return 'replaced' as const;
+        // Bản cài đặt khác đã thay khóa: không tự giành lại (tránh hai nơi ghi đè nhau mãi), trừ khi
+        // người dùng bấm "Dùng tài khoản trên máy này" (reclaim).
+        if (status.identityKey && !ours && state.published && !opts.reclaim) return 'replaced' as const;
         const writes: Writes = new Map();
         await this.rotateSignedPreKey(state, writes);
         const low = !ours || status.oneTimePreKeys < PREKEY_LOW_WATER;

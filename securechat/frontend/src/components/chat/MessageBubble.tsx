@@ -65,8 +65,8 @@ export function MessageBubble({
   const mine = m.direction === 'out';
   // Tin đang bị giữ vì khóa của người gửi đổi: thử lại vô ích cho đến khi bấm "tin cậy khóa mới".
   const held = !mine && m.status === 'undecryptable' && /Mã an toàn.*thay đổi/.test(m.error ?? '');
-  // Tin mã hóa cho bộ khóa cũ của chính mình (đã đăng xuất xóa dữ liệu / mở ở trình duyệt khác):
-  // không thể mở lại được nữa, thử lại cũng vô ích.
+  // Tin mã hóa cho một bộ khóa khác của chính mình: bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa của
+  // bản cài đặt khác đang giữ tài khoản (trình duyệt/địa chỉ khác). Ở máy này không mở được, thử lại vô ích.
   const staleKeys =
     !mine &&
     m.status === 'undecryptable' &&
@@ -86,7 +86,7 @@ export function MessageBubble({
                 {held
                   ? 'Tin này đang được giữ lại vì mã an toàn của người gửi đã đổi. Bấm “Tôi đã đối chiếu, tin cậy khóa mới” ở khung đỏ phía trên cùng để đọc.'
                   : staleKeys
-                    ? 'Không đọc được tin này trên máy này: tin được mã hóa cho bộ khóa cũ của bạn (trước khi bạn xóa dữ liệu, đổi trình duyệt hoặc mở ở địa chỉ khác).'
+                    ? 'Không đọc được tin này trên máy này: tin được mã hóa cho một bộ khóa khác của tài khoản bạn (bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa ở trình duyệt/địa chỉ khác).'
                     : (m.error ?? 'Không giải mã được tin này')}
               </p>
             )}

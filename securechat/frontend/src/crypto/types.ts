@@ -73,7 +73,11 @@ export interface CryptoProvider {
   // ---- tùy chọn: chỉ provider có khóa thật mới cài đặt
 
   /** Công bố bundle và bổ sung prekey dùng một lần. Gọi lại an toàn (đăng nhập, mỗi lần kết nối lại). */
-  publishKeys?(directory: KeyDirectory): Promise<PublishResult>;
+  /**
+   * `reclaim`: khóa trên server là của bản cài đặt khác ('replaced') và người dùng chọn dùng tiếp ở
+   * đây → đăng ký lại khóa của máy này (server tự bỏ prekey của bộ khóa kia). Bản kia sẽ thành 'replaced'.
+   */
+  publishKeys?(directory: KeyDirectory, opts?: { reclaim?: boolean }): Promise<PublishResult>;
   /** Gọi SAU khi plaintext đã được lưu bền: bỏ bản dự phòng chống mất tin khi crash. */
   confirmDecrypted?(peer: PeerRef, ciphertext: Uint8Array): Promise<void>;
   safetyInfo?(peer: PeerRef): Promise<SafetyInfo>;
