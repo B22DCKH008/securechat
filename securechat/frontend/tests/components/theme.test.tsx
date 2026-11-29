@@ -36,12 +36,30 @@ describe('giao diện sáng/tối', () => {
     });
   });
 
-  it('menu tài khoản có nút đăng xuất', () => {
+  it('đăng xuất thường GIỮ khóa và lịch sử trên máy (wipe = false)', () => {
     const onLogout = vi.fn();
     render(<AccountMenu api={fakeApi} onLogout={onLogout} />);
     fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
-    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
     expect(onLogout).toHaveBeenCalledOnce();
+    expect(onLogout).toHaveBeenCalledWith(false);
+  });
+
+  it('"Đăng xuất và xóa dữ liệu" phải xác nhận; từ chối thì không làm gì', () => {
+    const onLogout = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm');
+    render(<AccountMenu api={fakeApi} onLogout={onLogout} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
+    const wipe = screen.getByRole('button', { name: /Đăng xuất và xóa dữ liệu/ });
+
+    confirm.mockReturnValueOnce(false);
+    fireEvent.click(wipe);
+    expect(onLogout).not.toHaveBeenCalled();
+
+    confirm.mockReturnValueOnce(true);
+    fireEvent.click(wipe);
+    expect(onLogout).toHaveBeenCalledWith(true);
+    confirm.mockRestore();
   });
 });
 

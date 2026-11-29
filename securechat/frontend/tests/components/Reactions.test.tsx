@@ -32,8 +32,11 @@ const mine: LocalMessage = {
 describe('reaction trong khung chat', () => {
   it('hiện chip trên tin gốc, không tạo bong bóng riêng; bấm chip của mình để gỡ', () => {
     const onReact = vi.fn();
-    render(<MessageList messages={[base, mine]} onRetry={() => {}} onReact={onReact} />);
-    expect(screen.getAllByRole('listitem', { hidden: false })).toHaveLength(1);
+    const { container } = render(
+      <MessageList messages={[base, mine]} onRetry={() => {}} onReact={onReact} />,
+    );
+    // Có vạch ngăn ngày nên không đếm mọi listitem: chỉ được có MỘT bong bóng (tin gốc).
+    expect(container.querySelectorAll('.bubble-row')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: '👍 1' }));
     expect(onReact).toHaveBeenCalledWith('T', '👍', 'remove');
   });
