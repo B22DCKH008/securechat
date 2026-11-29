@@ -11,6 +11,8 @@ import type {
   Credentials,
   FriendLists,
   GroupMember,
+  JoinApproval,
+  JoinRequest,
   PublicKeyBundle,
   SendRequest,
   SyncRequest,
@@ -310,16 +312,46 @@ export class ApiClient {
       ).members ?? []
     );
   }
-  async addMembers(conversationId: string, userIds: string[]): Promise<GroupMember[]> {
+  /**
+   * Thành viên nào cũng thêm được. Nhóm 'manual' + mình không phải chủ nhóm: người được thêm chưa vào
+   * nhóm mà thành yêu cầu chờ duyệt (`pendingUserIds`).
+   */
+  async addMembers(
+    conversationId: string,
+    userIds: string[],
+  ): Promise<{ members: GroupMember[]; pendingUserIds: string[] }> {
+    const r = await this.request<{
+      members: GroupMember[] | null;
+      pendingUserIds?: string[] | null;
+    }>('POST', `/v1/conversations/${conversationId}/members`, { userIds });
+    return { members: r.members ?? [], pendingUserIds: r.pendingUserIds ?? [] };
+  }
+  async listJoinRequests(conversationId: string): Promise<JoinRequest[]> {
     return (
       (
-        await this.request<{ members: GroupMember[] | null }>(
-          'POST',
-          `/v1/conversations/${conversationId}/members`,
-          { userIds },
+        await this.request<{ requests: JoinRequest[] | null }>(
+          'GET',
+          `/v1/conversations/${conversationId}/join-requests`,
         )
-      ).members ?? []
+      ).requests ?? []
     );
+  }
+  /** Chủ nhóm duyệt: người đó vào nhóm. */
+  approveJoinRequest(conversationId: string, userId: string): Promise<void> {
+    return this.request(
+      'POST',
+      `/v1/conversations/${conversationId}/join-requests/${userId}/approve`,
+    );
+  }
+  /** Chủ nhóm từ chối yêu cầu. */
+  declineJoinRequest(conversationId: string, userId: string): Promise<void> {
+    return this.request('DELETE', `/v1/conversations/${conversationId}/join-requests/${userId}`);
+  }
+  /** Chủ nhóm đổi chế độ duyệt thành viên mới. */
+  setJoinApproval(conversationId: string, joinApproval: JoinApproval): Promise<void> {
+    return this.request('PUT', `/v1/conversations/${conversationId}/join-approval`, {
+      joinApproval,
+    });
   }
   /** Chủ nhóm xóa người khác; truyền id của chính mình để rời nhóm. */
   removeMember(conversationId: string, userId: string): Promise<void> {

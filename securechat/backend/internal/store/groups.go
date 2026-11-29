@@ -22,7 +22,7 @@ func CreateGroup(ctx context.Context, tx pgx.Tx, owner uuid.UUID, title string, 
 		c.Title = &title
 	}
 	err := tx.QueryRow(ctx, `INSERT INTO conversations (kind, title, created_by) VALUES ('group', NULLIF($1, ''), $2)
-		RETURNING id, last_seq, created_at`, title, owner).Scan(&c.ID, &c.LastSeq, &c.CreatedAt)
+		RETURNING id, last_seq, created_at, join_approval`, title, owner).Scan(&c.ID, &c.LastSeq, &c.CreatedAt, &c.JoinApproval)
 	if err != nil {
 		return c, fmt.Errorf("insert group: %w", err)
 	}
@@ -178,6 +178,80 @@ func Departures(ctx context.Context, db DBTX, userID uuid.UUID, convIDs []uuid.U
 			return nil, err
 		}
 		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// ---------------------------------------------------------------- join approval
+
+// JoinApproval returns the group's join approval mode ("auto" | "manual").
+func JoinApproval(ctx context.Context, db DBTX, convID uuid.UUID) (string, error) {
+	var mode string
+	err := db.QueryRow(ctx, `SELECT join_approval FROM conversations WHERE id = $1`, convID).Scan(&mode)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", domain.ErrNotFound
+	}
+	return mode, err
+}
+
+// SetJoinApproval stores the group's join approval mode.
+func SetJoinApproval(ctx context.Context, tx pgx.Tx, convID uuid.UUID, mode string) error {
+	_, err := tx.Exec(ctx, `UPDATE conversations SET join_approval = $2 WHERE id = $1`, convID, mode)
+	return err
+}
+
+// PendingJoinUsers returns the user ids with a pending join request.
+func PendingJoinUsers(ctx context.Context, db DBTX, convID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := db.Query(ctx, `SELECT user_id FROM group_join_requests WHERE conversation_id = $1`, convID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
+// AddJoinRequests records pending requests; existing ones are kept as they are.
+func AddJoinRequests(ctx context.Context, tx pgx.Tx, convID, requestedBy uuid.UUID, userIDs []uuid.UUID) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO group_join_requests (conversation_id, user_id, requested_by)
+		SELECT $1, u, $2 FROM unnest($3::uuid[]) AS u
+		ON CONFLICT DO NOTHING`, convID, requestedBy, userIDs)
+	return err
+}
+
+// DeleteJoinRequests drops requests for users (e.g. once they were added).
+func DeleteJoinRequests(ctx context.Context, tx pgx.Tx, convID uuid.UUID, userIDs []uuid.UUID) error {
+	_, err := tx.Exec(ctx, `DELETE FROM group_join_requests WHERE conversation_id = $1 AND user_id = ANY($2)`, convID, userIDs)
+	return err
+}
+
+// TakeJoinRequest deletes one pending request; ErrNotFound if there was none.
+func TakeJoinRequest(ctx context.Context, tx pgx.Tx, convID, userID uuid.UUID) error {
+	tag, err := tx.Exec(ctx, `DELETE FROM group_join_requests WHERE conversation_id = $1 AND user_id = $2`, convID, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// ListJoinRequests returns pending requests, oldest first.
+func ListJoinRequests(ctx context.Context, db DBTX, convID uuid.UUID) ([]domain.JoinRequest, error) {
+	rows, err := db.Query(ctx, `SELECT r.user_id, u.username, r.requested_by, r.created_at
+		FROM group_join_requests r JOIN users u ON u.id = r.user_id
+		WHERE r.conversation_id = $1 ORDER BY r.created_at, r.user_id`, convID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]domain.JoinRequest, 0, 4)
+	for rows.Next() {
+		var jr domain.JoinRequest
+		if err := rows.Scan(&jr.UserID, &jr.Username, &jr.RequestedBy, &jr.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, jr)
 	}
 	return out, rows.Err()
 }

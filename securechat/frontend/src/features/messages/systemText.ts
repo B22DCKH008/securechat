@@ -20,6 +20,14 @@ export function systemText(ev: SystemEvent, me: string, nameOf: (id: string) => 
     }
     case 'title_changed':
       return ev.title ? `${actor} đã đổi tên nhóm thành "${ev.title}"` : `${actor} đã xóa tên nhóm`;
+    case 'join_requested':
+      return `${actor} đề xuất thêm ${list(ev.userIds)} · chờ chủ nhóm duyệt`;
+    case 'join_request_declined':
+      return `${actor} đã từ chối thêm ${list(ev.userIds)}`;
+    case 'join_approval_changed':
+      return ev.joinApproval === 'manual'
+        ? `${actor} đã bật duyệt thành viên mới: người được thêm phải chờ chủ nhóm duyệt`
+        : `${actor} đã tắt duyệt thành viên mới: thành viên thêm ai thì người đó vào nhóm ngay`;
     default:
       return 'Nhóm vừa thay đổi';
   }

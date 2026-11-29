@@ -34,7 +34,8 @@ export interface RecipientCiphertext {
 }
 
 export type SystemEventType =
-  | 'group_created' | 'members_added' | 'member_removed' | 'member_left' | 'title_changed';
+  | 'group_created' | 'members_added' | 'member_removed' | 'member_left' | 'title_changed'
+  | 'join_requested' | 'join_request_declined' | 'join_approval_changed';
 
 export interface SystemEvent {
   type: SystemEventType;
@@ -42,6 +43,8 @@ export interface SystemEvent {
   userIds?: string[];
   title?: string;
   newOwnerId?: string;
+  /** join_approval_changed: chế độ mới. */
+  joinApproval?: 'auto' | 'manual';
 }
 
 export interface AcceptedPayload {

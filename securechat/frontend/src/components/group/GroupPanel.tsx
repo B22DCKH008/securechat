@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Avatar } from '../ui/Avatar';
-import type { Conversation, GroupMember, UserRef } from '../../transport/types';
+import type {
+  Conversation,
+  GroupMember,
+  JoinApproval,
+  JoinRequest,
+  UserRef,
+} from '../../transport/types';
 import { Icon } from '../ui/Icon';
 import { avatarClass } from '../ui/peer';
 import { MAX_GROUP_TITLE } from './CreateGroupDialog';
@@ -10,10 +16,19 @@ import { groupTitle } from '../../features/messages/groupName';
 
 export interface GroupChat {
   groupMembers(conversationId: string): Promise<GroupMember[]>;
-  addGroupMembers(conversationId: string, users: PickedUser[]): Promise<void>;
+  /** Trả id người đang chờ chủ nhóm duyệt (rỗng = tất cả đã vào nhóm). */
+  addGroupMembers(conversationId: string, users: PickedUser[]): Promise<string[]>;
   removeGroupMember(conversationId: string, userId: string): Promise<void>;
   leaveGroup(conversationId: string): Promise<void>;
   renameGroup(conversationId: string, title: string): Promise<void>;
+  joinRequests(conversationId: string): Promise<JoinRequest[]>;
+  approveJoin(conversationId: string, userId: string): Promise<void>;
+  declineJoin(conversationId: string, userId: string): Promise<void>;
+  setJoinApproval(conversationId: string, mode: JoinApproval): Promise<void>;
+  /** Có tin mới (kể cả tin hệ thống) trong hội thoại: dùng để tải lại thành viên/yêu cầu. */
+  on(event: 'changed', cb: (v: { conversationId: string }) => void): () => void;
+  /** Trạng thái mới nhất (props `conv` có thể chưa kịp cập nhật khi sự kiện tới). */
+  hasLeft(conversationId: string): boolean;
 }
 
 interface Props {
@@ -29,7 +44,22 @@ interface Props {
   onLeft(): void;
 }
 
-/** Thông tin nhóm: đổi tên, danh sách thành viên, thêm/xóa (chủ nhóm), rời nhóm. */
+/** Giống backend (domain.MaxGroupMembers): giới hạn fan-out từng cặp. */
+const MAX_GROUP_MEMBERS = 32;
+
+const APPROVAL_OPTIONS: { value: JoinApproval; label: string; hint: string }[] = [
+  { value: 'auto', label: 'Tự động', hint: 'Thành viên thêm ai thì người đó vào nhóm ngay.' },
+  {
+    value: 'manual',
+    label: 'Chủ nhóm duyệt',
+    hint: 'Thành viên thêm ai thì phải chờ bạn duyệt. Bạn thêm thì vào ngay.',
+  },
+];
+
+/**
+ * Thông tin nhóm: đổi tên, thành viên, thêm người (mọi thành viên), duyệt thành viên mới (chủ nhóm),
+ * xóa (chủ nhóm), rời nhóm.
+ */
 export function GroupPanel({
   conv,
   me,
@@ -42,24 +72,46 @@ export function GroupPanel({
   onLeft,
 }: Props) {
   const [members, setMembers] = useState<GroupMember[]>([]);
+  const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [err, setErr] = useState<string>();
+  const [note, setNote] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState<PickedUser[]>([]);
   const [title, setTitle] = useState(conv.title ?? '');
   const [editing, setEditing] = useState(false);
+  const approvalLabel = useId();
 
   const load = useCallback(
-    () => chat.groupMembers(conv.id).then(setMembers, (e: Error) => setErr(e.message)),
+    () =>
+      Promise.all([chat.groupMembers(conv.id), chat.joinRequests(conv.id)]).then(
+        ([m, r]) => {
+          setMembers(m);
+          setRequests(r);
+        },
+        (e: Error) => setErr(e.message),
+      ),
     [chat, conv.id],
   );
   useEffect(() => {
     if (!conv.left) void load();
   }, [load, conv.left, conv.members.length]);
+  // Tin hệ thống (đề xuất, duyệt, từ chối…) đến từ người khác: tải lại cho khớp.
+  useEffect(
+    () =>
+      chat.on('changed', ({ conversationId }) => {
+        // Vừa rời / bị xóa: không tải nữa (server trả 403).
+        if (conversationId === conv.id && !chat.hasLeft(conv.id)) void load();
+      }),
+    [chat, conv.id, load],
+  );
 
   const isOwner = members.some((m) => m.userId === me && m.role === 'owner');
+  const mode: JoinApproval = conv.joinApproval ?? 'auto';
+  const needsApproval = mode === 'manual' && !isOwner;
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setErr(undefined);
+    setNote(undefined);
     try {
       await fn();
     } catch (e) {
@@ -125,18 +177,48 @@ export function GroupPanel({
         </div>
 
         {err && <p className="field-error">{err}</p>}
+        {note && (
+          <p className="group-note" role="status">
+            {note}
+          </p>
+        )}
 
         {isOwner && !conv.left && (
           <section className="group-section">
+            <h4 id={approvalLabel}>Duyệt thành viên mới</h4>
+            <div className="segmented two" role="radiogroup" aria-labelledby={approvalLabel}>
+              {APPROVAL_OPTIONS.map((o) => (
+                <label key={o.value}>
+                  <input
+                    type="radio"
+                    name={`join-approval-${conv.id}`}
+                    value={o.value}
+                    checked={mode === o.value}
+                    disabled={busy}
+                    onChange={() => void run(() => chat.setJoinApproval(conv.id, o.value))}
+                  />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+            <p className="muted small">{APPROVAL_OPTIONS.find((o) => o.value === mode)!.hint}</p>
+          </section>
+        )}
+
+        {!conv.left && (
+          <section className="group-section">
             <h4>Thêm thành viên</h4>
+            {needsApproval && (
+              <p className="muted small">Nhóm đang bật duyệt: người bạn thêm sẽ chờ chủ nhóm duyệt.</p>
+            )}
             <UserPicker
               me={me}
               api={api}
               lookup={lookup}
               picked={adding}
               onChange={setAdding}
-              exclude={members.map((m) => m.userId)}
-              max={Math.max(0, 31 - (members.length - 1))}
+              exclude={[...members.map((m) => m.userId), ...requests.map((r) => r.userId)]}
+              max={Math.max(0, MAX_GROUP_MEMBERS - members.length - requests.length)}
             />
             {adding.length > 0 && (
               <button
@@ -145,15 +227,70 @@ export function GroupPanel({
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
-                    await chat.addGroupMembers(conv.id, adding);
+                    const pending = await chat.addGroupMembers(conv.id, adding);
                     setAdding([]);
                     await load();
+                    if (pending.length > 0)
+                      setNote(
+                        `Đã gửi đề xuất thêm ${pending.length} người. Họ sẽ vào nhóm khi chủ nhóm duyệt.`,
+                      );
                   })
                 }
               >
-                Thêm {adding.length} người vào nhóm
+                {needsApproval
+                  ? `Đề xuất thêm ${adding.length} người`
+                  : `Thêm ${adding.length} người vào nhóm`}
               </button>
             )}
+          </section>
+        )}
+
+        {!conv.left && requests.length > 0 && (
+          <section className="group-section">
+            <h4>Chờ duyệt ({requests.length})</h4>
+            <ul className="member-list">
+              {requests.map((r) => (
+                <li key={r.userId}>
+                  <Avatar userId={r.userId} name={nameOf(r.userId)} size="sm" />
+                  <span className="member-main">
+                    <span className="member-name">{nameOf(r.userId)}</span>
+                    <span className="muted small">
+                      Đề xuất bởi {r.requestedBy === me ? 'bạn' : nameOf(r.requestedBy)}
+                    </span>
+                  </span>
+                  {isOwner && (
+                    <span className="request-actions">
+                      <button
+                        type="button"
+                        className="link"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            await chat.approveJoin(conv.id, r.userId);
+                            await load();
+                          })
+                        }
+                      >
+                        Duyệt
+                      </button>
+                      <button
+                        type="button"
+                        className="link danger-link"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            await chat.declineJoin(conv.id, r.userId);
+                            await load();
+                          })
+                        }
+                      >
+                        Từ chối
+                      </button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

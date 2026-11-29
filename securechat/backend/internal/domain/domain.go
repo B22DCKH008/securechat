@@ -85,7 +85,32 @@ const (
 	SystemMemberRemoved = "member_removed"
 	SystemMemberLeft    = "member_left"
 	SystemTitleChanged  = "title_changed"
+	// Join approval (manual groups): a member proposed people; the owner declined
+	// a request; the owner switched the mode. Approval itself is a members_added
+	// event whose actor is the owner.
+	SystemJoinRequested       = "join_requested"
+	SystemJoinRequestDeclined = "join_request_declined"
+	SystemJoinApprovalChanged = "join_approval_changed"
 )
+
+// Join approval modes of a group (who must approve people added by members).
+const (
+	JoinApprovalAuto   = "auto"   // anyone a member adds joins immediately
+	JoinApprovalManual = "manual" // members' adds wait for the owner
+)
+
+// ValidJoinApproval reports whether mode is a known join approval mode.
+func ValidJoinApproval(mode string) bool {
+	return mode == JoinApprovalAuto || mode == JoinApprovalManual
+}
+
+// JoinRequest is a pending proposal to add UserID to a manual-approval group.
+type JoinRequest struct {
+	UserID      uuid.UUID `json:"userId"`
+	Username    string    `json:"username,omitempty"`
+	RequestedBy uuid.UUID `json:"requestedBy"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
 
 // SystemEvent is server-generated membership metadata (never message content).
 type SystemEvent struct {
@@ -94,6 +119,8 @@ type SystemEvent struct {
 	UserIDs  []uuid.UUID `json:"userIds,omitempty"`
 	Title    string      `json:"title,omitempty"`
 	NewOwner *uuid.UUID  `json:"newOwnerId,omitempty"`
+	// JoinApproval is set on join_approval_changed (the new mode).
+	JoinApproval string `json:"joinApproval,omitempty"`
 }
 
 // SystemClientMessageID is reserved for server-generated messages.
@@ -153,6 +180,8 @@ type Conversation struct {
 	CreatedBy    *uuid.UUID    `json:"createdBy,omitempty"`
 	LastSeq      int64         `json:"lastSeq"`
 	JoinedSeq    int64         `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
+	// JoinApproval is "auto" | "manual" for groups; empty for direct conversations.
+	JoinApproval string `json:"joinApproval,omitempty"`
 	Members      []uuid.UUID   `json:"members"`
 	Participants []UserSummary `json:"participants"`
 	// MemberUsernames preserves the map consumed by the current frontend.

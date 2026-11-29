@@ -16,7 +16,10 @@ import (
 // Group chat with pairwise fan-out (RS31, RS34, KF17).
 //
 // Rules:
-//   - The creator is the owner. Only the owner adds/removes others or renames.
+//   - The creator is the owner. Only the owner removes others, renames, sets the
+//     join approval mode and decides join requests.
+//   - Any member may add people. In an "auto" group (default for new groups) they
+//     join at once; in a "manual" group a non-owner's add is a pending request.
 //   - Any member may leave; if the owner leaves, the earliest remaining member
 //     becomes owner.
 //   - A member added later sees messages with seq > joinedSeq, starting with the
@@ -61,14 +64,115 @@ func (s *Service) ListMembers(ctx context.Context, userID, convID uuid.UUID) ([]
 	return store.ListMembers(ctx, s.pool, convID)
 }
 
-// AddMembers adds users to a group (owner only). Already-present users are
-// ignored; if nobody is new, nothing is written.
+// AddResult is the outcome of AddOrRequestMembers.
+type AddResult struct {
+	Members []domain.Member
+	// Pending lists users that now wait for the owner's approval (manual groups,
+	// non-owner actor). Empty when everyone was added directly.
+	Pending []uuid.UUID
+}
+
+// AddMembers adds users and returns the member list (see AddOrRequestMembers).
 func (s *Service) AddMembers(ctx context.Context, actor, convID uuid.UUID, userIDs []uuid.UUID) ([]domain.Member, error) {
+	r, err := s.AddOrRequestMembers(ctx, actor, convID, userIDs)
+	return r.Members, err
+}
+
+// AddOrRequestMembers lets any member add people to a group. The owner's adds,
+// and every add in an "auto" group, take effect immediately (members_added).
+// In a "manual" group a non-owner's add becomes a pending join request
+// (join_requested) that the owner approves or declines. Users already present
+// (or already pending) are ignored; if nothing changes, nothing is written.
+func (s *Service) AddOrRequestMembers(ctx context.Context, actor, convID uuid.UUID, userIDs []uuid.UUID) (AddResult, error) {
 	candidates, err := s.newUsers(ctx, actor, userIDs, domain.MaxGroupMembers-1)
 	if err != nil {
+		return AddResult{}, err
+	}
+	var pending []uuid.UUID
+	err = postgres.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		me, err := store.LockMemberShare(ctx, tx, convID, actor)
+		if err != nil {
+			return err
+		}
+		seq, kind, err := store.NextSeqForKind(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		if kind != domain.KindGroup {
+			return domain.ErrInvalidInput
+		}
+		mode, err := store.JoinApproval(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		// Read under the conversation lock so concurrent adds cannot both pass
+		// the size limit.
+		current, err := store.Members(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		added := slices.DeleteFunc(slices.Clone(candidates), func(id uuid.UUID) bool { return slices.Contains(current, id) })
+		if len(added) == 0 {
+			return errNothingToDo
+		}
+		if me.Role == domain.RoleOwner || mode == domain.JoinApprovalAuto {
+			if len(current)+len(added) > domain.MaxGroupMembers {
+				return domain.ErrInvalidInput
+			}
+			// joined_seq = seq-1: new members see the system message announcing them.
+			if err := store.AddMembers(ctx, tx, convID, added, seq-1); err != nil {
+				return err
+			}
+			if err := store.DeleteJoinRequests(ctx, tx, convID, added); err != nil {
+				return err
+			}
+			return s.appendSystem(ctx, tx, convID, seq, actor, domain.SystemEvent{
+				Type: domain.SystemMembersAdded, ActorID: actor, UserIDs: added,
+			}, without(append(current, added...), actor))
+		}
+		waiting, err := store.PendingJoinUsers(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		fresh := slices.DeleteFunc(added, func(id uuid.UUID) bool { return slices.Contains(waiting, id) })
+		if len(fresh) == 0 {
+			return errNothingToDo
+		}
+		// Bound the request table: everyone pending must still fit if approved.
+		if len(current)+len(waiting)+len(fresh) > domain.MaxGroupMembers {
+			return domain.ErrInvalidInput
+		}
+		if err := store.AddJoinRequests(ctx, tx, convID, actor, fresh); err != nil {
+			return err
+		}
+		pending = fresh
+		return s.appendSystem(ctx, tx, convID, seq, actor, domain.SystemEvent{
+			Type: domain.SystemJoinRequested, ActorID: actor, UserIDs: fresh,
+		}, without(current, actor))
+	})
+	if err != nil && err != errNothingToDo {
+		return AddResult{}, err
+	}
+	members, err := store.ListMembers(ctx, s.pool, convID)
+	return AddResult{Members: members, Pending: pending}, err
+}
+
+// ListJoinRequests returns the pending join requests (any member may see them).
+func (s *Service) ListJoinRequests(ctx context.Context, userID, convID uuid.UUID) ([]domain.JoinRequest, error) {
+	if err := s.requireMember(ctx, convID, userID); err != nil {
 		return nil, err
 	}
-	err = postgres.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+	return store.ListJoinRequests(ctx, s.pool, convID)
+}
+
+// DecideJoinRequest approves (members_added, actor = owner) or declines
+// (join_request_declined) a pending request. Owner only; ErrNotFound when no
+// such request is pending.
+func (s *Service) DecideJoinRequest(ctx context.Context, actor, convID, target uuid.UUID, approve bool) error {
+	if target == uuid.Nil {
+		return domain.ErrInvalidInput
+	}
+	return postgres.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		me, err := store.LockMemberShare(ctx, tx, convID, actor)
 		if err != nil {
 			return err
@@ -83,31 +187,78 @@ func (s *Service) AddMembers(ctx context.Context, actor, convID uuid.UUID, userI
 		if kind != domain.KindGroup {
 			return domain.ErrInvalidInput
 		}
-		// Read under the conversation lock so concurrent adds cannot both pass
-		// the size limit.
+		if err := store.TakeJoinRequest(ctx, tx, convID, target); err != nil {
+			return err
+		}
 		current, err := store.Members(ctx, tx, convID)
 		if err != nil {
 			return err
 		}
-		added := slices.DeleteFunc(slices.Clone(candidates), func(id uuid.UUID) bool { return slices.Contains(current, id) })
-		if len(added) == 0 {
-			return errNothingToDo
+		if !approve {
+			return s.appendSystem(ctx, tx, convID, seq, actor, domain.SystemEvent{
+				Type: domain.SystemJoinRequestDeclined, ActorID: actor, UserIDs: []uuid.UUID{target},
+			}, without(current, actor))
 		}
-		if len(current)+len(added) > domain.MaxGroupMembers {
+		if slices.Contains(current, target) {
+			// Requests are dropped whenever someone is added directly, so this
+			// is not expected; refuse rather than write a no-op system message.
+			return domain.ErrConflict
+		}
+		if len(current)+1 > domain.MaxGroupMembers {
 			return domain.ErrInvalidInput
 		}
-		// joined_seq = seq-1: new members see the system message announcing them.
-		if err := store.AddMembers(ctx, tx, convID, added, seq-1); err != nil {
+		if err := store.AddMembers(ctx, tx, convID, []uuid.UUID{target}, seq-1); err != nil {
 			return err
 		}
 		return s.appendSystem(ctx, tx, convID, seq, actor, domain.SystemEvent{
-			Type: domain.SystemMembersAdded, ActorID: actor, UserIDs: added,
-		}, without(append(current, added...), actor))
+			Type: domain.SystemMembersAdded, ActorID: actor, UserIDs: []uuid.UUID{target},
+		}, without(append(current, target), actor))
 	})
-	if err != nil && err != errNothingToDo {
-		return nil, err
+}
+
+// SetJoinApproval switches the group between "auto" and "manual" (owner only).
+// Requests already pending stay pending until the owner decides.
+func (s *Service) SetJoinApproval(ctx context.Context, actor, convID uuid.UUID, mode string) error {
+	if !domain.ValidJoinApproval(mode) {
+		return domain.ErrInvalidInput
 	}
-	return store.ListMembers(ctx, s.pool, convID)
+	err := postgres.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		me, err := store.LockMemberShare(ctx, tx, convID, actor)
+		if err != nil {
+			return err
+		}
+		if me.Role != domain.RoleOwner {
+			return domain.ErrNotMember
+		}
+		seq, kind, err := store.NextSeqForKind(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		if kind != domain.KindGroup {
+			return domain.ErrInvalidInput
+		}
+		cur, err := store.JoinApproval(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		if cur == mode {
+			return errNothingToDo
+		}
+		if err := store.SetJoinApproval(ctx, tx, convID, mode); err != nil {
+			return err
+		}
+		members, err := store.Members(ctx, tx, convID)
+		if err != nil {
+			return err
+		}
+		return s.appendSystem(ctx, tx, convID, seq, actor, domain.SystemEvent{
+			Type: domain.SystemJoinApprovalChanged, ActorID: actor, JoinApproval: mode,
+		}, without(members, actor))
+	})
+	if err == errNothingToDo {
+		return nil
+	}
+	return err
 }
 
 // RemoveMember removes target (owner only) or lets the caller leave (target == actor).

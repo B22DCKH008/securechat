@@ -19,7 +19,14 @@ import type { ApiClient } from '../../transport/rest';
 import type { WsClient } from '../../transport/ws';
 import { WsClient as WsClientStatic } from '../../transport/ws';
 import type { AcceptedPayload, SendPayload, SystemEvent } from '../../transport/protocol';
-import type { ApiMessage, ApiReceipt, Conversation, GroupMember } from '../../transport/types';
+import type {
+  ApiMessage,
+  ApiReceipt,
+  Conversation,
+  GroupMember,
+  JoinApproval,
+  JoinRequest,
+} from '../../transport/types';
 import type { ChatStorage, LocalMessage } from '../../storage';
 import { assessRisk, type RiskAnalyzer } from '../../ai';
 import {
@@ -47,7 +54,18 @@ export interface ChatServiceDeps {
   me: { userId: string; deviceId: number };
   api: Pick<ApiClient, 'send' | 'receipt' | 'sync' | 'listConversations' | 'openConversation'> &
     Partial<
-      Pick<ApiClient, 'createGroup' | 'listMembers' | 'addMembers' | 'removeMember' | 'renameGroup'>
+      Pick<
+        ApiClient,
+        | 'createGroup'
+        | 'listMembers'
+        | 'addMembers'
+        | 'removeMember'
+        | 'renameGroup'
+        | 'listJoinRequests'
+        | 'approveJoinRequest'
+        | 'declineJoinRequest'
+        | 'setJoinApproval'
+      >
     >;
   ws: Pick<WsClient, 'send' | 'ack' | 'on' | 'start' | 'stop'>;
   crypto: CryptoProvider;
@@ -232,11 +250,15 @@ export class ChatService extends Emitter<Events> {
     this.emit('conversations', undefined);
   }
 
+  /**
+   * Thêm người vào nhóm. Trả id những người CHƯA vào mà đang chờ chủ nhóm duyệt (nhóm 'manual' và
+   * mình không phải chủ nhóm); rỗng nghĩa là tất cả đã vào nhóm.
+   */
   async addGroupMembers(
     conversationId: string,
     users: { userId: string; username?: string }[],
-  ): Promise<void> {
-    const members = await this.groupApi().addMembers(
+  ): Promise<string[]> {
+    const { members, pendingUserIds } = await this.groupApi().addMembers(
       conversationId,
       users.map((u) => u.userId),
     );
@@ -245,7 +267,85 @@ export class ChatService extends Emitter<Events> {
       username: m.username ?? users.find((u) => u.userId === m.userId)?.username,
     }));
     await this.applyMembers(conversationId, named);
+    await this.rememberNames(conversationId, users);
     this.syncSoon();
+    return pendingUserIds;
+  }
+
+  // ---------------------------------------------------------------- duyệt thành viên mới
+  private joinApi() {
+    const a = this.d.api;
+    if (
+      !a.listJoinRequests ||
+      !a.approveJoinRequest ||
+      !a.declineJoinRequest ||
+      !a.setJoinApproval
+    )
+      throw new Error('API duyệt thành viên không khả dụng');
+    return a as Required<
+      Pick<
+        ApiClient,
+        'listJoinRequests' | 'approveJoinRequest' | 'declineJoinRequest' | 'setJoinApproval'
+      >
+    >;
+  }
+
+  /** true khi mình đã rời / bị xóa khỏi hội thoại (đọc từ bộ nhớ đệm, không gọi mạng). */
+  hasLeft(conversationId: string): boolean {
+    return this.convCache.get(conversationId)?.left === true;
+  }
+
+  /** Yêu cầu đang chờ duyệt; ghi nhớ tên đăng nhập để tin hệ thống hiện được tên người chờ. */
+  async joinRequests(conversationId: string): Promise<JoinRequest[]> {
+    const reqs = await this.joinApi().listJoinRequests(conversationId);
+    await this.rememberNames(conversationId, reqs);
+    return reqs;
+  }
+
+  async approveJoin(conversationId: string, userId: string): Promise<void> {
+    await this.joinApi().approveJoinRequest(conversationId, userId);
+    await this.groupMembers(conversationId);
+    this.syncSoon();
+  }
+
+  async declineJoin(conversationId: string, userId: string): Promise<void> {
+    await this.joinApi().declineJoinRequest(conversationId, userId);
+    this.syncSoon();
+  }
+
+  async setJoinApproval(conversationId: string, mode: JoinApproval): Promise<void> {
+    await this.joinApi().setJoinApproval(conversationId, mode);
+    await this.applyJoinApproval(conversationId, mode);
+    this.syncSoon();
+  }
+
+  private async applyJoinApproval(conversationId: string, mode: JoinApproval): Promise<void> {
+    const c = this.convCache.get(conversationId);
+    if (!c || c.joinApproval === mode) return;
+    const next = { ...c, joinApproval: mode };
+    this.convCache.set(c.id, next);
+    await this.d.storage.putConversation(next);
+    this.emit('conversations', undefined);
+  }
+
+  /**
+   * Thêm tên đăng nhập (kể cả người chưa là thành viên, vd. đang chờ duyệt) vào bảng tên của nhóm.
+   * An toàn: danh sách thành viên lấy từ `members`, bảng tên chỉ để hiển thị.
+   */
+  private async rememberNames(
+    conversationId: string,
+    users: { userId: string; username?: string }[],
+  ): Promise<void> {
+    const c = this.convCache.get(conversationId);
+    if (!c) return;
+    const add = users.filter((u) => u.username && c.memberUsernames?.[u.userId] !== u.username);
+    if (add.length === 0) return;
+    const names = { ...c.memberUsernames };
+    for (const u of add) names[u.userId] = u.username!;
+    const next = { ...c, memberUsernames: names };
+    this.convCache.set(c.id, next);
+    await this.d.storage.putConversation(next);
+    this.emit('conversations', undefined);
   }
 
   async removeGroupMember(conversationId: string, userId: string): Promise<void> {
@@ -765,6 +865,15 @@ export class ChatService extends Emitter<Events> {
         this.emit('conversations', undefined);
         return;
       }
+      if (ev.type === 'join_approval_changed' && ev.joinApproval) {
+        await this.applyJoinApproval(conversationId, ev.joinApproval);
+        return;
+      }
+      if (ev.type === 'join_requested' && this.d.api.listJoinRequests) {
+        await this.joinRequests(conversationId); // lấy tên người được đề xuất
+        return;
+      }
+      if (ev.type === 'join_request_declined') return;
       if (ev.type === 'title_changed') {
         const c = this.convCache.get(conversationId);
         if (c) {

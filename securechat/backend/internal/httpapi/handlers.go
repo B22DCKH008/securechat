@@ -172,12 +172,18 @@ func (a *api) addMembers(w http.ResponseWriter, r *http.Request) {
 		writeError(w, a.Log, err)
 		return
 	}
-	members, err := a.Messaging.AddMembers(r.Context(), uid, convID, req.UserIDs)
+	// Any member may add; in a "manual" group a non-owner's add only creates
+	// join requests (pendingUserIds) for the owner to approve.
+	res, err := a.Messaging.AddOrRequestMembers(r.Context(), uid, convID, req.UserIDs)
 	if err != nil {
 		writeError(w, a.Log, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"members": members})
+	pending := res.Pending
+	if pending == nil {
+		pending = []uuid.UUID{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"members": res.Members, "pendingUserIds": pending})
 }
 
 // removeMember: owner removes {userId}; any member removes itself to leave.

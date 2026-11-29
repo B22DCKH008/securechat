@@ -34,6 +34,22 @@ export interface Conversation {
   joinedSeq?: number;
   /** Cục bộ: mình đã rời / bị xóa khỏi nhóm (không còn gửi/đồng bộ được). */
   left?: boolean;
+  /**
+   * Nhóm: 'auto' = thành viên thêm ai thì người đó vào ngay; 'manual' = thành viên thêm thì thành
+   * yêu cầu chờ chủ nhóm duyệt (chủ nhóm thêm luôn vào ngay). Không có = dữ liệu cũ, coi như 'auto'.
+   */
+  joinApproval?: JoinApproval;
+}
+
+export type JoinApproval = 'auto' | 'manual';
+
+/** Yêu cầu thêm người đang chờ chủ nhóm duyệt (GET /v1/conversations/{id}/join-requests). */
+export interface JoinRequest {
+  userId: string;
+  username?: string;
+  /** Thành viên đã đề xuất. */
+  requestedBy: string;
+  createdAt: string;
 }
 
 /** Thành viên nhóm (GET /v1/conversations/{id}/members). */

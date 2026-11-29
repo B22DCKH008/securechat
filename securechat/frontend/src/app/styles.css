@@ -2156,6 +2156,27 @@ html {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Duyệt thành viên mới (chủ nhóm): 2 lựa chọn */
+.segmented.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.segmented.two label {
+  min-height: 36px;
+  flex-direction: row;
+}
+.group-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 0.85rem;
+}
+.request-actions {
+  display: inline-flex;
+  gap: 12px;
+  flex: none;
+}
 .leave-btn {
   width: 100%;
   margin-top: 8px;

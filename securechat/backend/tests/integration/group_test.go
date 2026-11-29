@@ -127,10 +127,8 @@ func TestGroupLifecycleVisibilityAndFanoutContract(t *testing.T) {
 		}
 	}
 
-	// Membership: owner only; new member sees from its join message on.
-	if _, err := f.svc.AddMembers(ctx, b, g.ID, []uuid.UUID{d}); !errors.Is(err, domain.ErrNotMember) {
-		t.Fatal("non-owner added a member")
-	}
+	// Membership: new member sees from its join message on. (Who may add people
+	// depends on the group's join approval mode: TestGroupJoinApproval.)
 	members, err := f.svc.AddMembers(ctx, a, g.ID, []uuid.UUID{d, b})
 	if err != nil || len(members) != 4 {
 		t.Fatalf("add: %v", err)
@@ -223,7 +221,7 @@ func TestGroupLifecycleVisibilityAndFanoutContract(t *testing.T) {
 	}
 
 	// Direct conversations reject group operations.
-	if _, err := f.svc.AddMembers(ctx, a, f.conv, []uuid.UUID{c}); !errors.Is(err, domain.ErrNotMember) {
+	if _, err := f.svc.AddMembers(ctx, a, f.conv, []uuid.UUID{c}); !errors.Is(err, domain.ErrInvalidInput) {
 		t.Fatal("direct add")
 	}
 	if err := f.svc.RemoveMember(ctx, a, f.conv, a); !errors.Is(err, domain.ErrInvalidInput) {
