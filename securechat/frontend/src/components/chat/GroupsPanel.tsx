@@ -80,12 +80,17 @@ export function GroupsPanel({
                 className={`${g.id === activeId ? 'active' : ''}${g.unread ? ' has-unread' : ''}`}
                 aria-current={g.id === activeId ? 'page' : undefined}
               >
-                <span className={`avatar ${avatarClass(g.id)}`} aria-hidden="true">
+                <span className={`avatar avatar-group ${avatarClass(g.id)}`} aria-hidden="true">
                   <Icon name="users" size={26} />
                 </span>
                 <span className="conv-main">
                   <span className="conv-top">
-                    <span className="conv-name named">{g.title}</span>
+                    <span className="conv-name named">
+                      <span className="group-mark" title="Nhóm" aria-label="Nhóm">
+                        <Icon name="users" size={14} />
+                      </span>
+                      {g.title}
+                    </span>
                     <span className={`conv-time${g.unread ? ' unread' : ''}`}>
                       {g.pinned && (
                         <span className="pin-mark" title="Đã ghim" aria-label="Đã ghim">

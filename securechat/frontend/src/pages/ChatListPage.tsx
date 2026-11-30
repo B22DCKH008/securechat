@@ -264,8 +264,7 @@ export function ChatListPage({ session }: { session: Session }) {
           {session.backup && backupStatus && !backupStatus.enabled && (
             <div className="banner backup-nudge">
               <span>
-                <strong>Bật sao lưu tin nhắn</strong> để không mất lịch sử khi đổi trình duyệt hoặc
-                xóa dữ liệu.
+                <strong>Bật sao lưu</strong> để không mất lịch sử khi đổi trình duyệt.
               </span>
               <button type="button" className="primary" onClick={() => setBackupOpen(true)}>
                 Bật
@@ -289,7 +288,7 @@ export function ChatListPage({ session }: { session: Session }) {
           )}
         </div>
 
-        <section className="warn-row">
+        <section className="warn-row" title="Cảnh báo lừa đảo, spam và link xấu ngay trên máy.">
           <span className="tile">
             <Icon name={aiEnabled ? 'shield' : 'shieldOff'} size={20} />
           </span>
@@ -402,13 +401,21 @@ export function ChatListPage({ session }: { session: Session }) {
                       className={`${c.id === activeId ? 'active' : ''}${unread ? ' has-unread' : ''}`}
                       aria-current={c.id === activeId ? 'page' : undefined}
                     >
-                      <span className={`avatar ${avatarClass(c.id)}`} aria-hidden="true">
+                      <span
+                        className={`avatar avatar-group ${avatarClass(c.id)}`}
+                        aria-hidden="true"
+                      >
                         <Icon name="users" size={26} />
                         {anyOnline && <span className="avatar-online" />}
                       </span>
                       <span className="conv-main">
                         <span className="conv-top">
-                          <span className="conv-name named">{groupTitle(c, me, nameOf(c))}</span>
+                          <span className="conv-name named">
+                            <span className="group-mark" title="Nhóm" aria-label="Nhóm">
+                              <Icon name="users" size={14} />
+                            </span>
+                            {groupTitle(c, me, nameOf(c))}
+                          </span>
                           {right}
                         </span>
                         <span className="conv-bottom">
