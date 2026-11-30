@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  TRUSTED_MIN_MESSAGES,
   contextFlags,
-  historyBucket,
   requestCues,
   type SenderContext,
 } from '../../src/ai/context/context';
@@ -9,10 +9,10 @@ import parity from '../fixtures/context-parity.json';
 
 describe('tầng ngữ cảnh: khớp bản Python (fixtures do ml/scripts/export_context_fixtures.py sinh)', () => {
   it('trùng từng ca', () => {
-    expect(parity.length).toBeGreaterThan(100);
+    expect(parity.length).toBeGreaterThan(150);
     for (const c of parity) {
       const ctx: SenderContext = {
-        relation: c.relation as SenderContext['relation'],
+        relation: (c.relation ?? undefined) as SenderContext['relation'],
         priorMessages: c.priorMessages,
         keyChanged: c.keyChanged,
       };
@@ -25,6 +25,7 @@ describe('tầng ngữ cảnh: khớp bản Python (fixtures do ml/scripts/expor
 });
 
 describe('tầng ngữ cảnh: luật', () => {
+  const ASK = 'Cậu chuyển giúp tớ 300k nhé';
   const stranger = (n: number, keyChanged = false): SenderContext => ({
     relation: 'unknown',
     priorMessages: n,
@@ -36,11 +37,8 @@ describe('tầng ngữ cảnh: luật', () => {
     keyChanged,
   });
 
-  it('nhóm lịch sử theo số tin trước đó', () => {
-    expect(historyBucket(0)).toBe('first');
-    expect(historyBucket(1)).toBe('short');
-    expect(historyBucket(10)).toBe('short');
-    expect(historyBucket(11)).toBe('long');
+  it('ngưỡng tin cậy là 20 tin', () => {
+    expect(TRUSTED_MIN_MESSAGES).toBe(20);
   });
 
   it('nhận ra yêu cầu tiền và mã, kể cả khi viết không dấu', () => {
@@ -52,24 +50,35 @@ describe('tầng ngữ cảnh: luật', () => {
     });
   });
 
-  it('người lạ nhắn lần đầu có yêu cầu tiền: có cờ; cùng câu từ bạn lâu năm: không', () => {
-    const t = 'Cậu chuyển giúp tớ 300k nhé';
-    expect(contextFlags(t, stranger(0))).toContain('stranger_first_request');
-    expect(contextFlags(t, friend(50))).toEqual([]);
+  it('người chưa kết bạn: luôn có cờ, dù đã nhắn bao nhiêu tin', () => {
+    for (const n of [0, 5, 20, 500])
+      expect(contextFlags(ASK, stranger(n)), `n=${n}`).toEqual(['unknown_sender_request']);
   });
 
-  it('người vừa đổi khóa mà xin tiền: có cờ, kể cả là bạn bè và hội thoại dài', () => {
-    expect(contextFlags('ck gap giup minh 500k', friend(50, true))).toEqual([
+  it('bạn bè nhưng chưa đủ 20 tin: có cờ; từ đủ 20 tin: không', () => {
+    expect(contextFlags(ASK, friend(0))).toEqual(['new_contact_request']);
+    expect(contextFlags(ASK, friend(19))).toEqual(['new_contact_request']);
+    expect(contextFlags(ASK, friend(20))).toEqual([]);
+    expect(contextFlags(ASK, friend(500))).toEqual([]);
+  });
+
+  it('người vừa đổi khóa mà nhắc tiền: có cờ, kể cả bạn lâu năm', () => {
+    expect(contextFlags(ASK, friend(500, true))).toEqual(['key_changed_request']);
+    expect(contextFlags(ASK, stranger(500, true))).toEqual([
+      'unknown_sender_request',
       'key_changed_request',
     ]);
   });
 
-  it('người lạ hỏi mã sau vài tin vẫn có cờ; hội thoại dài thì không', () => {
-    expect(contextFlags('doc giup minh ma OTP', stranger(5))).toEqual(['stranger_code_request']);
-    expect(contextFlags('doc giup minh ma OTP', stranger(50))).toEqual([]);
+  it('chưa biết quan hệ (danh sách bạn chưa tải xong): không đoán, chỉ còn luật đổi khóa', () => {
+    expect(contextFlags(ASK, { priorMessages: 0, keyChanged: false })).toEqual([]);
+    expect(contextFlags(ASK, { priorMessages: 0, keyChanged: true })).toEqual([
+      'key_changed_request',
+    ]);
   });
 
   it('không có yêu cầu tiền hoặc mã thì không bao giờ có cờ, dù ngữ cảnh đáng ngờ đến đâu', () => {
-    expect(contextFlags('mai đi học nhé', stranger(0, true))).toEqual([]);
+    expect(contextFlags('alo', stranger(0, true))).toEqual([]);
+    expect(contextFlags('mai đi học nhé', friend(0, true))).toEqual([]);
   });
 });

@@ -922,7 +922,7 @@ export class ChatService extends Emitter<Events> {
         (cur.seq === undefined || x.seq === undefined || x.seq < cur.seq),
     ).length;
     return contextFlags(text, {
-      relation: sc.relation ?? 'friend',
+      relation: sc.relation,
       priorMessages: prior,
       keyChanged: sc.keyChanged,
     });

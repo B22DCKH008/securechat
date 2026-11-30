@@ -1,9 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "specDate": "2026-12-01",
-  "note": "Luật ngữ cảnh người gửi. ĐẶT TRƯỚC khi đo trên tập test v2; không đổi sau khi đã đo (xem ml/CONTEXT_RULES.md). Chuẩn hóa chữ giống featurizer: chữ thường, bỏ dấu, đ thành d. Mẫu dùng cú pháp chung của Python re và JavaScript RegExp.",
+  "note": "Luật ngữ cảnh người gửi. ĐẶT TRƯỚC khi đo trên tập test v2; không đổi sau khi đã đo (xem ml/CONTEXT_RULES.md). Đổi lần 1 ngày 01/12/2026 (trước mọi lần đo): từ 3 luật theo 'tin đầu tiên' sang luật 'chỉ tin người đã là bạn và đã nhắn đủ trustedMinMessages tin'. Chuẩn hóa chữ giống featurizer: chữ thường, bỏ dấu, đ thành d. Mẫu dùng cú pháp chung của Python re và JavaScript RegExp.",
   "keyChangeDays": 7,
-  "history": { "firstMax": 0, "shortMax": 10 },
   "cues": {
     "money": [
       "\\bchuyen (khoan|tien|giup|ho|gap|nhanh)\\b",
@@ -27,16 +26,17 @@
   },
   "rules": [
     {
-      "id": "stranger_first_request",
-      "when": "relation == unknown AND history == first AND (money OR code)"
+      "id": "unknown_sender_request",
+      "when": "relation == unknown AND (money OR code)"
+    },
+    {
+      "id": "new_contact_request",
+      "when": "relation == friend AND priorMessages < trustedMinMessages AND (money OR code)"
     },
     {
       "id": "key_changed_request",
       "when": "keyChanged AND (money OR code)"
-    },
-    {
-      "id": "stranger_code_request",
-      "when": "relation == unknown AND history != long AND code"
     }
-  ]
+  ],
+  "trustedMinMessages": 20
 }

@@ -48,15 +48,15 @@ describe('MessageBubble', () => {
         <MessageBubble
           m={{
             ...base,
-            risk: { level: 'warn', label: 'scam', context: ['stranger_code_request'] },
+            risk: { level: 'warn', label: 'scam', context: ['unknown_sender_request'] },
           }}
         />
       </ul>,
     );
     expect(screen.getByText(/lừa đảo/)).toBeTruthy();
-    expect(screen.queryByText(/đừng đọc mã cho ai/)).toBeNull();
+    expect(screen.queryByText(/chưa phải bạn của bạn/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' }));
-    expect(screen.getByText(/đừng đọc mã cho ai/)).toBeTruthy();
+    expect(screen.getByText(/chưa phải bạn của bạn/)).toBeTruthy();
     expect(screen.getByText(/lừa đảo/)).toBeTruthy();
   });
   it('dòng xám "chưa kiểm tra được" hiện sẵn và không tạo dấu cảnh báo', () => {

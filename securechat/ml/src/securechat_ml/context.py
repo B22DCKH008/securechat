@@ -3,6 +3,7 @@
 Luật và từ khóa nằm ở MỘT nơi: frontend/src/ai/context/rules.json (cả hai phía đọc cùng tệp).
 Luật được ghi trước khi đo trên tập test v2 và không đổi sau đó (ml/CONTEXT_RULES.md).
 
+"Đủ tin cậy" = đã là bạn VÀ đã nhắn ít nhất `trustedMinMessages` tin. Người vừa đổi khóa luôn đáng ngờ.
 Chỉ NÂNG cảnh báo: warn_with_context = model cảnh báo HOẶC có cờ ngữ cảnh. Không bao giờ hạ.
 """
 from __future__ import annotations
@@ -28,13 +29,8 @@ def _compiled() -> tuple[list[re.Pattern], list[re.Pattern]]:
     return [re.compile(p) for p in cues["money"]], [re.compile(p) for p in cues["code"]]
 
 
-def history_bucket(prior_messages: int) -> str:
-    h = _rules()["history"]
-    if prior_messages <= h["firstMax"]:
-        return "first"
-    if prior_messages <= h["shortMax"]:
-        return "short"
-    return "long"
+def trusted_min_messages() -> int:
+    return int(_rules()["trustedMinMessages"])
 
 
 def request_cues(text: str) -> tuple[bool, bool]:
@@ -43,21 +39,16 @@ def request_cues(text: str) -> tuple[bool, bool]:
     return any(r.search(s) for r in money), any(r.search(s) for r in code)
 
 
-def context_flags(text: str, relation: str, prior_messages: int, key_changed: bool) -> list[str]:
+def context_flags(text: str, relation: str | None, prior_messages: int, key_changed: bool) -> list[str]:
+    """`relation`: "friend", "unknown" hoặc None (chưa biết: bỏ qua các luật dựa trên quan hệ)."""
     money, code = request_cues(text)
     if not (money or code):
         return []
-    bucket = history_bucket(prior_messages)
     flags: list[str] = []
-    if relation == "unknown" and bucket == "first":
-        flags.append("stranger_first_request")
+    if relation == "unknown":
+        flags.append("unknown_sender_request")
+    if relation == "friend" and prior_messages < trusted_min_messages():
+        flags.append("new_contact_request")
     if key_changed:
         flags.append("key_changed_request")
-    if relation == "unknown" and bucket != "long" and code:
-        flags.append("stranger_code_request")
     return flags
-
-
-def bucket_to_prior(bucket: str) -> int:
-    """Cột `history` của tập test v2 (first/short/long) sang số tin đại diện cho từng nhóm."""
-    return {"first": 0, "short": 5, "long": 50}[bucket]

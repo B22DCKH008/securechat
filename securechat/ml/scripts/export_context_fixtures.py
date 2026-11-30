@@ -30,12 +30,17 @@ TEXTS = [
 CTXS = [
     ("friend", 50, False),
     ("friend", 50, True),
+    ("friend", 20, False),
+    ("friend", 19, False),
     ("friend", 0, False),
+    ("friend", 5, True),
     ("unknown", 0, False),
     ("unknown", 5, False),
     ("unknown", 50, False),
     ("unknown", 0, True),
-    ("unknown", 11, True),
+    ("unknown", 50, True),
+    (None, 0, False),
+    (None, 50, True),
 ]
 
 cases = []

@@ -11,10 +11,10 @@ describe('câu cảnh báo ngữ cảnh', () => {
   it('mỗi cờ có một câu, không nói "an toàn"', () => {
     for (const t of Object.values(CONTEXT_TEXT)) expect(t.toLowerCase()).not.toContain('an toàn');
     const notes = notesForStored(
-      { level: 'warn', context: ['stranger_first_request'] },
+      { level: 'warn', context: ['unknown_sender_request'] },
       'mai đi học',
     );
-    expect(notes).toEqual([{ kind: 'danger', text: CONTEXT_TEXT.stranger_first_request }]);
+    expect(notes).toEqual([{ kind: 'danger', text: CONTEXT_TEXT.unknown_sender_request }]);
   });
 
   it('cờ lạ bị bỏ qua, không làm hỏng', () => {
