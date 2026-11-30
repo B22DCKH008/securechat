@@ -140,7 +140,8 @@ try {
 
   // --- tạo nhóm
   const title = 'Nhom ' + run;
-  await a.page.click('button[aria-label="Tạo nhóm mới"]');
+  await a.page.click('button[aria-label="Danh sách nhóm"]');
+  await clickText(a.page, 'button', 'Tạo nhóm mới');
   await a.page.type('.dialog input[placeholder^="Để trống"]', title);
   for (const u of [b, c]) {
     await pickUser(a.page, '.dialog', u.name);

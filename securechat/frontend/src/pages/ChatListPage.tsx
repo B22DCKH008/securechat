@@ -22,6 +22,7 @@ import { Icon } from '../components/ui/Icon';
 import { ActionMenu } from '../components/ui/ActionMenu';
 import { confirmDialog } from '../components/ui/confirm';
 import { TrashPanel } from '../components/chat/TrashPanel';
+import { GroupsPanel } from '../components/chat/GroupsPanel';
 import { trashTimeLeft } from '../lib/trash';
 import { TRASH_DAYS, TRASH_MS } from '../features/messages/chatService';
 import { LogoMark, Wordmark } from '../components/ui/Logo';
@@ -62,7 +63,7 @@ export function ChatListPage({ session }: { session: Session }) {
   const wsStatus = useWsStatus(session.ws);
   const { aiEnabled, setAiEnabled, chatBg, listSide } = useSettings();
   const [err, setErr] = useState<string | null>(null);
-  const [view, setView] = useState<'chats' | 'friends' | 'trash'>('chats');
+  const [view, setView] = useState<'chats' | 'friends' | 'groups' | 'trash'>('chats');
   useFriendsSync(api);
   const incomingCount = useFriends((s) => s.incoming.length);
   const names = useNicknames((st) => st.names);
@@ -223,9 +224,10 @@ export function ChatListPage({ session }: { session: Session }) {
             <button
               type="button"
               className="icon-btn ghost"
-              aria-label="Tạo nhóm mới"
-              title="Tạo nhóm mới"
-              onClick={() => setCreating(true)}
+              aria-label="Danh sách nhóm"
+              title="Danh sách nhóm"
+              aria-pressed={view === 'groups'}
+              onClick={() => setView((v) => (v === 'groups' ? 'chats' : 'groups'))}
             >
               <Icon name="users" />
             </button>
@@ -310,7 +312,30 @@ export function ChatListPage({ session }: { session: Session }) {
           </button>
         </section>
 
-        {view === 'trash' ? (
+        {view === 'groups' ? (
+          <GroupsPanel
+            activeId={activeId}
+            onBack={() => setView('chats')}
+            onCreate={() => setCreating(true)}
+            items={sorted
+              .filter((c) => c.kind === 'group')
+              .map((c) => {
+                const sum = summaries[c.id];
+                return {
+                  id: c.id,
+                  title: convTitle(c),
+                  memberCount: c.members.length,
+                  preview: sum?.last
+                    ? previewText(sum.last, { me, isGroup: true, nameOf: nameOf(c) })
+                    : undefined,
+                  time: sum?.last ? listTime(sum.last.createdAt) : undefined,
+                  unread: sum?.unread ?? 0,
+                  pinned: !!c.pinnedAt,
+                  left: c.left,
+                };
+              })}
+          />
+        ) : view === 'trash' ? (
           <TrashPanel
             items={trashed.map((c) => ({
               id: c.id,
@@ -474,6 +499,7 @@ export function ChatListPage({ session }: { session: Session }) {
           api={api}
           onCreate={async (title, members) => {
             const c = await session.chat.createGroup(title, members);
+            setView('chats');
             nav(`/c/${c.id}`);
           }}
         />

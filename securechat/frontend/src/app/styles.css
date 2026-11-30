@@ -3104,3 +3104,26 @@ button.danger-btn:hover {
 .menu > * {
   flex-shrink: 0;
 }
+
+/* Danh sách nhóm */
+.groups-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.groups-actions {
+  padding: 4px 16px 10px;
+}
+.groups-actions .primary {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.groups-filter {
+  margin: 0 16px 8px;
+  height: 40px;
+  background: var(--surface-2);
+}
