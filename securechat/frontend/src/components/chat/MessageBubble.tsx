@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { analyzableText, parseContent, type ReactionOp } from '../../features/messages/content';
 import type { ReactionSummary } from '../../features/messages/timeline';
 import type { LocalMessage, MessageStatus } from '../../storage';
 import { MediaAttachment, type LoadMedia } from './MediaAttachment';
 import { Reactions } from './Reactions';
-import { RiskBanner, SentRiskNote } from '../warnings/RiskBanner';
+import { RiskBanner, RiskFlag, SentRiskNote, useReceivedNotes } from '../warnings/RiskBanner';
 import { Icon } from '../ui/Icon';
 import { avatarClass } from '../ui/peer';
 import { clockTime, fullDateTime } from '../../lib/dates';
@@ -63,6 +64,11 @@ export function MessageBubble({
   senderName,
 }: Props) {
   const mine = m.direction === 'out';
+  const received = useReceivedNotes(
+    mine ? undefined : m.risk,
+    m.text === null ? null : analyzableText(m.text),
+  );
+  const [riskOpen, setRiskOpen] = useState(false);
   // Tin đang bị giữ vì khóa của người gửi đổi: thử lại vô ích cho đến khi bấm "tin cậy khóa mới".
   const held = !mine && m.status === 'undecryptable' && /Mã an toàn.*thay đổi/.test(m.error ?? '');
   // Tin mã hóa cho một bộ khóa khác của chính mình: bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa của
@@ -96,10 +102,15 @@ export function MessageBubble({
               {mine && <StatusMark m={m} />}
             </span>
           </div>
-          {!mine && (
-            <RiskBanner risk={m.risk} text={m.text === null ? null : analyzableText(m.text)} />
-          )}
+          {!mine && <RiskBanner {...received} open={riskOpen} />}
         </div>
+        {!mine && (
+          <RiskFlag
+            alerts={received.alerts}
+            open={riskOpen}
+            onToggle={() => setRiskOpen((v) => !v)}
+          />
+        )}
         {/* Chip cảm xúc ngay dưới (đè mép) bong bóng; nút "+cảm xúc" nằm cạnh bong bóng (CSS) */}
         <div className="bubble-foot">
           {mine && m.status === 'failed' && !m.pending?.permanentFailure && (
