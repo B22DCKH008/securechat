@@ -1,0 +1,52 @@
+{
+  "measuredAt": "2026-11-30",
+  "note": "Do bằng Lighthouse 12.8.2 trên bản build (vite preview), chỉ trang đăng nhập, Chrome headless",
+  "lighthouse": {
+    "mobile": {
+      "performance": 84,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 82,
+      "fcpMs": 3313,
+      "lcpMs": 3463,
+      "tbtMs": 4,
+      "cls": 0.0001799707727613749,
+      "speedIndexMs": 3313,
+      "totalBytes": 401212
+    },
+    "desktop": {
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 82,
+      "fcpMs": 689,
+      "lcpMs": 689,
+      "tbtMs": 0,
+      "cls": 0,
+      "speedIndexMs": 689,
+      "totalBytes": 401212
+    }
+  },
+  "coverage": {
+    "lines": 60.87,
+    "statements": 58.34,
+    "branches": 50.23,
+    "functions": 51.13,
+    "linesCovered": 2160,
+    "linesTotal": 3548
+  },
+  "tests": {
+    "files": 34,
+    "passed": 315,
+    "failed": 0
+  },
+  "build": {
+    "jsMainKB": 828.36,
+    "jsMainGzipKB": 268.06,
+    "cssKB": 64.94,
+    "cssGzipKB": 20.77,
+    "workerKB": 10.6,
+    "wasmKB": 14848.85,
+    "wasmGzipKB": 3878.24
+  }
+}
