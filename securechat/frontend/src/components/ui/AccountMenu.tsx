@@ -235,12 +235,12 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
           <button
             type="button"
             className="menu-item"
-            title="Dùng khi đây là máy dùng chung. Lần đăng nhập sau sẽ tạo khóa mới và không đọc lại được tin cũ."
+            title="Dùng khi đây là máy chung. Lần sau đăng nhập sẽ bắt đầu lại, tin cũ sẽ không hiện."
             onClick={() => {
               void confirmDialog({
                 title: 'Đăng xuất và xóa dữ liệu trên máy này?',
                 message:
-                  'Khóa mã hóa và lịch sử chat trên máy này sẽ bị xóa. Tin cũ sẽ không đọc lại được ở đây (trừ khi bạn đã bật sao lưu), và người khác sẽ thấy mã an toàn của bạn thay đổi.',
+                  'Tin nhắn đã lưu trên máy này sẽ bị xóa (lấy lại được nếu bạn đã bật sao lưu). Người đang chat với bạn sẽ thấy thông báo bạn vừa đổi thiết bị.',
                 confirmLabel: 'Xóa và đăng xuất',
                 danger: true,
               }).then((ok) => ok && onLogout(true));

@@ -142,7 +142,8 @@ try {
   await send(b2, 'B tra loi tu trinh duyet moi ' + run);
   await seeText(a, 'B tra loi tu trinh duyet moi ' + run);
   const banners = await a.page.$$eval('.banner-danger', (e) => e.map((x) => x.textContent));
-  if (banners.some((t) => t.includes('Mã an toàn'))) throw new Error('A thấy mã an toàn đổi');
+  if (banners.some((t) => t.includes('vừa đổi thiết bị')))
+    throw new Error('A thấy cảnh báo đổi thiết bị');
   const broken = await b2.page.$$eval('.bubble-broken', (e) => e.length);
   if (broken) throw new Error(`B có ${broken} tin không đọc được`);
   step('tin mới hai chiều đọc được, A không thấy cảnh báo mã an toàn');

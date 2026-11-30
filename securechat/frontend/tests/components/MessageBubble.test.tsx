@@ -129,7 +129,7 @@ describe('MessageBubble', () => {
       </ul>,
     );
     expect(screen.queryByRole('button', { name: 'Thử giải mã lại' })).toBeNull();
-    expect(screen.getByText(/một bộ khóa khác của tài khoản bạn/)).toBeTruthy();
+    expect(screen.getByText(/một lần đăng nhập cũ của bạn/)).toBeTruthy();
   });
   it('nhãn trạng thái', () => {
     expect(statusLabel({ direction: 'out', status: 'read' })).toBe('Đã xem');

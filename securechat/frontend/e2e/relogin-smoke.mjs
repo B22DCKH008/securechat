@@ -111,7 +111,8 @@ try {
   await send(b, 'B tra loi ' + run);
   await seeText(a, 'B tra loi ' + run);
   const banners = await a.page.$$eval('.banner-danger', (e) => e.map((x) => x.textContent));
-  if (banners.some((t) => t.includes('Mã an toàn'))) throw new Error('A thấy cảnh báo mã an toàn đổi');
+  if (banners.some((t) => t.includes('vừa đổi thiết bị')))
+    throw new Error('A thấy cảnh báo đổi thiết bị');
   step('A nhận được trả lời của B, không có cảnh báo mã an toàn');
 } catch (e) {
   problems.push('FAILED: ' + (e?.stack ?? e));

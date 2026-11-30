@@ -35,7 +35,9 @@ export function LoginPage() {
       <h1>
         <Wordmark />
       </h1>
-      <p>Nhắn tin mã hóa đầu-cuối, có cảnh báo lừa đảo ngay trên máy của bạn.</p>
+      <p>
+        Nhắn tin riêng tư: chỉ bạn và người nhận đọc được, có cảnh báo lừa đảo ngay trên máy bạn.
+      </p>
     </div>
   );
 

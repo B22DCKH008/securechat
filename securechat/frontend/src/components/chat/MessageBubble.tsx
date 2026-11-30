@@ -100,10 +100,10 @@ export function MessageBubble({
             ) : (
               <p className="bubble-text muted">
                 {held
-                  ? 'Tin này đang được giữ lại vì mã an toàn của người gửi đã đổi. Bấm “Tôi đã đối chiếu, tin cậy khóa mới” ở khung đỏ phía trên cùng để đọc.'
+                  ? 'Tin này đang được giữ lại vì người gửi vừa đổi thiết bị. Bấm “Đúng rồi, nhận tin mới” ở khung đỏ phía trên để đọc.'
                   : staleKeys
-                    ? 'Không đọc được tin này trên máy này: tin được mã hóa cho một bộ khóa khác của tài khoản bạn (bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa ở trình duyệt/địa chỉ khác).'
-                    : (m.error ?? 'Không giải mã được tin này')}
+                    ? 'Tin này được gửi cho một lần đăng nhập cũ của bạn (trước khi xóa dữ liệu, hoặc ở trình duyệt khác) nên không đọc được ở máy này.'
+                    : (m.error ?? 'Không đọc được tin này')}
               </p>
             )}
 
