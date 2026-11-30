@@ -85,6 +85,8 @@ const (
 	SystemMemberRemoved = "member_removed"
 	SystemMemberLeft    = "member_left"
 	SystemTitleChanged  = "title_changed"
+	// SystemAvatarChanged: the owner set or removed the group picture (clients refetch it).
+	SystemAvatarChanged = "avatar_changed"
 	// Join approval (manual groups): a member proposed people; the owner declined
 	// a request; the owner switched the mode. Approval itself is a members_added
 	// event whose actor is the owner.

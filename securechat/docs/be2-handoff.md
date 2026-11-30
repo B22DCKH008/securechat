@@ -223,6 +223,7 @@ Any member may add people. `conversations.join_approval` decides what happens:
 | `POST /v1/conversations/{id}/join-requests/{userId}/approve` | owner only; adds the user (`members_added`, actor = owner); 404 if no such request |
 | `DELETE /v1/conversations/{id}/join-requests/{userId}` | owner only; `join_request_declined`; 404 if no such request |
 | `PUT /v1/conversations/{id}/join-approval` `{joinApproval:"auto"\|"manual"}` | owner only; `join_approval_changed` (`system.joinApproval` = new mode); same mode = no-op |
+| `GET/PUT/DELETE /v1/conversations/{id}/avatar` | ảnh nhóm (công khai trong nhóm, KHÔNG mã hóa đầu-cuối, ≤256 KB JPEG/PNG/WebP). GET: thành viên (204 nếu chưa có, ETag); PUT/DELETE: chỉ chủ nhóm, phát `avatar_changed` để máy khác tải lại; xóa khi chưa có ảnh = no-op. Migration `000013_group_avatars` |
 
 `GET /v1/conversations` returns `joinApproval` for groups. Every change above is a
 system message with its own seq (gapless), like the other membership changes; a
