@@ -925,6 +925,12 @@ button.icon-btn.ghost:hover,
   font-size: 0.78rem;
   font-weight: 700;
 }
+.strip-btn-done {
+  border-style: solid;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: default;
+}
 .room-strip > .banner {
   flex-basis: 100%;
 }
