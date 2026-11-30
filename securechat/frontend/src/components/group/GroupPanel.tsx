@@ -21,6 +21,9 @@ import {
   useGroupAvatarUrl,
 } from '../../features/contacts/avatars';
 
+/** Khoảng gộp các lần tải lại thành viên khi có sự kiện liên tục. */
+const RELOAD_DEBOUNCE_MS = 1500;
+
 export interface GroupChat {
   groupMembers(conversationId: string): Promise<GroupMember[]>;
   /** Trả id người đang chờ chủ nhóm duyệt (rỗng = tất cả đã vào nhóm). */
@@ -103,14 +106,23 @@ export function GroupPanel({
     if (!conv.left) void load();
   }, [load, conv.left, conv.members.length]);
   // Tin hệ thống (đề xuất, duyệt, từ chối…) đến từ người khác: tải lại cho khớp.
-  useEffect(
-    () =>
-      chat.on('changed', ({ conversationId }) => {
-        // Vừa rời / bị xóa: không tải nữa (server trả 403).
-        if (conversationId === conv.id && !chat.hasLeft(conv.id)) void load();
-      }),
-    [chat, conv.id, load],
-  );
+  // Sự kiện 'changed' đến theo từng tin/biên nhận/reaction: gộp lại, tối đa một lần tải mỗi 1,5 giây
+  // (mỗi lần tải là 2 request; không gộp thì dễ vượt giới hạn tần suất của server).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = chat.on('changed', ({ conversationId }) => {
+      // Vừa rời / bị xóa: không tải nữa (server trả 403).
+      if (conversationId !== conv.id || chat.hasLeft(conv.id) || timer) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (!chat.hasLeft(conv.id)) void load();
+      }, RELOAD_DEBOUNCE_MS);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [chat, conv.id, load]);
 
   const isOwner = members.some((m) => m.userId === me && m.role === 'owner');
   const photoInput = useRef<HTMLInputElement>(null);
