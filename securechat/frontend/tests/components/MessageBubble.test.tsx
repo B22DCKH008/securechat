@@ -24,27 +24,40 @@ describe('MessageBubble', () => {
       </ul>,
     );
     expect(screen.getByText('xin chào')).toBeTruthy();
-    // Cảnh báo thu gọn thành dấu nhỏ: chưa hiện câu đầy đủ cho đến khi bấm.
-    expect(screen.queryByText(/lừa đảo/)).toBeNull();
-    const flag = screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' });
-    expect(flag.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(flag);
+    // Cảnh báo của model hiện sẵn, không thu gọn.
     expect(screen.getByText(/lừa đảo/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ẩn cảnh báo' }).getAttribute('aria-expanded')).toBe(
-      'true',
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Ẩn cảnh báo' }));
-    expect(screen.queryByText(/lừa đảo/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /cảnh báo/i })).toBeNull();
   });
-  it('cảnh báo ngữ cảnh cũng thu gọn; bấm mới thấy câu đầy đủ', () => {
+  it('cảnh báo ngữ cảnh thu gọn thành dấu nhỏ; bấm mới thấy câu đầy đủ, bấm lại thì ẩn', () => {
     render(
       <ul>
         <MessageBubble m={{ ...base, risk: { level: 'warn', context: ['key_changed_request'] } }} />
       </ul>,
     );
     expect(screen.queryByText(/vừa chuyển sang thiết bị mới/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' }));
+    const flag = screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' });
+    expect(flag.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(flag);
     expect(screen.getByText(/vừa chuyển sang thiết bị mới/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ẩn cảnh báo' }));
+    expect(screen.queryByText(/vừa chuyển sang thiết bị mới/)).toBeNull();
+  });
+  it('model cảnh báo lừa đảo cộng cờ ngữ cảnh: câu của model hiện sẵn, câu ngữ cảnh chỉ hiện khi bấm', () => {
+    render(
+      <ul>
+        <MessageBubble
+          m={{
+            ...base,
+            risk: { level: 'warn', label: 'scam', context: ['stranger_code_request'] },
+          }}
+        />
+      </ul>,
+    );
+    expect(screen.getByText(/lừa đảo/)).toBeTruthy();
+    expect(screen.queryByText(/đừng đọc mã cho ai/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' }));
+    expect(screen.getByText(/đừng đọc mã cho ai/)).toBeTruthy();
+    expect(screen.getByText(/lừa đảo/)).toBeTruthy();
   });
   it('dòng xám "chưa kiểm tra được" hiện sẵn và không tạo dấu cảnh báo', () => {
     render(

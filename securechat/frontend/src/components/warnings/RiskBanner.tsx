@@ -1,7 +1,7 @@
 import { useSettings } from '../../app/settings';
 import type { StoredRisk } from '../../storage';
 import { Icon } from '../ui/Icon';
-import { notesForSent, notesForStored, type RiskNote } from './riskText';
+import { CONTEXT_TEXT, notesForSent, notesForStored, type RiskNote } from './riskText';
 
 /**
  * Tin của mình: MỘT dòng chữ nhỏ, mờ, nằm NGOÀI bong bóng (ngay dưới), các ý nối bằng " · ".
@@ -22,21 +22,22 @@ export function SentRiskNote({ risk, text }: { risk?: StoredRisk; text?: string 
 
 /**
  * Cảnh báo của tin NHẬN, chia làm hai loại:
- *  - `alerts`: cảnh báo thật (đỏ/vàng). Chỉ hiện MỘT dấu cảnh báo nhỏ cạnh bong bóng (`RiskFlag`); bấm vào
- *    mới mở câu đầy đủ ở đáy bong bóng (`RiskBanner`).
- *  - `infos`: dòng xám nhẹ ("Chưa kiểm tra được tin này"), hiện sẵn.
+ *  - `alerts`: cảnh báo NGỮ CẢNH người gửi (người lạ, vừa đổi thiết bị). Chỉ hiện MỘT dấu nhỏ cạnh bong bóng
+ *    (`RiskFlag`); bấm vào mới mở câu đầy đủ ở đáy bong bóng (`RiskBanner`).
+ *  - `always`: mọi cảnh báo còn lại (lừa đảo, spam, link xấu, dữ liệu nhạy cảm, "chưa kiểm tra được"), hiện sẵn.
  * Chỉ khi người dùng bật chế độ cảnh báo. Tin của mình dùng `SentRiskNote`.
  */
 export function useReceivedNotes(risk?: StoredRisk, text?: string | null) {
   const enabled = useSettings((s) => s.aiEnabled);
   const notes = enabled ? notesForStored(risk, text) : [];
+  const contextTexts = new Set((risk?.context ?? []).map((f) => CONTEXT_TEXT[f]));
   return {
-    alerts: notes.filter((n) => n.kind !== 'info'),
-    infos: notes.filter((n) => n.kind === 'info'),
+    alerts: notes.filter((n) => contextTexts.has(n.text)),
+    always: notes.filter((n) => !contextTexts.has(n.text)),
   };
 }
 
-/** Dấu cảnh báo nhỏ cạnh bong bóng; đỏ nếu có cảnh báo nặng, vàng nếu chỉ có cảnh báo nhẹ. */
+/** Dấu cảnh báo ngữ cảnh nhỏ cạnh bong bóng; đỏ nếu có cảnh báo nặng, vàng nếu chỉ có cảnh báo nhẹ. */
 export function RiskFlag({
   alerts,
   open,
@@ -62,17 +63,17 @@ export function RiskFlag({
   );
 }
 
-/** Phần chữ cảnh báo ở đáy bong bóng tin nhận: dòng xám luôn hiện; cảnh báo đỏ/vàng chỉ hiện khi `open`. */
+/** Phần chữ cảnh báo ở đáy bong bóng tin nhận: `always` luôn hiện; cảnh báo ngữ cảnh chỉ hiện khi `open`. */
 export function RiskBanner({
   alerts,
-  infos,
+  always,
   open,
 }: {
   alerts: RiskNote[];
-  infos: RiskNote[];
+  always: RiskNote[];
   open: boolean;
 }) {
-  const shown = open ? [...alerts, ...infos] : infos;
+  const shown = open ? [...alerts, ...always] : always;
   if (shown.length === 0) return null;
   return (
     <ul className="risk-notes" aria-label="Cảnh báo an toàn">
