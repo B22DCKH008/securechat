@@ -24,7 +24,49 @@ describe('MessageBubble', () => {
       </ul>,
     );
     expect(screen.getByText('xin chào')).toBeTruthy();
+    // Cảnh báo của model hiện sẵn, không thu gọn.
     expect(screen.getByText(/lừa đảo/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /cảnh báo/i })).toBeNull();
+  });
+  it('cảnh báo ngữ cảnh thu gọn thành dấu nhỏ; bấm mới thấy câu đầy đủ, bấm lại thì ẩn', () => {
+    render(
+      <ul>
+        <MessageBubble m={{ ...base, risk: { level: 'warn', context: ['key_changed_request'] } }} />
+      </ul>,
+    );
+    expect(screen.queryByText(/vừa đổi thiết bị/)).toBeNull();
+    const flag = screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' });
+    expect(flag.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(flag);
+    expect(screen.getByText(/vừa đổi thiết bị/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ẩn cảnh báo' }));
+    expect(screen.queryByText(/vừa đổi thiết bị/)).toBeNull();
+  });
+  it('model cảnh báo lừa đảo cộng cờ ngữ cảnh: câu của model hiện sẵn, câu ngữ cảnh chỉ hiện khi bấm', () => {
+    render(
+      <ul>
+        <MessageBubble
+          m={{
+            ...base,
+            risk: { level: 'warn', label: 'scam', context: ['unknown_sender_request'] },
+          }}
+        />
+      </ul>,
+    );
+    expect(screen.getByText(/lừa đảo/)).toBeTruthy();
+    expect(screen.queryByText(/chưa phải bạn trong ứng dụng/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' }));
+    expect(screen.getByText(/chưa phải bạn trong ứng dụng/)).toBeTruthy();
+    expect(screen.getByText(/lừa đảo/)).toBeTruthy();
+  });
+  it('dòng xám "chưa kiểm tra được" hiện sẵn và không tạo dấu cảnh báo', () => {
+    render(
+      <ul>
+        <MessageBubble m={{ ...base, risk: { level: 'unknown' } }} />
+      </ul>,
+    );
+    expect(screen.getByText('Chưa kiểm tra được tin này')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /cảnh báo/i })).toBeNull();
   });
   it('tin nhận sạch: không hiện bất kỳ nhãn an toàn/cảnh báo nào', () => {
     render(

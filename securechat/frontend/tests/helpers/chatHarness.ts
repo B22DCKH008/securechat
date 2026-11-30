@@ -98,7 +98,13 @@ export const receipt = (over: Partial<ReceiptEvent>): ReceiptEvent => ({
   ...over,
 });
 
-export function harness(opts: { analyzer?: RiskAnalyzer; syncLimit?: number } = {}) {
+export function harness(
+  opts: {
+    analyzer?: RiskAnalyzer;
+    syncLimit?: number;
+    senderContext?: ConstructorParameters<typeof ChatService>[0]['senderContext'];
+  } = {},
+) {
   const ws = new FakeWs();
   const storage = new MemoryStorage();
   const syncCalls: SyncRequest[] = [];
@@ -131,6 +137,7 @@ export function harness(opts: { analyzer?: RiskAnalyzer; syncLimit?: number } = 
     analyzer: opts.analyzer,
     newId: () => `id${++n}`,
     syncLimit: opts.syncLimit,
+    senderContext: opts.senderContext,
   });
   return { svc, ws, api, storage, syncCalls, crypto };
 }

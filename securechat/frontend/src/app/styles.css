@@ -2714,3 +2714,43 @@ button.icon-btn.photo-btn,
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
+/* ---------------------------------------------------------------- dấu cảnh báo cạnh bong bóng (tin nhận)
+   Bấm để mở câu cảnh báo đầy đủ ở đáy bong bóng. Có nền riêng để đọc được trên mọi hình nền. */
+.risk-flag {
+  position: absolute;
+  top: 6px;
+  left: calc(100% + 6px);
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.risk-flag-danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.risk-flag-warning {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.risk-flag:hover,
+.risk-flag[aria-expanded='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+/* Có dấu cảnh báo: nút thả cảm xúc và bảng chọn emoji dời xuống/sang để không đè lên nhau */
+.theirs .bubble-stack:has(> .risk-flag) .chip-add {
+  top: 36px;
+}
+.theirs .bubble-stack:has(> .risk-flag) .reaction-picker {
+  left: calc(100% + 72px);
+}
