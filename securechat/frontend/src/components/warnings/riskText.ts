@@ -26,7 +26,7 @@ export const CONTEXT_TEXT: Record<string, string> = {
   stranger_first_request:
     'Người chưa quen nhắn lần đầu và nhắc tới tiền hoặc mã xác nhận — hãy xác minh qua kênh khác trước khi làm theo.',
   key_changed_request:
-    'Người này vừa đổi thiết bị hoặc khóa và đang nhắc tới tiền hoặc mã — hãy gọi điện xác nhận trước khi làm theo.',
+    'Người này vừa chuyển sang thiết bị mới và đang nhắc đến tiền hoặc mã xác nhận. Có thể tài khoản của họ đã bị người khác chiếm. Hãy gọi điện hỏi lại trước khi chuyển tiền hoặc đưa mã.',
   stranger_code_request: 'Người chưa phải bạn đang hỏi mã xác nhận — đừng đọc mã cho ai.',
 };
 
