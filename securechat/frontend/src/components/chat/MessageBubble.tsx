@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import { ActionMenu } from '../ui/ActionMenu';
 import { avatarClass } from '../ui/peer';
 import { clockTime, fullDateTime } from '../../lib/dates';
+import { copyText } from '../../lib/clipboard';
 
 const STATUS_VI: Partial<Record<MessageStatus, string>> = {
   sending: 'Đang gửi…',
@@ -79,6 +80,9 @@ export function MessageBubble({
     m.text === null ? null : analyzableText(m.text),
   );
   const [riskOpen, setRiskOpen] = useState(false);
+  // Chỉ tin chữ mới sao chép được (tin file/ảnh và tin chưa đọc được thì không).
+  const parsed = m.text !== null ? parseContent(m.text) : null;
+  const copyable = parsed?.type === 'text' ? parsed.text : null;
   // Tin đang bị giữ vì khóa của người gửi đổi: thử lại vô ích cho đến khi bấm "tin cậy khóa mới".
   const held = !mine && m.status === 'undecryptable' && /Mã an toàn.*thay đổi/.test(m.error ?? '');
   // Tin mã hóa cho một bộ khóa khác của chính mình: bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa của
@@ -121,11 +125,20 @@ export function MessageBubble({
             onToggle={() => setRiskOpen((v) => !v)}
           />
         )}
-        {(onTogglePin || onDelete) && (
+        {(onTogglePin || onDelete || copyable !== null) && (
           <ActionMenu
             className="msg-action"
             label="Tùy chọn tin nhắn"
             items={[
+              ...(copyable !== null
+                ? [
+                    {
+                      label: 'Sao chép',
+                      icon: 'copy' as const,
+                      onSelect: () => void copyText(copyable),
+                    },
+                  ]
+                : []),
               ...(onTogglePin && m.text !== null
                 ? [
                     {
