@@ -42,8 +42,8 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
   const enable = () =>
     run(async () => {
       if (pass.length < MIN_PASSPHRASE)
-        throw new Error(`Cụm mật khẩu tối thiểu ${MIN_PASSPHRASE} ký tự`);
-      if (pass !== again) throw new Error('Hai lần nhập không khớp');
+        throw new Error(`Mật khẩu cần ít nhất ${MIN_PASSPHRASE} ký tự`);
+      if (pass !== again) throw new Error('Hai lần nhập chưa giống nhau');
       await backup.enable(pass);
       setPass('');
       setAgain('');
@@ -53,18 +53,15 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
   return (
     <Modal title="Sao lưu tin nhắn" onClose={onClose} onSubmit={() => !enabled && void enable()}>
       <p className="dialog-hint">
-        Khóa mã hóa và lịch sử chat được <strong>mã hóa ngay trên máy</strong> bằng cụm mật khẩu của
-        bạn rồi mới tải lên server; server không đọc được. Khi đổi trình duyệt, đổi địa chỉ hoặc dữ
-        liệu trình duyệt bị xóa, chỉ cần đăng nhập và nhập cụm mật khẩu là đọc lại được toàn bộ tin
-        nhắn.
+        Lưu dự phòng tin nhắn của bạn, khóa bằng một mật khẩu riêng. Đổi máy hoặc xóa dữ liệu? Nhập
+        mật khẩu này để lấy lại tin nhắn cũ.
       </p>
       {enabled && status?.conflict ? (
         <>
           <div className="banner banner-danger" role="alert">
-            <strong>Sao lưu đang tạm dừng.</strong> Một trình duyệt hoặc máy khác của bạn vừa sao
-            lưu bản mới hơn
+            <strong>Sao lưu đang tạm dừng.</strong> Một thiết bị khác của bạn vừa lưu bản mới hơn
             {status.conflict.remoteAt ? ` (lúc ${fullDateTime(status.conflict.remoteAt)})` : ''}.
-            Máy này dừng tự sao lưu để không ghi đè bản đó, vì nó có thể chứa bộ khóa khác.
+            Máy này đã dừng lại để không ghi đè nhầm.
           </div>
           <div className="dialog-actions">
             <button
@@ -72,40 +69,40 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
               disabled={busy}
               onClick={() => {
                 void confirmDialog({
-                  title: 'Ghi đè bản sao lưu trên server?',
+                  title: 'Thay bản sao lưu đang có?',
                   message:
-                    'Bản của máy này sẽ đè lên bản trên server. Tin nhắn và khóa chỉ có ở máy kia sẽ không còn trong bản sao lưu.',
-                  confirmLabel: 'Ghi đè',
+                    'Bản của máy này sẽ thay thế bản đang lưu. Tin nhắn chỉ có ở thiết bị kia sẽ không còn trong bản sao lưu.',
+                  confirmLabel: 'Thay thế',
                   danger: true,
                 }).then((ok) => ok && void run(() => backup.resolveConflict('overwrite')));
               }}
             >
-              Ghi đè bằng dữ liệu máy này
+              Dùng dữ liệu của máy này
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => void run(() => backup.resolveConflict('stopHere'))}
             >
-              Tắt sao lưu trên máy này
+              Không sao lưu ở máy này
             </button>
           </div>
           <p className="dialog-hint">
-            &quot;Tắt sao lưu trên máy này&quot; giữ nguyên bản trên server; máy kia vẫn tiếp tục
-            sao lưu.
+            Chọn &quot;Không sao lưu ở máy này&quot; để giữ nguyên bản đang có; thiết bị kia vẫn
+            tiếp tục sao lưu.
           </p>
         </>
       ) : enabled ? (
         <>
           <p className="notice">
-            Đang bật, tự sao lưu sau mỗi thay đổi.{' '}
+            Sao lưu đang bật, tin nhắn tự được lưu mỗi khi có thay đổi.{' '}
             {status?.busy
               ? 'Đang sao lưu…'
               : status?.lastAt
                 ? `Lần gần nhất: ${fullDateTime(status.lastAt)}.`
                 : ''}
           </p>
-          {status?.error && <p className="field-error">Lỗi sao lưu: {status.error}</p>}
+          {status?.error && <p className="field-error">Chưa sao lưu được: {status.error}</p>}
           <div className="dialog-actions">
             <button
               type="button"
@@ -115,7 +112,7 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
               Sao lưu ngay
             </button>
             <button type="button" disabled={busy} onClick={() => setChanging(true)}>
-              Đổi cụm mật khẩu
+              Đổi mật khẩu
             </button>
           </div>
           <button
@@ -125,9 +122,8 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
             onClick={() => {
               void confirmDialog({
                 title: 'Tắt sao lưu?',
-                message:
-                  'Bản sao lưu trên server sẽ bị xóa. Khóa và lịch sử trên máy này vẫn được giữ.',
-                confirmLabel: 'Tắt và xóa bản sao lưu',
+                message: 'Bản sao lưu đã lưu sẽ bị xóa. Tin nhắn trên máy này vẫn còn.',
+                confirmLabel: 'Tắt sao lưu',
                 danger: true,
               }).then((ok) => ok && void run(() => backup.disable()));
             }}
@@ -138,11 +134,10 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
       ) : (
         <>
           <p className="dialog-hint">
-            Không có cách nào lấy lại cụm mật khẩu này (server không biết nó). Hãy ghi lại ở nơi an
-            toàn. Bật sao lưu sẽ thay bản sao lưu cũ (nếu có).
+            Quên mật khẩu này thì không lấy lại được. Hãy ghi nhớ hoặc cất cẩn thận.
           </p>
           <div className="field">
-            <label htmlFor={p1}>Cụm mật khẩu sao lưu (tối thiểu {MIN_PASSPHRASE} ký tự)</label>
+            <label htmlFor={p1}>Mật khẩu sao lưu (ít nhất {MIN_PASSPHRASE} ký tự)</label>
             <input
               id={p1}
               type="password"
@@ -152,7 +147,7 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
             />
           </div>
           <div className="field">
-            <label htmlFor={p2}>Nhập lại</label>
+            <label htmlFor={p2}>Nhập lại mật khẩu</label>
             <input
               id={p2}
               type="password"
@@ -166,7 +161,7 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
               Hủy
             </button>
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? 'Đang mã hóa…' : 'Bật sao lưu'}
+              {busy ? 'Đang bật…' : 'Bật sao lưu'}
             </button>
           </div>
         </>

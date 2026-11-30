@@ -3189,3 +3189,40 @@ button.danger-btn:hover {
   width: 18px;
   height: 18px;
 }
+
+/* Lời nhắc bật sao lưu: chỉ một nút mỏng "Bật sao lưu" */
+.backup-nudge:has(> .nudge-btn) {
+  padding: 0;
+  background: transparent;
+}
+.nudge-btn {
+  width: 100%;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nudge-btn:hover {
+  filter: brightness(0.97);
+}
+/* Chữ "Chế độ cảnh báo": sáng màu khi đang bật, bình thường khi tắt */
+.warn-row .title.on {
+  color: var(--accent-ink);
+}
+:root[data-theme='dark'] .warn-row .title.on {
+  color: #8fa4ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .warn-row .title.on {
+    color: #8fa4ff;
+  }
+}

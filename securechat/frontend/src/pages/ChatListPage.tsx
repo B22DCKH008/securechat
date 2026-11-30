@@ -258,23 +258,19 @@ export function ChatListPage({ session }: { session: Session }) {
 
         <div className="side-notices">
           <E2eeBanner crypto={session.crypto} />
-          {session.restored && (
-            <div className="banner">Đã khôi phục khóa và lịch sử chat từ bản sao lưu.</div>
-          )}
+          {session.restored && <div className="banner">Đã lấy lại tin nhắn cũ từ bản sao lưu.</div>}
           {session.backup && backupStatus && !backupStatus.enabled && (
             <div className="banner backup-nudge">
-              <span>
-                <strong>Bật sao lưu</strong> để không mất lịch sử khi đổi trình duyệt.
-              </span>
-              <button type="button" className="primary" onClick={() => setBackupOpen(true)}>
-                Bật
+              <button type="button" className="nudge-btn" onClick={() => setBackupOpen(true)}>
+                <Icon name="lock" size={14} />
+                Bật sao lưu
               </button>
             </div>
           )}
           {session.backup && backupStatus?.enabled && backupStatus.conflict && (
             <div className="banner banner-danger backup-nudge" role="alert">
               <span>
-                <strong>Sao lưu đang tạm dừng:</strong> máy khác vừa sao lưu bản mới hơn.
+                <strong>Sao lưu đang tạm dừng</strong>
               </span>
               <button type="button" className="primary" onClick={() => setBackupOpen(true)}>
                 Xem
@@ -293,7 +289,7 @@ export function ChatListPage({ session }: { session: Session }) {
             <Icon name={aiEnabled ? 'shield' : 'shieldOff'} size={20} />
           </span>
           <div className="body">
-            <span className="title" id="warn-mode-label">
+            <span className={`title${aiEnabled ? ' on' : ''}`} id="warn-mode-label">
               Chế độ cảnh báo
             </span>
             <span className="desc">Cảnh báo lừa đảo, spam và link xấu ngay trên máy.</span>
