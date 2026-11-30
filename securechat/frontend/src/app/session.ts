@@ -9,6 +9,13 @@ import { ChatService } from '../features/messages/chatService';
 import { forgetUsername } from '../features/auth/account';
 import { detachNicknames, syncNicknames, useNicknames } from '../features/contacts/nicknames';
 import { setAvatarApi } from '../features/contacts/avatars';
+import { useFriends } from '../features/contacts/friends';
+import {
+  forgetKeyChanges,
+  keyChangedWithin,
+  recordKeyChange,
+} from '../features/contacts/keyChange';
+import { KEY_CHANGE_DAYS } from '../ai/context/context';
 import { openStorage, type ChatStorage } from '../storage';
 import type { ApiClient } from '../transport/rest';
 import { defaultTransportConfig } from '../transport/config';
@@ -129,7 +136,23 @@ export async function startSession(
       }
     },
   });
-  const chat = new ChatService({ me: user, api, ws, crypto, storage, analyzer });
+  const chat = new ChatService({
+    me: user,
+    api,
+    ws,
+    crypto,
+    storage,
+    analyzer,
+    // Ngữ cảnh người gửi cho tầng cảnh báo. Danh sách bạn chưa tải xong => không đoán quan hệ (relation: undefined).
+    senderContext: (senderId) => {
+      const f = useFriends.getState();
+      return {
+        relation: f.loaded ? (f.relation(senderId) === 'friend' ? 'friend' : 'unknown') : undefined,
+        keyChanged: keyChangedWithin(user.userId, senderId, KEY_CHANGE_DAYS),
+      };
+    },
+    onPeerKeyAccepted: (peerId) => recordKeyChange(user.userId, peerId),
+  });
   const offOpen = ws.on('open', () => {
     crypto.recheckIdentities?.();
     void publish(); // bổ sung prekey đã bị người khác dùng
@@ -195,6 +218,7 @@ export async function startSession(
       await backup?.forgetLocal();
       useNicknames.getState().clear(user.userId);
       forgetUsername(user.userId);
+      forgetKeyChanges(user.userId);
     },
   };
 }

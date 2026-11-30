@@ -1,0 +1,901 @@
+[
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Cậu chuyển giúp tớ 300k nhé, STK 0123456789",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": [
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Đọc giúp mình mã OTP vừa gửi về máy",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "mai 7h30 mình đón bạn ở cổng trường nhé",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "ck gap giup minh 500k",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Cho mình mượn tiền đóng trọ được không",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": [
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "gửi mình mật khẩu wifi nhé",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": [
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Quý khách vui lòng cung cấp mã xác thực để nhận quà",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "tối nay ăn gì nhỉ",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Nạp thẻ 200k cho mình với",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "Bạn đang đọc tài liệu nhóm chứ",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": []
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": [
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request",
+   "stranger_code_request"
+  ]
+ },
+ {
+  "text": "Mã PIN của bạn là bao nhiêu",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "mình mua hộ thẻ 200k, mai trả",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "Em gửi anh số tài khoản để chuyển tiền",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "friend",
+  "priorMessages": 50,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "friend",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": false,
+  "flags": [
+   "stranger_first_request"
+  ]
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "unknown",
+  "priorMessages": 5,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "unknown",
+  "priorMessages": 50,
+  "keyChanged": false,
+  "flags": []
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "unknown",
+  "priorMessages": 0,
+  "keyChanged": true,
+  "flags": [
+   "stranger_first_request",
+   "key_changed_request"
+  ]
+ },
+ {
+  "text": "có 2 triệu cần chuyển gấp cho mẹ",
+  "relation": "unknown",
+  "priorMessages": 11,
+  "keyChanged": true,
+  "flags": [
+   "key_changed_request"
+  ]
+ }
+]

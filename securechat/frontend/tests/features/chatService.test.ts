@@ -603,3 +603,105 @@ describe('tên đăng nhập trong hội thoại', () => {
     expect(stored!.memberUsernames?.[PEER]).toBe('bob_2');
   });
 });
+
+describe('ngữ cảnh người gửi trên tin nhận', () => {
+  const benign = (): RiskAnalyzer => ({
+    init: async () => {},
+    analyzeMessage: async () => ({
+      status: 'ok',
+      label: 'benign',
+      confidence: 0.9,
+      modelVersion: 'v1',
+      latencyMs: 1,
+    }),
+    analyzeUrl: async (url) => ({
+      status: 'ok',
+      url,
+      label: 'benign',
+      confidence: 0.9,
+      modelVersion: 'u1',
+      latencyMs: 1,
+    }),
+  });
+  const ASK = btoa('chuyen giup toi 300k nhe');
+  const riskOf = async (storage: Awaited<ReturnType<typeof started>>['storage'], i = 0) =>
+    (await storage.listMessages(CONV))[i]!.risk;
+
+  it('người lạ nhắn lần đầu xin tiền: model nói bình thường nhưng vẫn cảnh báo kèm cờ ngữ cảnh', async () => {
+    const { ws, storage } = await started({
+      analyzer: benign(),
+      senderContext: () => ({ relation: 'unknown', keyChanged: false }),
+    });
+    ws.fire('message', wsMessage(1, { ciphertext: ASK }));
+    await settle();
+    expect(await riskOf(storage)).toMatchObject({
+      level: 'warn',
+      label: 'benign',
+      context: ['stranger_first_request'],
+    });
+  });
+
+  it('cùng câu từ bạn bè: không cảnh báo thêm', async () => {
+    const { ws, storage } = await started({
+      analyzer: benign(),
+      senderContext: () => ({ relation: 'friend', keyChanged: false }),
+    });
+    ws.fire('message', wsMessage(1, { ciphertext: ASK }));
+    await settle();
+    const r = await riskOf(storage);
+    expect(r?.level).toBe('none');
+    expect(r?.context).toBeUndefined();
+  });
+
+  it('bạn bè nhưng vừa đổi khóa: cảnh báo', async () => {
+    const { ws, storage } = await started({
+      analyzer: benign(),
+      senderContext: () => ({ relation: 'friend', keyChanged: true }),
+    });
+    ws.fire('message', wsMessage(1, { ciphertext: ASK }));
+    await settle();
+    expect((await riskOf(storage))?.context).toEqual(['key_changed_request']);
+  });
+
+  it('chưa tải xong danh sách bạn (relation không rõ): không đoán người lạ', async () => {
+    const { ws, storage } = await started({
+      analyzer: benign(),
+      senderContext: () => ({ relation: undefined, keyChanged: false }),
+    });
+    ws.fire('message', wsMessage(1, { ciphertext: ASK }));
+    await settle();
+    expect((await riskOf(storage))?.context).toBeUndefined();
+  });
+
+  it('không còn là tin đầu tiên (đã có tin trước): không có cờ người lạ nhắn lần đầu', async () => {
+    const { ws, storage } = await started({
+      analyzer: benign(),
+      senderContext: () => ({ relation: 'unknown', keyChanged: false }),
+    });
+    ws.fire('message', wsMessage(1));
+    await settle();
+    ws.fire('message', wsMessage(2, { ciphertext: ASK }));
+    await settle();
+    expect((await riskOf(storage, 1))?.context).toBeUndefined();
+  });
+
+  it('chỉ nâng, không hạ: model đã nói scam thì bạn bè cũng không làm mất cảnh báo', async () => {
+    const scam: RiskAnalyzer = {
+      ...benign(),
+      analyzeMessage: async () => ({
+        status: 'ok',
+        label: 'scam',
+        confidence: 0.9,
+        modelVersion: 'v1',
+        latencyMs: 1,
+      }),
+    };
+    const { ws, storage } = await started({
+      analyzer: scam,
+      senderContext: () => ({ relation: 'friend', keyChanged: false }),
+    });
+    ws.fire('message', wsMessage(1, { ciphertext: ASK }));
+    await settle();
+    expect((await riskOf(storage))?.level).toBe('warn');
+  });
+});

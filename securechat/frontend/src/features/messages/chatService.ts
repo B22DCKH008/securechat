@@ -29,6 +29,7 @@ import type {
 } from '../../transport/types';
 import type { ChatStorage, LocalMessage } from '../../storage';
 import { assessRisk, type RiskAnalyzer } from '../../ai';
+import { contextFlags, type Relation } from '../../ai/context/context';
 import {
   analyzableText,
   encodeMedia,
@@ -70,6 +71,13 @@ export interface ChatServiceDeps {
   ws: Pick<WsClient, 'send' | 'ack' | 'on' | 'start' | 'stop'>;
   crypto: CryptoProvider;
   storage: ChatStorage;
+  /**
+   * Ngữ cảnh người gửi cho tầng cảnh báo (chỉ hội thoại 1:1). `relation` không có (chưa tải xong danh sách bạn)
+   * thì bỏ qua luật dựa trên quan hệ, tránh cảnh báo nhầm lúc mới mở ứng dụng.
+   */
+  senderContext?(senderId: string): { relation?: Relation; keyChanged: boolean };
+  /** Gọi khi người dùng chấp nhận khóa mới của một người (để nhớ thời điểm đổi khóa). */
+  onPeerKeyAccepted?(peerUserId: string): void;
   /** Không có => không phân tích tin nhận (risk không được ghi). */
   analyzer?: RiskAnalyzer;
   now?: () => Date;
@@ -569,13 +577,16 @@ export class ChatService extends Emitter<Events> {
   async trustPeer(conversationId: string, safetyNumber: string): Promise<void> {
     const conv = await this.conversation(conversationId);
     if (conv.kind !== 'group') {
-      await this.d.crypto.acceptIdentity?.(await this.peerRef(conversationId), safetyNumber);
+      const peer = await this.peerRef(conversationId);
+      await this.d.crypto.acceptIdentity?.(peer, safetyNumber);
+      this.d.onPeerKeyAccepted?.(peer.userId);
     } else {
       // Nhóm: tìm đúng thành viên có mã mới khớp với mã người dùng vừa xác nhận.
       for (const peer of await this.peerRefs(conversationId)) {
         const info = await this.d.crypto.safetyInfo?.(peer);
         if (info?.pending === safetyNumber) {
           await this.d.crypto.acceptIdentity?.(peer, safetyNumber);
+          this.d.onPeerKeyAccepted?.(peer.userId);
           break;
         }
       }
@@ -889,14 +900,44 @@ export class ChatService extends Emitter<Events> {
     }
   }
 
+  /**
+   * Cờ ngữ cảnh cho tin nhận trong hội thoại 1:1 (luật ở ai/context/rules.json). Chỉ NÂNG cảnh báo.
+   * Nhóm: không áp dụng (lịch sử và quan hệ được định nghĩa cho hội thoại 1:1).
+   */
+  private async contextFlagsFor(
+    id: string,
+    conversationId: string,
+    text: string,
+  ): Promise<string[]> {
+    if (!this.d.senderContext) return [];
+    const conv = await this.conversation(conversationId).catch(() => undefined);
+    if (!conv || conv.kind === 'group') return [];
+    const cur = await this.d.storage.getMessage(id);
+    if (!cur || cur.direction !== 'in') return [];
+    const sc = this.d.senderContext(cur.senderId);
+    const prior = (await this.d.storage.listMessages(conversationId)).filter(
+      (x) =>
+        x.id !== id &&
+        !x.system &&
+        (cur.seq === undefined || x.seq === undefined || x.seq < cur.seq),
+    ).length;
+    return contextFlags(text, {
+      relation: sc.relation ?? 'friend',
+      priorMessages: prior,
+      keyChanged: sc.keyChanged,
+    });
+  }
+
   private async analyzeIncoming(id: string, conversationId: string, text: string): Promise<void> {
     if (!this.d.analyzer) return;
     try {
       const r = await assessRisk(this.d.analyzer, text, { outgoing: false });
+      const flags = await this.contextFlagsFor(id, conversationId, text);
       await this.queue.run(conversationId, async () => {
         const cur = await this.d.storage.getMessage(id);
         if (!cur) return;
         cur.risk = toStoredRisk(r);
+        if (flags.length) cur.risk = { ...cur.risk, level: 'warn', context: flags };
         await this.d.storage.putMessage(cur);
         this.emit('changed', { conversationId });
       });

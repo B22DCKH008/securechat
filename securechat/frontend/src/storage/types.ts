@@ -19,6 +19,8 @@ export interface StoredRisk {
   /** các URL bị gắn nhãn độc hại */
   badUrls?: string[];
   modelVersion?: string;
+  /** Cờ ngữ cảnh người gửi (xem ai/context/context.ts): người chưa quen nhắn lần đầu, người vừa đổi khóa... */
+  context?: string[];
 }
 
 export interface LocalMessage {

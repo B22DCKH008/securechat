@@ -21,12 +21,24 @@ const LABEL_VI: Record<string, string> = {
 /** Không nhắc "AI" (người dùng chỉ thấy "Chế độ cảnh báo") và không bao giờ nói "an toàn". */
 export const UNCHECKED_TEXT = 'Chưa kiểm tra được tin này';
 
+/** Câu cảnh báo cho từng cờ ngữ cảnh người gửi (ai/context/context.ts). */
+export const CONTEXT_TEXT: Record<string, string> = {
+  stranger_first_request:
+    'Người chưa quen nhắn lần đầu và nhắc tới tiền hoặc mã xác nhận — hãy xác minh qua kênh khác trước khi làm theo.',
+  key_changed_request:
+    'Người này vừa đổi thiết bị hoặc khóa và đang nhắc tới tiền hoặc mã — hãy gọi điện xác nhận trước khi làm theo.',
+  stranger_code_request: 'Người chưa phải bạn đang hỏi mã xác nhận — đừng đọc mã cho ai.',
+};
+
 /**
  * Cho tin ĐÃ nhận: kết quả model đã lưu (StoredRisk) + luật dữ liệu nhạy cảm chạy lại trên chữ
  * (regex, rẻ; nên cả tin cũ nhận lúc chưa có luật này cũng được cảnh báo).
  */
 export function notesForStored(r: StoredRisk | undefined, text?: string | null): RiskNote[] {
   const notes: RiskNote[] = [];
+  for (const f of r?.context ?? []) {
+    if (CONTEXT_TEXT[f]) notes.push({ kind: 'danger', text: CONTEXT_TEXT[f] });
+  }
   if (text) {
     for (const s of checkSensitive(text)) {
       notes.push({
