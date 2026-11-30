@@ -198,22 +198,3 @@ export function MessageBubble({
     </li>
   );
 }
-
-/* Dòng nhỏ báo đã sao chép tin */
-.bubble-stack {
-  position: relative;
-}
-.copied-tip {
-  position: absolute;
-  top: -22px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 0.72rem;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 5;
-}
