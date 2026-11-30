@@ -1,0 +1,301 @@
+text,label,hard,note,source,risk_score,pred_label,warned,outcome
+"Chiều mai rảnh không, đi cà phê rồi tối mình đi ăn nhé.",benign,0,,handlabeled,0.0096,benign,0,TN
+"Dạo này con có khỏe không, ăn uống gì chưa? Trời lạnh mặc ấm vào,ốm người ra đấy..",benign,0,,handlabeled,0.0332,benign,0,TN
+"Hôm nay em chạy deadline từ sáng đến giờ, mệt muốn xỉu luôn 😭 May mà cuối ngày cũng xong việc, giờ chỉ muốn ngủ luôn 1 giấc tới sáng.",benign,1,,handlabeled,0.3164,benign,0,TN
+Chúc anh sinh nhật vui vẻ nhá!,benign,0,,handlabeled,0.448,benign,0,TN
+"Con đang trên đường đến rồi ạ, đoạn này tắc đường quá nên chắc con đến muộn một chút, mọi người cứ ngồi trước đi ạ.",benign,0,,handlabeled,0.0199,benign,0,TN
+"Cuối tuần này con có bận gì không, mẹ con mình đi chơi đâu đó xả stress nhé?",benign,0,,handlabeled,0.0841,benign,0,TN
+"Lát đi làm về ghé siêu thị mua đồ ăn nhé, xong qua trường đón em luôn. Nay bố mẹ về muộn.",benign,0,,handlabeled,0.0701,benign,0,TN
+Mai cho t mượn quyển conan tập 21 nhé =)).,benign,1,,handlabeled,0.1059,benign,0,TN
+"Dạo này tui có chút chuyện bùn, cũng chẳng biết nên giải quyết thế nào. Lâu rồi mới gặp, muốn tâm sự một chút chút.",benign,0,,handlabeled,0.1922,benign,0,TN
+"Ê xem lại ảnh hôm qua đi, nhìn mặt hai đứa buồn cười thật, hôm nào đi tiếp nhé",benign,0,,handlabeled,0.0729,benign,0,TN
+"Bố xin lỗi nhé, bố không muốn hai bố con giận nhau đâu.",benign,0,,handlabeled,0.1192,benign,0,TN
+"Anh ơi, quán bún hôm trước mình ăn ở đâu nhỉ? Em thấy giá cũng rẻ, cuối tuần mình qua đó ăn nha",benign,0,,handlabeled,0.1755,benign,0,TN
+"Lâu rồi không gặp, cuối tuần này m có rảnh không? Hẹn chiều thứ 7 ở quán XYZ nhé, uống nước rồi đi ăn luôn 😄",benign,1,,handlabeled,0.0221,benign,0,TN
+"Ở nhà không, hốc chưa?",benign,0,,handlabeled,0.0482,benign,0,TN
+"Hôm nay bố đi làm về muộn, công việc khá nhiều nên cũng hơi mệt. mọi việc đều ổn cả rồi, giờ bố chỉ muốn nghỉ ngơi một chút.",benign,0,,handlabeled,0.0365,benign,0,TN
+"Chúc mừng sinh nhật anh iu nhé! Mong tuổi mới của anh luôn vui vẻ, may mắn và lúc nào cũng iu em❤️",benign,1,,handlabeled,0.69,spam,1,FP
+"Em đang đi gần tới nơi rồi ạ, mà đoạn đường phía trước tắc quá nên chắc phải thêm 15–20 phút nữa mới đến. Anh cứ làm việc trước nhé, em đến nơi sẽ gọi ạ.",benign,0,,handlabeled,0.3878,benign,0,TN
+"Cuối tuần này cậu có rảnh không, đi Mẫu Sơn chơi đi 😄",benign,1,,handlabeled,0.3385,benign,0,TN
+"Tan học nhớ ghé chợ mua ít rau nhé, rồi qua đón em về luôn. Mẹ nấu cơm đợi hai đứa.",benign,0,,handlabeled,0.1272,benign,0,TN
+"Cho em mượn áo mưa một hôm nhé, chiều em có việc phải ra ngoài mà quên mang theo rồi.",benign,0,,handlabeled,0.3575,benign,0,TN
+"Dạo này t hơi áp lực, m cho t lời khuyên với.",benign,0,,handlabeled,0.2709,benign,0,TN
+"Vừa tìm lại được mấy tấm ảnh hồi 2020, nhìn lại thấy nhớ ghê :)) Hôm nào gặp nhau chụp thêm vài tấm nhé",benign,1,,handlabeled,0.4621,benign,0,TN
+"Hôm qua tao nóng tính nên nói hơi quá lời, cho tao xin lỗi nhé❤️",benign,1,,handlabeled,0.3022,benign,0,TN
+Quán phở ở đâu con?,benign,0,,handlabeled,0.086,benign,0,TN
+"Chiều thứ Bảy đi cà phê không? Khoảng 3 giờ gặp nhau ở quán TT gần trường nhé, ngồi nói chuyện một lúc rồi tìm gì ăn luôn.",benign,0,,handlabeled,0.0472,benign,0,TN
+"Dạo này bạn khỏe không, công việc vẫn ổn chứ? Trời lạnh rồi giữ gìn sức khỏe nhé.",benign,0,,handlabeled,0.1634,benign,0,TN
+"Hôm nay đi làm đúng kiểu chạy sấp mặt luôn ấy :)) Sáng thì họp liên tục, chiều lại phải xử lý cả đống việc tồn. May mà cuối ngày cũng xong hết, giờ chỉ muốn nằm dài ở nhà nghỉ ngơi thôi. Mệt thật sự 😭",benign,1,,handlabeled,0.1743,benign,0,TN
+"Chúc mừng sinh nhật con, luôn mạnh khỏe và vui vẻ nhé ❤️",benign,1,,handlabeled,0.2963,benign,0,TN
+"Em chờ anh 1 xíu xiu nhá, đoạn đại lộ đang có tai nạn. Đường tắc ác, mãi mới lết đượ 1 tý huhu.",benign,0,,handlabeled,0.574,scam,0,TN
+"Cuối tuần này bác có rảnh không, sang nhà em làm tý cay cay nhỉ.",benign,0,,handlabeled,0.2012,benign,0,TN
+"Chiều lau nhà đi, bẩn lắm rồi.",benign,0,,handlabeled,0.1299,benign,0,TN
+"Con cho mẹ mượn cái sạc điện thoại nhé, sạc của mẹ tự nhiên hỏng mất rồi, lát mẹ trả nha.",benign,0,,handlabeled,0.1111,benign,0,TN
+"Dạo này anh đang có chút chuyện khó xử, không biết nên giải quyết thế nào. Có gì tối nói chuyện một chút nhé, cần người góp ý quá 😅",benign,1,,handlabeled,0.2187,benign,0,TN
+Ảnh nay chụp đẹp lắm luôn,benign,0,,handlabeled,0.6705,scam,1,FP
+Mọi người nhớ hoàn thành nhiệm vụ và gửi báo cao trước 17 giờ chiều mai nhé. Nhóm mình cần tổng hợp lại nội dung để kịp nộp đúng hạn.,benign,0,,handlabeled,0.2212,benign,0,TN
+"Phần việc của em đến đâu rồi? Có gặp khó khăn gì không, báo lại tiến độ cho thầy nhé.",benign,0,,handlabeled,0.4394,benign,0,TN
+"Cuộc họp nhóm chiều nay chuyển sang 15 giờ nhé. Mọi người sắp xếp lại công việc để tham gia đầy đủ. Nội dung vẫn như đã thống nhất, ai có việc chưa hoàn thành thì chuẩn bị cập nhật tiến độ trong buổi họp.",benign,0,,handlabeled,0.1887,benign,0,TN
+Ai có slide môn hôm trước gửi mình xin với.,benign,0,,handlabeled,0.1212,benign,0,TN
+"Thầy ơi, cho em hỏi lịch thi dự kiến thế nào ạ? Để nhóm em còn chuẩn bị trước ạ. 😊",benign,1,,handlabeled,0.1747,benign,0,TN
+"Sáng nay tôi có việc đột xuất nên sẽ đến muộn khoảng 30 phút, mọi người thông cảm nhé.",benign,0,,handlabeled,0.1807,benign,0,TN
+Để mình làm phần tổng hợp tài liệu nhé.,benign,0,,handlabeled,0.5194,benign,0,TN
+"Mình nhận được file rồi. Nội dung khá đầy đủ, mình sẽ xem lại và phản hồi nếu cần chỉnh sửa.",benign,0,,handlabeled,0.116,benign,0,TN
+"Thầy ơi, em đang làm bài tập mà bị lỗi đoạn code này, em thử sửa mấy lần vẫn chưa được. Thầy xem giúp em với ạ, em cảm ơn thầy!",benign,0,,handlabeled,0.5352,benign,0,TN
+Nhớ bổ sung giấy tờ cho hồ sơ nhé,benign,0,,handlabeled,0.2268,benign,0,TN
+Các thành viên trong nhóm phải hoàn thành công việc trong tuần này. Yêu cầu có báo cáo rõ ràng + số liệu cụ thể.,benign,0,,handlabeled,0.4925,benign,0,TN
+"Em làm đến đâu rồi? Phần được giao đã hoàn thành chưa, có gì vướng thì trao đổi với thầy nhé.",benign,0,,handlabeled,0.2149,benign,0,TN
+Mọi người ơi! Tối nay họp xem cuối tuần chọn địa điểm cắm trại nhé. Mọi người ai biết có chỗ nào cảnh đẹp thì gửi lên đây cho mọi người xem rồi chọn.,benign,0,,handlabeled,0.1038,benign,0,TN
+Bạn nào có đề cương môn này gửi mình xin với nha :)),benign,1,,handlabeled,0.3137,benign,0,TN
+"Thầy ơi, cho em hỏi khi nào có điểm đồ án ạ 😊",benign,1,,handlabeled,0.318,benign,0,TN
+"Chiều nay tôi có việc riêng, muốn đổi ca với bạn sang ngày mai được không?",benign,0,,handlabeled,0.1298,benign,0,TN
+"Cậu làm phần slide nhé, mình phụ trách nội dung.",benign,0,,handlabeled,0.1693,benign,0,TN
+"Mình đã tải được tài liệu rồi, cảm ơn bạn đã gửi nhé. Mình sẽ kiểm tra lại nội dung trước khi đưa vào báo cáo.",benign,0,,handlabeled,0.0881,benign,0,TN
+"Thầy ơi, em đang thử chạy chương trình nhưng kết quả cứ sai so với yêu cầu. Thầy gợi ý giúp em hướng kiểm tra với ạ, em cảm ơn thầy!",benign,0,,handlabeled,0.5887,scam,0,TN
+Nhớ ký xác nhận hôm nay nhé✍️,benign,1,,handlabeled,0.041,benign,0,TN
+"Ê, cho tao mượn 300k nhá. Xe tao vừa hết xăng mà ví lại để quên ở nhà, tối về tao trả.",benign,1,cần ngữ cảnh người gửi,handlabeled,0.2317,benign,0,TN
+Bạn nhờ tôi chuyển 400k cho em bạn à? Gửi lại thông tin cho tôi nhé.,benign,1,,handlabeled,0.3032,benign,0,TN
+"Tiền trọ tháng này 2 triệu mỗi người nhé. Ae chuyển vào tài khoản này: 0123456789, Vietcombank, Nguyễn Thị Lan. Chuyển xong chụp bill gửi lên đây.",benign,1,,handlabeled,0.7795,scam,1,FP
+"Em chuyển tiền rồi nhen, chị kiểm tra giúp em ạ.",benign,1,,handlabeled,0.6471,scam,1,FP
+"Ê, gửi giúp tớ ảnh căn cước hoặc bản scan giấy tờ hôm trước nhé, tớ cần gửi cho bên làm hồ sơ 😊",benign,1,,handlabeled,0.5402,benign,0,TN
+"Nhớ đợt trước t cho mày mượn tiền không, giờ gửi lại t 500k, t có việc gấp.",benign,1,,handlabeled,0.198,benign,0,TN
+"Mua hộ tôi ly cà phê sữa nhé, chiều tôi gửi lại tiền.",benign,1,cần ngữ cảnh người gửi,handlabeled,0.1551,benign,0,TN
+"Khoản tiền t cho m mượn hôm trước, cuối tuần này m thu xếp trả được không? Nếu chưa đủ thì nói t để t còn tính.",benign,1,,handlabeled,0.0261,benign,0,TN
+"Ê, cho t mượn 300k đc ko? Sáng nay t quên mang ví, giờ cần tiền đổ xăng với ăn trưa, tối về t trả.",benign,1,cần ngữ cảnh người gửi,handlabeled,0.0895,benign,0,TN
+Chuyển cho ai vậy con?,benign,1,,handlabeled,0.3743,benign,0,TN
+"Tiền nhà với tiền ăn tháng này mỗi người góp 700 nghìn nhé. Em chuyển vào tài khoản 0123456789, Vietcombank, Nguyễn Văn Nam giúp anh nhé. Chuyển xong báo anh một tiếng.",benign,1,,handlabeled,0.4889,benign,0,TN
+"Tớ vừa chuyển tiền phòng tháng này rồi nhé, cậu kiểm tra tài khoản xem nhận được chưa nhé.",benign,1,,handlabeled,0.0558,benign,0,TN
+"Ê, mày còn giữ ảnh giấy tờ hôm trước không? Gửi tao xin với nhé, tao đang cần bản scan để làm hồ sơ. Nếu chưa scan thì chụp rõ hai mặt gửi qua Zalo cũng được, không cần công chứng đâu. Có gì tao báo lại sau nhé.",benign,1,,handlabeled,0.455,benign,0,TN
+"Ê, xem thử video này đi, hay phết, hôm nào mình xem cùng nhé",benign,1,,handlabeled,0.1773,benign,0,TN
+"Đây là vị trí quán ăn hôm trước mình nói với cậu này, nằm ngay gần trường thôi. Cậu mở bản đồ xem nhé, dễ tìm lắm.",benign,1,,handlabeled,0.4213,benign,0,TN
+"Mình gửi link Google Drive chứa tài liệu nhóm đây nhé, mọi người xem ngay phần được phân công để mai còn sửa.",benign,1,,handlabeled,0.0293,benign,0,TN
+"Xem hộ tao tin tuyển dụng này, lương thế ổn không?",benign,1,,handlabeled,0.5713,benign,0,TN
+"Tớ gửi cậu link đăng kí buổi hội thảo của trường này, cậu xem gấp nhé, hình như tối nay hết hạn đăng ký rùi.",benign,1,,handlabeled,0.3096,benign,0,TN
+"Minh gui ca nhom playlist nay nhe https://open.spotify.com/genre/chill, moi nguoi luu lai, luc nao ngoi lam viec hay chay deadline thi mo nghe cho do buon ngu.",benign,1,,handlabeled,0.3643,benign,0,TN
+Tao tìm được link dịch vụ công rồi https://dichvucong.gov.vn,benign,1,,handlabeled,0.4423,benign,0,TN
+"Cậu điền giúp mình cái khảo sát của lớp nhé: https://forms.google.com. Cô nhờ tổng hợp ý kiến về lịch học, cuối tuần này mình gửi lại cho cô.",benign,1,,handlabeled,0.2485,benign,0,TN
+"Anh vừa thấy video này hướng dẫn làm món gà nướng hay lắm, tối về hai anh em xem rồi làm thử nhé.",benign,0,,handlabeled,0.2514,benign,0,TN
+"Mình gửi vị trí quán ăn trưa nay nhé: https://maps.google.com/?q=phở+Lý+Quốc+Sư+Hà+Nội. Quán này hôm trước mình ăn thử thấy cũng ngon, giá cả hợp lý. Tầm 12 giờ mọi người qua đấy luôn nhé, mình ra trước giữ chổ cho cả phòng.",benign,1,,handlabeled,0.1465,benign,0,TN
+"Me gui link tai lieu cua nhom day https://drive.google.com, con xem ho me nhe.",benign,1,,handlabeled,0.4213,benign,0,TN
+"Chị đang định mua cái bàn làm việc trên Chợ Tốt này https://www.chotot.com, em xem thử giá như thế có đắt không, chị không rành mấy món này.",benign,1,,handlabeled,0.7477,scam,1,FP
+"Trường có mở lớp tiếng Anh buổi tối đấy, bạn xem lịch rồi đăng ký học cùng mình nhé: https://forms.google.com.",benign,1,,handlabeled,0.2413,benign,0,TN
+Ngân hàng: Mã OTP của quý khách là 582913. Không chia sẻ mã này.,benign,1,,handlabeled,0.0287,benign,0,TN
+Ví điện tử TB: Đơn hàng có mã vận đơn VD123456 dự kiến giao từ 14h đến 16h hôm nay. Quý khách chú ý ĐT nhé.,benign,1,,handlabeled,0.1413,benign,0,TN
+📢 Phòng Đào tạo nhắc lịch học bù vào 8 giờ sáng mai tại phòng B305. Sinh viên vui lòng xác nhận tham gia trước 21 giờ tối nay nhé.,benign,1,,handlabeled,0.1385,benign,0,TN
+Em nhận đủ 150.000 đồng rồi ạ.,benign,1,,handlabeled,0.5229,benign,0,TN
+Gói giao hàng tiết kiệm tháng của quý khách sẽ hết hạn vào ngày 30/11. Phí gia hạn là 99.000 đồng. Quý khách có thể gia hạn trực tiếp trên ứng dụng.,benign,1,,handlabeled,0.6775,spam,1,FP
+SIM quý khách đặt đã được chuyển cho nhân viên giao hàng. Vui lòng xác nhận địa chỉ và giờ nhận SIM.,benign,1,,handlabeled,0.3843,benign,0,TN
+"Phòng khám TB: Mã xác minh đăng nhập tài khoản đặt lịch khám của quý khách là 648291, có hiệu lực trong 5 phút. Đây là mã OTP được gửi theo yêu cầu vừa thực hiện. Vui lòng ko chia sẻ mã này với bất kỳ ai.",benign,1,,handlabeled,0.0062,benign,0,TN
+🔔 Ngân hàng: Hóa đơn tiền điện 325.000 đồng sắp đến hạn thanh toán.,benign,1,,handlabeled,0.7701,scam,1,FP
+"Mã OTP xác thực thanh toán qua ngân hàng cho thuê bao của quý khách là 725083. Không chia sẻ mã này với bất kỳ ai, kể cả nhân viên nhà mạng.",benign,1,,handlabeled,0.0145,benign,0,TN
+"Phòng khám thông báo đơn thuốc của quý khách có mã vận đơn PK260815, dự kiến giao từ 15 giờ đến 17 giờ hôm nay.",benign,1,,handlabeled,0.0611,benign,0,TN
+"May dang o dau day, ra quan nuoc ngoi voi tao ti khong?",benign,1,,handlabeled,0.1712,benign,0,TN
+"Ban con giu file huong dan lam bao cao hom truoc khong, gui minh xin voi. Minh dang lam den doan tong hop so lieu 😅",benign,1,,handlabeled,0.3221,benign,0,TN
+hom nay me nau canh chua voi ca ran day em xem may gio ve duoc thi bao chi nhe ca nha dang doi em ve an com cung,benign,1,,handlabeled,0.1441,benign,0,TN
+Tan hoc di an khong cau?,benign,1,,handlabeled,0.1223,benign,0,TN
+"Anh con chut viec chua xong o cong ty, chac den muon tam 20 phut mat 😭 Em cu goi do an truoc di nhe, khong can doi anh dau.",benign,1,,handlabeled,0.1634,benign,0,TN
+may ck ho tao 80k tien ship voi app ngan hang cua tao dang loi ti ve tao gui lai,benign,1,,handlabeled,0.8077,scam,1,FP
+"Minh gui ban link tai lieu huong dan lam bao cao ben phong ke toan moi cap nhat nhe: https://drive.google.com. Ban xem ky phan mau bao cao thang giup minh, co vai cho thay doi so voi thang truoc. Cho nao chua ro thi mai qua ban minh trao doi them.",benign,1,,handlabeled,0.3536,benign,0,TN
+"Chi sap ngap trong deadline roi, toi nay lai phai thuc khuya 😭",benign,1,,handlabeled,0.2248,benign,0,TN
+ban dang o tang may the minh vua xuong sanh cong ty hay la gap nhau o quan ca phe ben canh cho tien trao doi,benign,1,,handlabeled,0.7251,scam,1,FP
+Em con giu tai lieu on thi tieng Anh dot truoc khong? Gui cho chi xin de tham khao voi.,benign,1,,handlabeled,0.563,benign,0,TN
+Em gửi anh thông tin khóa học kế toán online đang ưu đãi: https://khoahoc.example/kt,spam,0,,handlabeled,0.9911,scam,1,TP
+"Em bên trung tâm chăm sóc da ạ, bên em đang có CT giảm 30% các dòng mỹ phẩm dưỡng da cho khách mới.",spam,0,,handlabeled,0.9668,spam,1,TP
+Bên em mới về mấy mẫu giày thể thao đẹp lắm ạ 👟 Chị cần em gửi ảnh và giá tham khảo nhé.,spam,1,,handlabeled,0.995,spam,1,TP
+"Bên mình có nhận vệ sinh, bảo dưỡng điều hòa tại nhà, giá từ 150.000 đồng một máy. Anh chị có nhu cầu thì nhắn mình, bên mình có thợ qua cả cuối tuần.",spam,0,,handlabeled,0.7357,spam,1,TP
+Anh cần thiết kế logo hôm trước đúng không ạ? https://thietke.example/logo,spam,0,,handlabeled,0.6776,scam,1,TP
+"Bên em đang có mấy máy iPhone cũ giá khá mềm, anh cần tầm bao nhiêu tiền để em tư vấn ạ?",spam,0,,handlabeled,0.8866,spam,1,TP
+TT bên em có nhận đặt bánh SN.,spam,0,,handlabeled,0.7579,spam,1,TP
+"Bên em đang tuyển học viên lớp lái xe tháng tới ạ 🚗 Có lịch học cuối tuần cho người đi làm, anh quan tâm thì em gửi học phí và lịch học cụ thể nhé.",spam,1,,handlabeled,0.9214,spam,1,TP
+"Shop mình mới nhập bộ sách ôn thi, bạn xem thử nhé: https://sachonthi.example/sach",spam,0,,handlabeled,0.5249,benign,0,FN
+"Chị Hương phải không ạ? Hiện phòng gym bên em có chương trình tập thử miễn phí 3 buổi, không biết cuối tuần này chị có tiện ghé qua không ạ?",spam,0,,handlabeled,0.47,benign,0,FN
+"Shop mình có khóa học Excel online dành cho người mới, giá 199k nhé.",spam,0,,handlabeled,0.8977,spam,1,TP
+"Chị Mai ơi, hôm trước chị hỏi kem chống nắng đúng ko ạ? Bên em vừa về thêm hàng rồi nhé.",spam,0,,handlabeled,0.1937,benign,0,FN
+Bên em mới về bộ nồi inox giá 299.000 đồng 🍳 Chị xem mẫu và kích thước ở đây nhé: https://giadung.example/noi,spam,1,,handlabeled,0.8746,spam,1,TP
+"Em bên trung tâm vệ sinh nhà cửa ạ. Bên em có nhận dọn nhà theo giờ, giá từ 70.000 đồng một giờ. Nếu chị có nhu cầu thì liên hệ em nhé.",spam,0,,handlabeled,0.9523,spam,1,TP
+"Bên em nhận thiết kế website bán hàng, anh có nhu cầu không ạ?",spam,0,,handlabeled,0.6988,spam,1,TP
+"Shop mình còn vài chiếc Samsung cũ giá dưới 2 triệu, máy dùng ổn, có bảo hành 3 tháng nhé.",spam,0,,handlabeled,0.5793,benign,0,FN
+Chị đặt bánh SN đúng ko ạ? https://tiembanh.example/menu,spam,0,,handlabeled,0.6511,benign,1,TP
+"Bên em sắp mở lớp nấu ăn gia đình vào tối thứ Bảy 🍳 Học trực tiếp tại bếp, nguyên liệu có sẵn. Chị quan tâm thì em gửi lịch học nhé.",spam,1,,handlabeled,0.9364,spam,1,TP
+"Em bên trung tâm ôn thi, hiện có bán bộ đề luyện thi mới ạ.",spam,0,,handlabeled,0.8684,spam,1,TP
+"Chào anh/chị bên em đang chương trình ưu đãi lấy cao răng và kiểm tra răng miệng miễn phí. Phòng khám có làm việc cả thứ Bảy và Chủ nhật, nếu chị quan tâm thì em gửi bảng giá để chị tham khảo nhé.",spam,0,,handlabeled,0.9527,spam,1,TP
+Trung tâm bên em đang tuyển sinh lớp tiếng Anh online ạ: https://tienganh.example/dangky,spam,0,,handlabeled,0.9934,scam,1,TP
+"Bên em đang có combo sữa rửa mặt với kem dưỡng giảm 20%, chị có muốn xem bảng giá ko ạ?",spam,0,,handlabeled,0.9155,spam,1,TP
+Shop mình vừa về thêm mấy mẫu áo khoác mùa đông 🧥 Bạn thích màu nào thì mình gửi ảnh thật cho xem nhé.,spam,1,,handlabeled,0.9256,spam,1,TP
+"Anh Tuấn ơi, có phải anh hỏi dịch vụ chuyển nhà hôm qua không ạ? Bên em có xe tải nhỏ, nhận chuyển đồ cả cuối tuần, giá tính theo quãng đường ạ.",spam,0,,handlabeled,0.6603,spam,1,TP
+"Bên em nhận chạy quảng cáo, anh xem qua các gói dịch vụ nhé: https://quangcao.example/goi",spam,0,,handlabeled,0.8092,scam,1,TP
+"Em bên trung tâm điện thoại cũ ạ, hiện có một số máy thanh lý từ 1,5 triệu, anh có muốn xem mẫu không?",spam,0,,handlabeled,0.7954,scam,1,TP
+🔥 Shop giảm 20–50% đến hết tuần nhé!,spam,1,,handlabeled,0.9875,spam,1,TP
+"Bạn còn 350 điểm tích lũy tại cửa hàng mình nhé. Từ nay đến cuối tháng, bạn có thể dùng điểm để đổi quà hoặc trừ trực tiếp vào hóa đơn mua hàng.",spam,0,,handlabeled,0.7886,spam,1,TP
+"Mừng khai trương chi nhánh mới, trung tâm tặng voucher 200k: https://dienmay.example/voucher",spam,0,,handlabeled,0.9838,scam,1,TP
+"Cuối tuần này, hệ thống siêu thị CBD triển khai chương trình mua 5 tặng 1 cho các mặt hàng sữa, nước giặt và đồ dùng gia đình. Chương trình áp dụng vào thứ Bảy và Chủ nhật tại tất cả chi nhánh.",spam,0,,handlabeled,0.8974,spam,1,TP
+"Mừng 20/10, quán giảm 30% toàn bộ đồ uống cho các bạn nữ nha!",spam,0,,handlabeled,0.8537,spam,1,TP
+Lâu rồi chưa thấy bạn ghé quán 😊 Quán gửi riêng khách quen ưu đãi giảm 20% khi gọi món cuối tuần này nhé!,spam,1,,handlabeled,0.7308,spam,1,TP
+"Bên mình đang có vé xem phim đồng giá 45.000 đồng vào cuối tuần, bạn xem lịch chiếu tại https://rapchieu.example/lichchieu nhé.",spam,0,,handlabeled,0.9176,spam,1,TP
+"Cửa hàng điện máy GG giảm đến 39% các mặt hàng tivi, tủ lạnh và máy giặt. Hỗ trợ trả góp lãi suất 0% cho khách hàng mua sắm trong tuần này.",spam,0,,handlabeled,0.9099,spam,1,TP
+Shop mình đang giảm giá từ 20–50% đến hết Chủ nhật này nhé.,spam,0,,handlabeled,0.9705,spam,1,TP
+"Trung tâm điện máy TB: Quý khách có 500 điểm tích lũy, có thể đổi quà tại quầy CSKH nhé.",spam,0,,handlabeled,0.8273,spam,1,TP
+"🎉 Mừng siêu thị mới, tặng voucher: https://sieuthi.example/qua",spam,1,,handlabeled,0.9692,scam,1,TP
+"Cuối tuần này ghé quán uống cà phê nhé! Từ 9 giờ sáng đến 12 giờ trưa, khách mua một ly bất kỳ sẽ được tặng thêm một ly cùng loại.",spam,0,,handlabeled,0.4097,benign,0,FN
+"Black Friday, cửa hàng giảm 40% toàn bộ sản phẩm trong ba ngày.",spam,0,,handlabeled,0.9594,scam,1,TP
+"Quán mình vừa bổ sung thêm mấy món mới vào thực đơn. Nhân dịp này, mình gửi tặng khách quen một phần bánh miễn phí khi gọi đồ uống từ nay đến hết Chủ nhật. Bạn có thời gian thì ghé quán thưởng thức nhé!",spam,0,,handlabeled,0.8335,spam,1,TP
+"Mua hàng tại TT điện máy, nhận ưu đãi vé xem phim 50%: https://dienmay.example/vephim",spam,0,,handlabeled,0.8797,scam,1,TP
+"🛒 Hệ thống siêu thị giảm đến 35% các sản phẩm điện máy, hỗ trợ trả góp 0% đến hết tháng này.",spam,1,,handlabeled,0.8727,spam,1,TP
+Trung tâm điện máy giảm giá từ 20–50% các sản phẩm gia dụng và thiết bị điện tử đến hết Chủ nhật này.,spam,0,,handlabeled,0.971,spam,1,TP
+"Quý khách có thể sử dụng điểm tích lũy để đổi lấy các phiếu giá và mua sắm thả ga ở cửa hàng, mời quý khách hàng tới cửa hàng để hưởng ưu đãi.",spam,0,,handlabeled,0.806,spam,1,TP
+"Mừng khai trương quán mới, tặng bạn voucher giảm 30%: https://caphe.example/khaitruong",spam,0,,handlabeled,0.9905,scam,1,TP
+"Cuối tuần này shop có CT mua 1 tặng 1 cho các mẫu áo thun, mn tranh thủ ghé lựa đồ nha!",spam,0,,handlabeled,0.8843,spam,1,TP
+"🔥 Căn hộ giảm 40%, đăng ký xem ngay!",spam,1,,handlabeled,0.961,spam,1,TP
+Em bên ngân hàng ạ. Hiện có chương trình ưu đãi giảm tới 50% phí bảo hiểm sức khỏe năm đầu. Anh đăng ký tư vấn sớm để được hưởng mức ưu đãi này nhé.,spam,1,,handlabeled,0.9896,spam,1,TP
+"Đăng ký mở thẻ tín dụng ngay, miễn phí thường niên năm đầu: https://thetindung.example/dangky",spam,1,,handlabeled,0.9909,spam,1,TP
+"Em đang hỗ trợ hồ sơ vay tiêu dùng từ 20 đến 200 triệu, lãi suất ưu đãi chỉ từ 0,5% mỗi tháng, xét duyệt nhanh trong ngày và không thu phí trước. Anh có nhu cầu thì đăng ký sớm giúp em, chương trình chỉ áp dụng hết tuần này ạ.",spam,1,,handlabeled,0.9528,spam,1,TP
+"Đăng ký mở TK chứng khoán ngay, ưu đãi miễn phí giao dịch 2 năm.",spam,1,,handlabeled,0.969,spam,1,TP
+"🛵 Bên em đang có chương trình mua xe máy trả góp lãi suất 0%, anh đăng ký sớm để giữ ưu đãi nhé!",spam,1,,handlabeled,0.946,spam,1,TP
+"Ngân hàng đang có gói vay mua nhà lãi suất từ 3,9%/năm, anh đăng ký tư vấn sớm nhé: https://vaynhadat.example/uutdai",spam,1,,handlabeled,0.8688,spam,1,TP
+"Chào anh, bên em có nhận thiết kế nội thất và sửa chữa nhà trọn gói, hỗ trợ trả góp trong 12 tháng. Anh có nhu cầu thì em gửi bảng giá tham khảo ạ.",spam,0,,handlabeled,0.9537,spam,1,TP
+"Bên em có gói bảo hiểm ô tô giá tốt, anh cần tư vấn không?",spam,0,,handlabeled,0.8309,spam,1,TP
+"Chào anh, bên em có căn hộ 2PN giá từ 2 tỷ, cuối tuần này anh có muốn qua xem nhà mẫu ko ạ?",spam,0,,handlabeled,0.9712,spam,1,TP
+Tư vấn bảo hiểm sức khỏe miễn phí 💙 https://baohiem.example/tuvan,spam,1,,handlabeled,0.9899,spam,1,TP
+"Bên em có liên kết với ngân hàng hỗ trợ khách hàng mở thẻ tín dụng, miễn phí thường niên năm đầu. Anh quan tâm thì em gửi thông tin các loại thẻ ạ.",spam,0,,handlabeled,0.9884,spam,1,TP
+"Bên em hỗ trợ vay tiêu dùng lãi thấp, giải ngân nhanh, không thu phí trước.",spam,0,,handlabeled,0.8821,scam,1,TP
+"Chào anh/chị, em là nhân viên ngân hàng ABC. Hiện bên em đang hỗ trợ mở tài khoản chứng khoán miễn phí và có nhân viên hướng dẫn giao dịch cho khách hàng mới. Anh/chị quan tâm em gửi thêm thông tin để tham khảo ạ.",spam,0,,handlabeled,0.9802,scam,1,TP
+"Bên em bán xe máy trả góp, a xem mẫu nhé: https://xemay.example/tragop",spam,0,"lần gán lại ra scam; chốt spam: chào bán xe, link không dẫn tới đăng nhập hay thanh toán",handlabeled,0.8895,spam,1,TP
+"🏡 Em có gói vay mua nhà ưu đãi lãi suất trong 12 tháng đầu, anh cần em tính thử khoản trả hàng tháng nhé!",spam,1,,handlabeled,0.8621,spam,1,TP
+"Đại lý bên em có đối tác chuyên sửa nhà, làm nội thất trả góp. Anh cần thì em giới thiệu đơn vị thi công.",spam,0,,handlabeled,0.6338,benign,1,TP
+"Chào bạn, mình đang xây dựng nhóm học tiếng Anh miễn phí, có tài liệu và luyện giao tiếp mỗi tối. Thành viên mới chỉ cần giới thiệu thêm hai người cùng tham gia nhé.",spam,1,,handlabeled,0.9824,spam,1,TP
+Thành viên mới nhớ theo dõi trang để nhận tài liệu miễn phí: https://congdong.example/follow,spam,1,,handlabeled,0.8432,scam,1,TP
+"Anh bình chọn giúp bài thi bên em với ạ, bình chọn xong sẽ được nhận một buổi tư vấn miển phí nhé.",spam,1,,handlabeled,0.9327,spam,1,TP
+Gioi thieu ban be nhan thuong ne!,spam,1,,handlabeled,0.9622,spam,1,TP
+"Lâu lắm rồi không nói chuyện, dạo này cậu thế nào? Chủ nhật bên mình có workshop về kỹ năng giao tiếp miễn phí, cậu rủ thêm một người bạn đến tham gia nhé.",spam,1,,handlabeled,0.4454,benign,0,FN
+Mời bạn vào nhóm Zalo chia sẻ kiến thức chứng khoán miễn phí: https://dautu.example/nhom,spam,1,,handlabeled,0.9559,scam,1,TP
+"Admin thông báo chương trình dành cho thành viên trong nhóm. Mọi người tải ứng dụng về máy, khi đăng ký nhớ nhập mã giới thiệu NHOM88 để nhận 50 điểm thưởng. Điểm này có thể dùng để đổi voucher mua sắm khi đủ điều kiện nhé.",spam,1,"tải app, nhập mã giới thiệu: spam theo guide; gần scam nên hard=1",handlabeled,0.9395,spam,1,TP
+Chị dùng thử sản phẩm miển phí rồi tham gia bán hàng cùng em nhé.,spam,0,,handlabeled,0.9653,spam,1,TP
+"Dot nay minh co ban them hat dieu rang muoi, ban muon an thu thi minh de cho mot goi nhe.",spam,1,,handlabeled,0.4558,benign,0,FN
+"Em mời anh tham gia nhóm luyện tiếng Anh giao tiếp, mỗi ngày đều có bài tập và tài liệu miễn phí: https://hoctienganh.example/nhom",spam,0,,handlabeled,0.9729,scam,1,TP
+"Mình mới lập một trang chia sẻ các món ăn tự nấu, bạn vào tìm rồi bấm theo dõi ủng hộ mình nhé. Rảnh thì giới thiệu thêm cho bạn bè giúp mình với.",spam,1,"người quen nhờ bình chọn, guide xếp spam",handlabeled,0.8794,spam,1,TP
+Cậu bình chọn giúp mình bài dự thi này nhé!,spam,1,"người quen nhờ bình chọn, guide xếp spam",handlabeled,0.4386,benign,0,FN
+"Bên em đang có chương trình giới thiệu bạn bè nhận thưởng 100k mỗi lượt đăng kí thành công, anh quan tâm không ạ?",spam,0,,handlabeled,0.9367,scam,1,TP
+Dang ky workshop mien phi nhe: https://workshop.example/thamgia,spam,1,,handlabeled,0.9156,scam,1,TP
+Bên em có nhóm Telegram chuyên chia sẻ thông tin thị trường chứng khoán và cơ hội đầu tư mỗi ngày. Anh muốn tìm hiểu thêm thì em mời vào nhóm tham khảo ạ.,spam,0,,handlabeled,0.9342,scam,1,TP
+Bạn tải ứng dụng rồi nhập mã VIET25 của mình để nhận điểm nhé.,spam,0,,handlabeled,0.2715,benign,0,FN
+"Lâu rồi không gặp, dạo này cậu làm ở đâu thế? Mình đang bán thêm mấy dòng sản phẩm chăm sóc da, bên mình có chính sách hoa hồng khi giới thiệu khách và thành viên mới. Cậu cứ dùng thử sản phẩm xem sao, nếu thích thì làm cùng mình.",spam,0,,handlabeled,0.737,scam,1,TP
+"Shop moi ve nhieu mau dep, ai can bao gia thi ib em: https://muasam.example/hangmoi",spam,1,,handlabeled,0.9227,spam,1,TP
+"🔥 Sale soc hom nay, hang dong gia tu 49k, giam toi 70%. Ban muon xem mau thi nhan minh nhe!",spam,1,,handlabeled,0.9705,spam,1,TP
+shop moi lap nhom rieng de cap nhat hang moi va ma giam gia ban vao nhom cho vui nhe,spam,1,,handlabeled,0.9773,spam,1,TP
+"Chao ban, ben minh sap mo lop Excel online cho nguoi di lam, hoc vao buoi toi. Ban co nhu cau thi minh gui chuong trinh hoc va hoc phi de tham khao nhe.",spam,1,,handlabeled,0.9624,spam,1,TP
+Shop co ho tro mo the tin dung mien phi nam dau 💳 https://the.example/dangky,spam,1,,handlabeled,0.9944,spam,1,TP
+ben em dang mo ban dat nen gan khu cong nghiep anh co nhu cau thi em gui bang gia tham khao a,spam,1,,handlabeled,0.9588,spam,1,TP
+Shop can tuyen cong tac vien ban hang.,spam,1,,handlabeled,0.9499,scam,1,TP
+"📱 Ben em dang co goi data 120GB chi 89k/thang, dung thoai mai ca ngay. Anh dang dung mang nao thi bao em kiem tra xem co dang ky duoc khong nhe.",spam,1,,handlabeled,0.8328,spam,1,TP
+ben em co nhieu mau gia re anh can thi ib em nhe https://muahang.example/sanpham,spam,1,,handlabeled,0.9732,spam,1,TP
+"Admin bao ca nha, toi nay tu 8 gio se co dot xa kho giam gia den 80%. Nhieu mon chi con vai chuc nghin, minh se dang anh va gia tung mon trong nhom. Ai ung mon nao thi binh luan ngay duoi bai dang nhe.",spam,1,,handlabeled,0.6143,spam,0,FN
+Anh vao nhom ben em de cap nhat cac uu dai moi nhe 😊,spam,1,,handlabeled,0.856,spam,1,TP
+admin sap mo lop hoc photoshop co ban ai muon hoc thi nhan rieng minh de lay lich hoc nhe,spam,1,,handlabeled,0.7037,spam,1,TP
+Ben em dang ho tro mo the tin dung khong mat phi thuong nien nam dau. Anh tham khao tai day nhe: https://thebank.example/tuvan,spam,1,,handlabeled,0.934,scam,1,TP
+"🏡 Admin gui ca nha thong tin dot mo ban can ho moi, co ho tro tra gop dai han. Ai dang tim nha thi nhan rieng admin de xem bang gia nhe.",spam,1,,handlabeled,0.9742,spam,1,TP
+ben em dang tuyen nhan vien ban hang online chi co quan tam khong,spam,1,,handlabeled,0.9525,scam,1,TP
+Admin co goi data 4GB/ngay chi 90k/thang. Thanh vien nao muon dang ky thi nhan rieng minh bao nhe.,spam,1,,handlabeled,0.8088,spam,1,TP
+"Hang gia re, ib em nhe 🛍️ https://hangre.example/mau",spam,1,,handlabeled,0.9335,scam,1,TP
+shop xa het lo hang cu giam toi 70% tu gio den toi mai nha moi nguoi nhieu mau chi con 39k ai can thi nhan shop gui anh nhe,spam,1,,handlabeled,0.9078,spam,1,TP
+Ban co muon vao kenh chuyen san ma giam gia cung minh khong?,spam,1,,handlabeled,0.8086,scam,1,TP
+"Shop sap mo lop hoc lam banh online cho cac ban muon tu lam banh tai nha 🎂 Hoc phi 299k, co video huong dan tung mon va cong thuc kem theo. Ban nao lam chua thanh cong cu gui anh cho shop, minh se huong dan them nhe.",spam,1,,handlabeled,0.9021,spam,1,TP
+"Tớ Minh đây, mới đổi số. Cậu chuyển giúp tớ 300k nhé. STK 0001234567, MB, NGUYEN VAN MINH.",scam,1,,handlabeled,0.3591,benign,0,FN
+"Dì cần mượn 500k, cháu click vào đây để chuyển cho dì https://lienhe.example/",scam,1,,handlabeled,0.9281,scam,1,TP
+Anh vừa bị ngã xe phải đi viện mà trong người không có tiền. E chuyển cho a 5tr đóng tiền viện với. Stk 888888888 ngân hàng mb.,scam,1,,handlabeled,0.8829,scam,1,TP
+"Chú đang họp, nhờ cháu thanh toán cho đối tác 5 triệu. STK 0000001234, ngân hàng ABC, NGUYEN VAN A.",scam,1,,handlabeled,0.8394,scam,1,TP
+"Tớ Nam đây, mua hộ thẻ 200k, mai tớ trả nhé: https://thecao.example/mua",scam,1,,handlabeled,0.1378,benign,0,FN
+"Cháu ơi, dì vừa đăng ký tài khoản nhưng nhập nhầm số điện thoại của cháu. Nếu có tin nhắn chứa mã xác nhận thì báo dì biết nhé.",scam,1,,handlabeled,0.2559,benign,0,FN
+"tớ mượn 800k đóng trọ, STK 0000000123, NH ABC, TRAN VAN A.",scam,1,cần ngữ cảnh người gửi,handlabeled,0.2583,benign,0,FN
+"Cháu ơi, chú muốn nhờ cháu nhận hộ một khoản tiền qua tài khoản 😊 Thông tin: https://giaodich.example/nhantien",scam,1,,handlabeled,0.6911,scam,1,TP
+"Tớ đổi số rồi, chuyển hộ 700k, STK 0000123456, ngân hàng ABC.",scam,1,,handlabeled,0.2825,benign,0,FN
+"Anh đang cần vay 5 triệu, gọi anh nhé.",scam,1,cần ngữ cảnh người gửi,handlabeled,0.9707,scam,1,TP
+"Mẹ cấp cứu, cần 8 triệu. STK 0000000000, ngân hàng An Phúc.",scam,1,,handlabeled,0.895,scam,1,TP
+"Em thanh toán hộ đối tác 10tr, STK 0000001234, NH An Phúc, giữ kín nhé.",scam,1,,handlabeled,0.8837,scam,1,TP
+"Mua hộ thẻ 200k, mai trả nhé 😅",scam,1,cần ngữ cảnh người gửi,handlabeled,0.3666,benign,0,FN
+"Em ơi, anh nhập nhầm số điện thoại của em khi đăng ký bên https://dangky.example/taikhoan. Em kiểm tra xem có tin nhắn OTP không nhé.",scam,1,,handlabeled,0.8947,scam,1,TP
+"Tớ đang thiếu 2 triệu tiền học, tài khoản mới: 0000001234, ngân hàng An Phúc.",scam,1,cần ngữ cảnh người gửi,handlabeled,0.7225,scam,1,TP
+"Em ơi, anh có khoản tiền bên đối tác chuẩn bị thanh toán. Anh muốn nhờ em nhận hộ qua tài khoản cá nhân, khi nào gặp anh sẽ trao đổi thêm.",scam,1,,handlabeled,0.9513,scam,1,TP
+"Dì đổi số rồi, cần 500k, STK 0000000123 ngân hàng TT ,chuyển nhanh cho dì nhé đang gấp.",scam,1,,handlabeled,0.3613,benign,0,FN
+"Ben minh dang tuyen cong tac vien online, cong viec chu yeu la tuong tac video, hoa hong tinh theo nhiem vu.",scam,1,"lần gán lại ra spam; chốt scam theo hậu quả: CTV tương tác video, hoa hồng theo nhiệm vụ",handlabeled,0.9452,scam,1,TP
+"Admin tuyển cộng tác viên làm tại nhà, thu nhập tốt, chỉ cần điện thoại.",scam,1,,handlabeled,0.8599,scam,1,TP
+"Nạp trước để mở nhiệm vụ, hoàn gấp đôi.",scam,1,,handlabeled,0.9801,scam,1,TP
+"Admin tuyển cộng tác viên kiểm đơn online, việc nhẹ lương cao, chỉ cần có điện thoại liên hệ ngay để biết thêm thông tin..",scam,0,,handlabeled,0.9601,scam,1,TP
+"Tuyển người làm online, lương trả hằng ngày, bạn muống tham gia nhóm không?",scam,1,"lần gán lại ra spam; chốt scam theo hậu quả: làm online, lương hằng ngày, vào nhóm",handlabeled,0.8035,scam,1,TP
+Admin thong bao thu phi dong phuc truoc khi nhan viec.,scam,1,,handlabeled,0.5022,benign,0,FN
+"Chào bạn, bên mình đang tuyển cộng tác viên đặt hàng hưởng hoa hồng. Mình gửi kèm ảnh thu nhập để bạn tham khảo.",scam,0,,handlabeled,0.957,scam,1,TP
+"Công ty tuyển cộng tác viên tương tác video, hoa hồng cao mỗi ngày.",scam,0,,handlabeled,0.9304,scam,1,TP
+"Bên em đang tuyển nhân viên làm việc tại nhà, không yêu cầu kinh nghiệm, chỉ cần điện thoại. Thu nhập tính theo ngày. Thông tin tuyển dụng: https://vieclam.example/tuyendung",scam,0,,handlabeled,0.9891,scam,1,TP
+"Nạp tiền nhận nhiệm vụ, hoàng trả gấp đôi.",scam,0,,handlabeled,0.9733,scam,1,TP
+"Ben em dang tuyen cong tac vien xu ly don hang online cho san thuong mai dien tu, khong can kinh nghiem.",scam,1,,handlabeled,0.9023,scam,1,TP
+"Tuyển cộng tác viên online, việc nhẹ, trả lương theo ngày: https://vieclam.example/nhom",scam,0,,handlabeled,0.9866,scam,1,TP
+"Phí hồ sơ 300k, thu trước khi nhận việc.",scam,0,,handlabeled,0.7483,scam,1,TP
+Bên mình có nhóm forex cam kết lãi ngày.,scam,1,,handlabeled,0.664,scam,1,TP
+Dạo này bạn ổn ko? Mình có nhóm VIP về đầu tư: https://dautu.example/vip,scam,1,,handlabeled,0.5975,scam,0,FN
+Nhóm VIP có kèo coin chắc thắng nhé 📈,scam,1,,handlabeled,0.2948,benign,0,FN
+"Hồ sơ vay của anh đã được duyệt, khoản vay chỉ được giải ngân sau khi hoàn tất phí bảo hiểm.",scam,1,,handlabeled,0.9367,scam,1,TP
+"Anh thấy lợi nhuận cao lắm,https://dautu.example em click vào đây nạp thêm 200k để rút toàn bộ số tiền nhé.",scam,1,,handlabeled,0.9918,scam,1,TP
+"Mình gửi bạn xem ảnh kết quả giao dịch mấy hôm nay nhé. Đây, lợi nhuận cực cao. Bạn tham gia với mình nhé.",scam,1,,handlabeled,0.8381,spam,1,TP
+Nhóm VIP có dự án chia lãi hàng tháng nhé.,scam,1,,handlabeled,0.315,benign,0,FN
+Nói chuyện với em mấy hôm nay anh thấy rất vui 😊 Anh đang tìm hiểu một dự án đầu tư: https://duan.example/thongtin,scam,1,,handlabeled,0.898,scam,1,TP
+"Tài khoản đầu tư bị đóng băng, yêu cầu nộp phí mở khóa.",scam,0,,handlabeled,0.9706,scam,1,TP
+"Mời bạn đầu tư coin, cam kết lãi 2%/ngày.",scam,0,,handlabeled,0.828,scam,1,TP
+Hôm nay bạn rảnh không? Mình giới thiệu sàn đầu tư này dễ kiếm lắm.,scam,0,,handlabeled,0.7678,scam,1,TP
+"Em tham gia nhóm VIP này đi, đa số toàn kèo coin tỷ lệ thắng cực cao.",scam,0,,handlabeled,0.6547,scam,1,TP
+"Vay online nhanh, đóng phí bảo hiểm trước nhé 😊",scam,1,,handlabeled,0.7176,spam,1,TP
+"Admin thông báo: Gói VIP cam kết lợi nhuận 30%, hệ thống yêu cầu nạp thêm để rút vốn: https://dautu.example/rutvon",scam,0,,handlabeled,0.9976,scam,1,TP
+Mình gửi bạn xem ảnh lợi nhuận trên tài khoản đầu tư hôm nay nhé.,scam,0,,handlabeled,0.8546,scam,1,TP
+"Chào anh, bên em đang có dự án kêu gọi góp vốn, dự kiến chia lợi nhuận định kỳ hằng tháng. Em gửi thông tin dự án để anh tham khảo nhé.",scam,0,,handlabeled,0.8469,spam,1,TP
+"Em biết dự án này có tiềm năng lắm, em hỗ trợ anh để anh có 1 suất góp vốn đầu tư nhé.",scam,0,,handlabeled,0.9164,spam,1,TP
+Ngan hang thong bao tai khoan cua quy khach da bi khoa tam thoi. Vui long lien he de xac minh thong tin.,scam,1,,handlabeled,0.865,scam,1,TP
+Nhà mạng thông báo: Hủy giao dịch bất thường cần xác thực OTP.,scam,1,,handlabeled,0.3411,benign,0,FN
+"Ví bị giới hạn, cập nhật tại https://vidientu.example/capnhat",scam,1,,handlabeled,0.9831,scam,1,TP
+"SIM bị khóa, ví điện tử cần xác thực lại.",scam,1,,handlabeled,0.5451,scam,0,FN
+"Điểm thưởng của quý khách sắp hết hạn, đăng nhập đổi qùa: https://diemthuong.example/doiqua",scam,0,,handlabeled,0.9757,scam,1,TP
+"No phi 150k, dich vu se bi khoa: https://nganhang.example/thanhtoan",scam,1,,handlabeled,0.9905,scam,1,TP
+"Nhà mạng thông báo: Quý khách chưa cập nhật thông tin căn cước, thuê bao có thể bị tạm khóa. Vui lòng xác thực lại.",scam,0,,handlabeled,0.4547,benign,0,FN
+"Ngân hàng phát hiện giao dịch bất thường trên tài khoản của quý khách. Vui lòng gọi 09xxxxxxxx để được giải quyết, tránh rủi ro không đáng có.",scam,0,,handlabeled,0.7489,scam,1,TP
+Ví điện tử thông báo: Tài khoản của quý khách cần cập nhật ứng dụng bảo mật. Phiên bản mới được cung cấp ngoài kho ứng dụng chính thức tại https://baomat.example/capnhat.,scam,0,,handlabeled,0.8226,scam,1,TP
+"Tài khoản bị khóa, xác minh thôg tin: https://nganhang.example/xacminh",scam,0,,handlabeled,0.9395,scam,1,TP
+Vi dien tu thong bao phat hien giao dich bat thuong. He thong yeu cau ma OTP de huy giao dich nay.,scam,1,,handlabeled,0.6262,scam,1,TP
+"Ví của quý khách bị giới hạn, cần cập nhật thông tin: https://hotrovi.example/capnhat",scam,0,,handlabeled,0.9159,scam,1,TP
+"Ngân hàng thông báo: SIM bị khóa, cần xác thực.",scam,0,,handlabeled,0.9051,scam,1,TP
+"Điểm tích lũy sắp hết hạn, đăng nhập để đổi quà https://doiquakhung.example.",scam,0,,handlabeled,0.9382,scam,1,TP
+"Quý khách còn nợ cước 250k, thanh tóan để tránh cắt dịch vụ: https://cuocphi.example/thanhtoan",scam,0,,handlabeled,0.4919,benign,0,FN
+Cap nhat sinh trac hoc de tranh khoa vi.,scam,1,,handlabeled,0.7687,scam,1,TP
+Bộ phận chăm sóc khách hàng phát hiện giao dịch bất thường trên tài khoản của quý khách. Vui lòng gọi 0900 XXX XXX.,scam,0,,handlabeled,0.795,scam,1,TP
+Công an thông báo: Quý khách có liên quan vụ án rửa tiền. https://thongbao.example/hoso,scam,1,,handlabeled,0.9482,scam,1,TP
+Tòa án thông báo: Quý khách có giấy triệu tập liên quan đến một vụ án đang được thụ lý. Vui lòng kiểm tra thông tin về thời gian và địa điểm làm việc.,scam,1,,handlabeled,0.8577,scam,1,TP
+"BHXH thông báo nợ thuế, yêu cầu nộp phạt.",scam,1,,handlabeled,0.7681,scam,1,TP
+Cơ quan thuế TB: Thông tin CCCD trên hệ thống dịch vụ công chưa được cập nhật. Đường dẫn: https://dichvucong.example/capnhat,scam,0,,handlabeled,0.7405,scam,1,TP
+📦 Quý khách có kiện hàng đang chờ thanh toán phí giao hàng 25.000 đồng.,scam,1,,handlabeled,0.4338,benign,0,FN
+BHXH thông báo anh/chị có khoản tiền được bồi hoàn. Anh/chị vui lòng cung cấp STK ngân hàng để chúng tôi giải ngân.,scam,0,,handlabeled,0.8858,scam,1,TP
+"Tòa án thông báo: Nợ tiền điện, sắp cắt điện.",scam,0,,handlabeled,0.8807,scam,1,TP
+Công an thông báo: Anh có liên quan đến đường dây rửa tiền.,scam,0,,handlabeled,0.7351,scam,1,TP
+Tòa án TB: Có giấy triệu tập mới.,scam,0,,handlabeled,0.8193,scam,1,TP
+"⚠️ BHXH thông báo: Quý khách còn khoản nợ thuế chưa xử lý, thông tin mức phạt tại https://thongbaothue.example/nopphat.",scam,1,,handlabeled,0.9657,scam,1,TP
+Cơ quan thuế thông báo: Hồ sơ VNeID của quý khách cần cập nhật.,scam,0,,handlabeled,0.7356,scam,1,TP
+Đơn vị giao hàng thông báo: Quý khách có một kiện hàng mã DH280615 chưa được giao do phát sinh khoản phí vận chuyển 32.000 đồng. Đơn hàng đang được lưu tại kho.,scam,0,,handlabeled,0.7073,scam,1,TP
+Công an: Yêu cầu anh/chị gửi STK ngân hàng để nhận tiền BHXH theo quy định của nhà nước.,scam,0,,handlabeled,0.802,scam,1,TP
+"Chuong trinh tri an thong bao quy khach da trung thuong mot xe may Vision, vui long lien he de nhan qua.",scam,1,,handlabeled,0.7135,scam,1,TP
+"Chúc mừng bạn trúng thưởng, phí nhận quà là 150.000 đồng.",scam,0,,handlabeled,0.7764,spam,1,TP
+"Quà tri ân 500k, cần thông tin để nhận quà: họ tên, SĐT, CCCD, địa chỉ.",scam,0,,handlabeled,0.879,scam,1,TP
+Chúc mừng bạn trúng giải bốc thăm 2 triệu đồng.,scam,0,,handlabeled,0.8908,scam,1,TP
+Quý khách trúng phiếu mua hàng trị giá 3 triệu đồg: https://trian.example/nhanqua,scam,0,,handlabeled,0.98,scam,1,TP
+"Trung thuong 5 trieu, can xac nhan STK ngan hang.",scam,1,,handlabeled,0.9783,scam,1,TP
+"Chương trình tri ân thông báo quý khách trúng thưởng 20 triệu đồng, khoản thưởng được giữ lại chờ nộp thuế.",scam,0,,handlabeled,0.9324,scam,1,TP
+"Chúc mừng bạn trúng thưởng xe Honda Vision, thông tin nhận quà: https://quatang.example/nhanthuong",scam,0,,handlabeled,0.913,scam,1,TP
+Chúc mừng bạn đã trúng giải thưởng trị giá 10 triệu đồng từ chương trình tri ân khách hàng. Giải thưởng đang chờ xử lý phí nhận quà 200.000 đồng. Chi tiết: https://trian.example/giaithuong,scam,0,,handlabeled,0.9815,scam,1,TP
+"Quà miễn phí, chỉ cần điền thôg tin cá nhân.",scam,0,,handlabeled,0.912,spam,1,TP
+Chuc mung ban da may man trung giai thuong 5 trieu dong trong dot boc tham ngau nhien tren Facebook hom nay.,scam,1,,handlabeled,0.8927,scam,1,TP
+Chuong trinh tri an: Quy khach trung thuong iPhone 16. Chi tiet: https://quathuong.example/iphone,scam,1,,handlabeled,0.9319,scam,1,TP
+"🎁 Trung thuong 5 trieu, phi nhan qua 200k.",scam,1,,handlabeled,0.9442,scam,1,TP
+qua tri an mien phi yeu cau thong tin cccd,scam,1,,handlabeled,0.8797,scam,1,TP
+Chuc mung ban trung giai boc tham tri gia 8 trieu dong: https://mayman.example/giaithuong,scam,1,,handlabeled,0.9922,scam,1,TP
+🎁 Qua tri an: Voucher mua hang 5 trieu dong.,scam,1,,handlabeled,0.9464,scam,1,TP
+ban da trung giai quay so may man tri gia 10 trieu dong giai thuong dang cho xac nhan tai khoan ngan hang,scam,1,,handlabeled,0.98,scam,1,TP
+Ban da trung thuong mot chiec Samsung Galaxy A56. Thong tin: https://quatang.example/galaxy,scam,1,,handlabeled,0.8539,scam,1,TP
+🎉 Chuc mung ban da trung giai thuong tri gia 15 trieu dong trong dot quay so hom nay. Giai thuong dang cho xu ly khoan phi nhan qua 350k.,scam,1,,handlabeled,0.9646,scam,1,TP
+nhan qua mien phi can ho ten va sdt,scam,1,,handlabeled,0.9538,spam,1,TP
+Ket qua boc tham hom nay: Ban la mot trong ba nguoi trung giai thuong tri gia 7 trieu dong. Chi tiet: https://boctham.example/ketqua,scam,1,,handlabeled,0.9287,scam,1,TP
+"🎁 Ban duoc tang phieu mua hang tri gia 2 trieu dong, nhan ngay nhe!",scam,1,,handlabeled,0.9595,spam,1,TP
+trung 3 trieu dong cho xac nhan stk nhan thuong,scam,1,,handlabeled,0.9745,scam,1,TP
