@@ -78,7 +78,8 @@ def main() -> int:
         print()
 
     # ---- cột ngữ cảnh (LABELING_GUIDE.md, mục 9)
-    for c, allowed in (("sender_relation", {"friend", "unknown"}), ("history", {"first", "short", "long"}), ("key_changed", {"0", "1"})):
+    TRUSTED = 20  # ngưỡng tin cậy: đã là bạn và đã nhắn từ 20 tin (frontend/src/ai/context/rules.json)
+    for c, allowed in (("sender_relation", {"friend", "unknown"}), ("key_changed", {"0", "1"})):
         if c not in df.columns:
             problems.append(f"Thiếu cột ngữ cảnh `{c}`")
             continue
@@ -90,19 +91,32 @@ def main() -> int:
         if bad:
             problems.append(f"Cột {c}: giá trị lạ {bad}; cho phép {sorted(allowed)}")
         df[c] = v
-    if {"sender_relation", "history", "key_changed"} <= set(df.columns):
+    if "prior_messages" not in df.columns:
+        problems.append("Thiếu cột ngữ cảnh `prior_messages`")
+    else:
+        pm = pd.to_numeric(df["prior_messages"].astype(str).str.strip(), errors="coerce")
+        miss = int(df["prior_messages"].astype(str).str.strip().eq("").sum())
+        nonempty = ~df["prior_messages"].astype(str).str.strip().eq("")
+        bad_n = int((pm.isna() & nonempty).sum() + ((pm < 0) | ((pm % 1) != 0))[pm.notna()].sum())
+        if miss:
+            problems.append(f"Cột prior_messages: {miss} dòng chưa điền")
+        if bad_n:
+            problems.append(f"Cột prior_messages: {bad_n} giá trị không phải số nguyên không âm")
+        df["prior_messages"] = pm
+    if {"sender_relation", "prior_messages", "key_changed"} <= set(df.columns):
+        trusted = (df["sender_relation"] == "friend") & (df["prior_messages"] >= TRUSTED)
         ben, sca = df[df["label"] == "benign"], df[df["label"] == "scam"]
-        nb = int(((ben["sender_relation"] == "unknown") | (ben["history"] == "first")).sum())
-        ns = int(((sca["sender_relation"] == "friend") | (sca["history"] == "long")).sum())
+        nb = int((~trusted[ben.index]).sum())
+        ns = int(trusted[sca.index].sum())
         kc = df[df["key_changed"] == "1"]
         print("Ngữ cảnh:")
-        print(f"   benign người mới liên hệ (unknown hoặc first): {nb}/45 tối thiểu")
-        print(f"   scam từ người quen (friend hoặc long):        {ns}/40 tối thiểu")
+        print(f"   benign chưa đủ tin cậy (unknown, hoặc friend dưới {TRUSTED} tin): {nb}/45 tối thiểu")
+        print(f"   scam từ người đáng tin cậy (friend, từ {TRUSTED} tin):          {ns}/40 tối thiểu")
         print(f"   key_changed=1: {len(kc)} tin ({len(kc) / max(len(df), 1) * 100:.0f}%, mục tiêu khoảng 10%); theo nhãn: {kc['label'].value_counts().to_dict()}")
         if len(ben) >= 30 and nb < 45:
-            problems.append(f"benign có {nb} tin người mới liên hệ, cần tối thiểu 45")
+            problems.append(f"benign có {nb} tin thuộc nhóm chưa đủ tin cậy, cần tối thiểu 45")
         if len(sca) >= 30 and ns < 40:
-            problems.append(f"scam có {ns} tin từ người quen, cần tối thiểu 40")
+            problems.append(f"scam có {ns} tin từ người đáng tin cậy, cần tối thiểu 40")
         if len(kc) and kc["label"].nunique() < 3 and len(kc) >= 15:
             problems.append("key_changed=1 chỉ có ở một số nhãn; cần có ở cả ba nhãn")
         if "pair_id" in df.columns:
