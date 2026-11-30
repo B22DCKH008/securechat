@@ -60,7 +60,7 @@ export function ChatListPage({ session }: { session: Session }) {
     .filter((c) => c.trashedAt && !c.hiddenAt)
     .sort((x, y) => x.trashedAt!.localeCompare(y.trashedAt!));
   const wsStatus = useWsStatus(session.ws);
-  const { aiEnabled, setAiEnabled, chatBg } = useSettings();
+  const { aiEnabled, setAiEnabled, chatBg, listSide } = useSettings();
   const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<'chats' | 'friends' | 'trash'>('chats');
   useFriendsSync(api);
@@ -183,7 +183,7 @@ export function ChatListPage({ session }: { session: Session }) {
   };
 
   return (
-    <div className={`app-shell${activeId ? ' has-chat' : ''}`}>
+    <div className={`app-shell${activeId ? ' has-chat' : ''}`} data-list-side={listSide}>
       <aside className="sidebar" aria-label="Danh sách cuộc trò chuyện">
         <header className="side-head">
           <span className="side-brand">

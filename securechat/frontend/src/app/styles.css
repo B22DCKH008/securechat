@@ -3065,3 +3065,30 @@ button.danger-btn:hover {
 .confirm-dialog .dialog-actions button {
   white-space: nowrap;
 }
+
+/* ---------------------------------------------------------------- danh sách chat bên phải (tùy chọn, mặc định)
+   Chỉ đổi vị trí hai cột; thứ tự trong HTML không đổi nên thứ tự Tab và trình đọc màn hình giữ nguyên. */
+.app-shell[data-list-side='right'] {
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 29%, 520px);
+}
+.app-shell[data-list-side='right'] .sidebar {
+  grid-column: 2;
+  grid-row: 1;
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+.app-shell[data-list-side='right'] .chat-pane {
+  grid-column: 1;
+  grid-row: 1;
+}
+/* Màn hình hẹp: một cột như cũ, không phân biệt trái/phải */
+@media (max-width: 760px) {
+  .app-shell[data-list-side='right'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell[data-list-side='right'] .sidebar,
+  .app-shell[data-list-side='right'] .chat-pane {
+    grid-column: 1;
+    border-left: 0;
+  }
+}

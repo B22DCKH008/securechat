@@ -10,7 +10,12 @@ const fakeApi = { changePassword: vi.fn(), newRecoveryCode: vi.fn() };
 describe('giao diện sáng/tối', () => {
   beforeEach(() => {
     localStorage.clear();
-    useSettings.setState({ theme: 'system', aiEnabled: true, chatBg: 'default' });
+    useSettings.setState({
+      theme: 'system',
+      aiEnabled: true,
+      chatBg: 'default',
+      listSide: 'right',
+    });
     applyTheme('system');
   });
   afterEach(cleanup);
@@ -34,6 +39,7 @@ describe('giao diện sáng/tối', () => {
       aiEnabled: true,
       theme: 'dark',
       chatBg: 'default',
+      listSide: 'right',
     });
   });
 
@@ -46,7 +52,34 @@ describe('giao diện sáng/tối', () => {
       aiEnabled: true,
       theme: 'system',
       chatBg: 'stars',
+      listSide: 'right',
     });
+  });
+
+  it('vị trí danh sách chat: mặc định bên phải; chọn bên trái thì lưu lại', () => {
+    expect(useSettings.getState().listSide).toBe('right');
+    render(<AccountMenu api={fakeApi} onLogout={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản và giao diện' }));
+    expect((screen.getByRole('radio', { name: 'Bên phải' }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Bên trái' }));
+    expect(useSettings.getState().listSide).toBe('left');
+    expect(JSON.parse(localStorage.getItem('securechat.settings')!).listSide).toBe('left');
+  });
+
+  it('cài đặt cũ chưa có listSide (hoặc giá trị lạ) thì dùng mặc định bên phải', async () => {
+    localStorage.setItem(
+      'securechat.settings',
+      JSON.stringify({ aiEnabled: true, theme: 'dark', chatBg: 'stars', listSide: 'giữa' }),
+    );
+    vi.resetModules();
+    const fresh = await import('../../src/app/settings');
+    expect(fresh.useSettings.getState().listSide).toBe('right');
+    expect(fresh.useSettings.getState().theme).toBe('dark');
+    localStorage.setItem('securechat.settings', JSON.stringify({ aiEnabled: true, theme: 'dark' }));
+    vi.resetModules();
+    expect((await import('../../src/app/settings')).useSettings.getState().listSide).toBe('right');
   });
 
   it('đăng xuất thường GIỮ khóa và lịch sử trên máy (wipe = false)', () => {

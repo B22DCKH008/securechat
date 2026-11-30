@@ -9,13 +9,22 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 export const CHAT_BGS = ['default', 'stars', 'ocean', 'sunset', 'sunrise', 'meadow'] as const;
 export type ChatBg = (typeof CHAT_BGS)[number];
 
+/** Cột danh sách chat nằm bên nào của màn hình (mặc định: bên phải). */
+export type ListSide = 'left' | 'right';
+
 interface Persisted {
   aiEnabled: boolean;
   theme: ThemeChoice;
   chatBg: ChatBg;
+  listSide: ListSide;
 }
 
-const DEFAULTS: Persisted = { aiEnabled: true, theme: 'system', chatBg: 'default' };
+const DEFAULTS: Persisted = {
+  aiEnabled: true,
+  theme: 'system',
+  chatBg: 'default',
+  listSide: 'right',
+};
 
 function load(): Persisted {
   try {
@@ -24,6 +33,7 @@ function load(): Persisted {
       const p = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Persisted>) };
       if (!['system', 'light', 'dark'].includes(p.theme)) p.theme = 'system';
       if (!CHAT_BGS.includes(p.chatBg)) p.chatBg = 'default';
+      if (p.listSide !== 'left' && p.listSide !== 'right') p.listSide = DEFAULTS.listSide;
       return p;
     }
   } catch {
@@ -36,14 +46,15 @@ interface SettingsState extends Persisted {
   setAiEnabled(v: boolean): void;
   setTheme(v: ThemeChoice): void;
   setChatBg(v: ChatBg): void;
+  setListSide(v: ListSide): void;
 }
 
 /** Cài đặt cục bộ của người dùng (chỉ lưu trong trình duyệt này). */
 export const useSettings = create<SettingsState>((set, get) => {
   const save = () => {
     try {
-      const { aiEnabled, theme, chatBg } = get();
-      globalThis.localStorage?.setItem(KEY, JSON.stringify({ aiEnabled, theme, chatBg }));
+      const { aiEnabled, theme, chatBg, listSide } = get();
+      globalThis.localStorage?.setItem(KEY, JSON.stringify({ aiEnabled, theme, chatBg, listSide }));
     } catch {
       /* bỏ qua */
     }
@@ -60,6 +71,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setChatBg(v) {
       set({ chatBg: v });
+      save();
+    },
+    setListSide(v) {
+      set({ listSide: v });
       save();
     },
   };
