@@ -201,6 +201,16 @@ export function ChatListPage({ session }: { session: Session }) {
               </button>
             </div>
           )}
+          {session.backup && backupStatus?.enabled && backupStatus.conflict && (
+            <div className="banner banner-danger backup-nudge" role="alert">
+              <span>
+                <strong>Sao lưu đang tạm dừng:</strong> máy khác vừa sao lưu bản mới hơn.
+              </span>
+              <button type="button" className="primary" onClick={() => setBackupOpen(true)}>
+                Xem
+              </button>
+            </div>
+          )}
           {!session.persistentStorage && (
             <div className="banner">
               Trình duyệt không cho lưu dữ liệu: lịch sử sẽ mất khi đóng tab.

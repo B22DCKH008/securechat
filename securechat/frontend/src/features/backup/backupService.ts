@@ -33,6 +33,18 @@ interface LocalConfig {
   iterations: number;
   version: number;
   lastAt?: string;
+  /** Id của bản cài đặt này (chung cho mọi tab cùng trình duyệt/địa chỉ); ghi vào header bản sao lưu. */
+  installId?: string;
+}
+
+/**
+ * Server đang giữ bản sao lưu MỚI HƠN do trình duyệt/máy khác ghi. Máy này tạm dừng tự sao lưu để không
+ * đè mất bản đó (có thể chứa bộ khóa khác) cho đến khi người dùng chọn.
+ */
+export interface BackupConflict {
+  remoteVersion: number;
+  /** Thời điểm ghi bản trên server (version = Date.now() của máy đã ghi), nếu đọc được. */
+  remoteAt?: string;
 }
 
 interface Snapshot {
@@ -49,9 +61,25 @@ export interface BackupStatus {
   busy: boolean;
   lastAt?: string;
   error?: string;
+  /** Có: đang tạm dừng tự sao lưu, chờ người dùng chọn (`resolveConflict`). */
+  conflict?: BackupConflict;
 }
 
 const DEBOUNCE_MS = 3000;
+
+function newInstallId(): string {
+  return base64Url(crypto.getRandomValues(new Uint8Array(12)));
+}
+function base64Url(b: Uint8Array): string {
+  return btoa(String.fromCharCode(...b))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+/** version do máy ghi đặt = Date.now() lúc đó; số nhỏ (bản rất cũ) thì không đoán được giờ. */
+function versionTime(version: number): string | undefined {
+  return version > 1_000_000_000_000 ? new Date(version).toISOString() : undefined;
+}
 
 async function configDb(userId: string): Promise<IDBPDatabase> {
   return openDB(`securechat-backup-${userId}`, 1, {
@@ -109,13 +137,14 @@ export async function restoreBackup(opts: {
   await keyStore.replaceAll(snap.signal);
   await opts.chatStorage.importAll(snap.chat);
   writeNicknames(opts.userId, snap.nicknames ?? {});
-  // Tiếp tục sao lưu tự động bằng chính khóa này.
+  // Tiếp tục sao lưu tự động bằng chính khóa này. Trình duyệt này là một bản cài đặt mới.
   await writeConfig(opts.userId, {
     key,
     salt,
     iterations: header.kdf.iterations,
     version: opts.remote.version,
     lastAt: snap.at,
+    installId: newInstallId(),
   });
 }
 
@@ -124,6 +153,8 @@ export class BackupService {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running: Promise<void> | null = null;
   private dirty = false;
+  /** Lần tải lên kế tiếp được phép đè bản mới hơn trên server (người dùng đã chọn/đã bật lại). */
+  private overwrite = false;
   private stopped = false;
   private state: BackupStatus = { enabled: false, busy: false };
   private readonly listeners = new Set<(s: BackupStatus) => void>();
@@ -139,6 +170,11 @@ export class BackupService {
 
   async start(): Promise<void> {
     this.config = await readConfig(this.d.userId).catch(() => undefined);
+    if (this.config && !this.config.installId) {
+      // Cấu hình tạo trước khi có installId: gán một id cho bản cài đặt này.
+      this.config.installId = newInstallId();
+      await writeConfig(this.d.userId, this.config).catch(() => undefined);
+    }
     this.set({ enabled: !!this.config, lastAt: this.config?.lastAt });
     // Bắt kịp những gì thay đổi khi tab đóng.
     if (this.config) this.schedule();
@@ -165,9 +201,17 @@ export class BackupService {
   async enable(passphrase: string): Promise<void> {
     const salt = newSalt();
     const key = await deriveBackupKey(passphrase, salt, PBKDF2_ITERATIONS);
-    this.config = { key, salt, iterations: PBKDF2_ITERATIONS, version: 0 };
+    this.config = {
+      key,
+      salt,
+      iterations: PBKDF2_ITERATIONS,
+      version: 0,
+      installId: this.config?.installId ?? newInstallId(),
+    };
     await writeConfig(this.d.userId, this.config);
-    this.set({ enabled: true, error: undefined });
+    this.set({ enabled: true, error: undefined, conflict: undefined });
+    // Bật sao lưu = chủ động thay bản cũ trên server (đã nói rõ trong hộp thoại).
+    this.overwrite = true;
     await this.backupNow();
   }
 
@@ -176,12 +220,31 @@ export class BackupService {
     await this.d.api.deleteBackup();
     this.config = undefined;
     await writeConfig(this.d.userId, undefined);
-    this.set({ enabled: false, lastAt: undefined, error: undefined });
+    this.set({ enabled: false, lastAt: undefined, error: undefined, conflict: undefined });
+  }
+
+  /**
+   * Người dùng chọn khi có xung đột:
+   * - 'overwrite': ghi bản của máy này đè lên bản mới hơn trên server;
+   * - 'stopHere': tắt sao lưu trên máy này, GIỮ NGUYÊN bản trên server (máy kia tiếp tục sao lưu).
+   */
+  async resolveConflict(choice: 'overwrite' | 'stopHere'): Promise<void> {
+    if (!this.state.conflict) return;
+    if (choice === 'stopHere') {
+      this.config = undefined;
+      await writeConfig(this.d.userId, undefined);
+      this.set({ enabled: false, lastAt: undefined, error: undefined, conflict: undefined });
+      return;
+    }
+    this.set({ conflict: undefined, error: undefined });
+    this.overwrite = true;
+    await this.backupNow();
   }
 
   /** Gọi sau mỗi thay đổi dữ liệu; gộp nhiều thay đổi liên tiếp thành một lần tải lên. */
   schedule(): void {
-    if (!this.config || this.stopped) return;
+    // Đang có xung đột: không tự ghi nữa cho đến khi người dùng chọn.
+    if (!this.config || this.stopped || this.state.conflict) return;
     this.dirty = true;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.backupNow().catch(() => undefined), DEBOUNCE_MS);
@@ -198,7 +261,7 @@ export class BackupService {
         do {
           this.dirty = false;
           await this.uploadOnce();
-        } while (this.dirty && !this.stopped);
+        } while (this.dirty && !this.stopped && !this.state.conflict);
       } finally {
         this.running = null;
       }
@@ -230,16 +293,41 @@ export class BackupService {
         userId: this.d.userId,
         salt: cfg.salt,
         iterations: cfg.iterations,
+        writer: cfg.installId,
       });
       let version = Math.max(Date.now(), cfg.version + 1);
       try {
         await this.d.api.putBackup(version, blob);
       } catch (e) {
-        // Tab/máy khác vừa ghi bản mới hơn: cùng dữ liệu của tài khoản này nên ghi đè bằng bản mới nhất.
         if (!(e instanceof ApiError && e.code === 'backup_stale')) throw e;
-        version = Date.now() + 1000;
+        // Server có bản mới hơn. Chỉ ghi đè khi bản đó do chính bản cài đặt này ghi (tab khác cùng
+        // trình duyệt, chung IndexedDB nên chung dữ liệu) hoặc người dùng đã chọn ghi đè. Bản của
+        // trình duyệt/máy khác có thể chứa bộ khóa khác: dừng lại và hỏi, không tự đè.
+        const remote = await this.d.api.getBackup();
+        const remoteVersion = remote?.version ?? 0;
+        let writer: string | undefined;
+        try {
+          writer = remote ? readHeader(remote.data).header.writer : undefined;
+        } catch {
+          writer = undefined; // không đọc được header: coi như của nơi khác
+        }
+        // Đọc lại id đã lưu: hai tab mở cùng lúc lúc mới nâng cấp có thể đã gán hai id khác nhau.
+        const stored = (await readConfig(this.d.userId).catch(() => undefined))?.installId;
+        const mine =
+          remote !== null &&
+          writer !== undefined &&
+          (writer === cfg.installId || writer === stored);
+        if (remote !== null && !mine && !this.overwrite) {
+          this.set({
+            busy: false,
+            conflict: { remoteVersion, remoteAt: versionTime(remoteVersion) },
+          });
+          return;
+        }
+        version = Math.max(Date.now(), remoteVersion + 1);
         await this.d.api.putBackup(version, blob);
       }
+      this.overwrite = false;
       cfg.version = version;
       cfg.lastAt = snap.at;
       await writeConfig(this.d.userId, cfg);

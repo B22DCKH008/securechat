@@ -57,7 +57,43 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
         liệu trình duyệt bị xóa, chỉ cần đăng nhập và nhập cụm mật khẩu là đọc lại được toàn bộ tin
         nhắn.
       </p>
-      {enabled ? (
+      {enabled && status?.conflict ? (
+        <>
+          <div className="banner banner-danger" role="alert">
+            <strong>Sao lưu đang tạm dừng.</strong> Một trình duyệt hoặc máy khác của bạn vừa sao lưu
+            bản mới hơn
+            {status.conflict.remoteAt ? ` (lúc ${fullDateTime(status.conflict.remoteAt)})` : ''}. Máy
+            này dừng tự sao lưu để không ghi đè bản đó, vì nó có thể chứa bộ khóa khác.
+          </div>
+          <div className="dialog-actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Ghi bản của máy này đè lên bản trên server? Tin nhắn và khóa chỉ có ở máy kia sẽ không còn trong bản sao lưu.',
+                  )
+                )
+                  void run(() => backup.resolveConflict('overwrite'));
+              }}
+            >
+              Ghi đè bằng dữ liệu máy này
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => backup.resolveConflict('stopHere'))}
+            >
+              Tắt sao lưu trên máy này
+            </button>
+          </div>
+          <p className="dialog-hint">
+            &quot;Tắt sao lưu trên máy này&quot; giữ nguyên bản trên server; máy kia vẫn tiếp tục sao
+            lưu.
+          </p>
+        </>
+      ) : enabled ? (
         <>
           <p className="notice">
             Đang bật, tự sao lưu sau mỗi thay đổi.{' '}
