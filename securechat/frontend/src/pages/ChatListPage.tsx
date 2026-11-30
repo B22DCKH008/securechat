@@ -20,6 +20,9 @@ import { AiStatus } from '../components/warnings/AiStatus';
 import { AccountMenu } from '../components/ui/AccountMenu';
 import { Icon } from '../components/ui/Icon';
 import { ActionMenu } from '../components/ui/ActionMenu';
+import { TrashPanel } from '../components/chat/TrashPanel';
+import { trashTimeLeft } from '../lib/trash';
+import { TRASH_DAYS, TRASH_MS } from '../features/messages/chatService';
 import { LogoMark, Wordmark } from '../components/ui/Logo';
 import { avatarClass, peerTitle, shortId } from '../components/ui/peer';
 import { useNicknames } from '../features/contacts/nicknames';
@@ -49,12 +52,16 @@ const WS_VI = {
 export function ChatListPage({ session }: { session: Session }) {
   const nav = useNavigate();
   const logout = useAuth((s) => s.logout);
-  // Đoạn chat đã xóa ở phía mình (hiddenAt) không hiện trong danh sách cho đến khi có tin mới.
-  const convs = useConversations(session.chat).filter((c) => !c.hiddenAt);
+  // Đoạn chat đã xóa (hiddenAt) hoặc đang ở thùng rác (trashedAt) không hiện trong danh sách.
+  const allConvs = useConversations(session.chat);
+  const convs = allConvs.filter((c) => !c.hiddenAt && !c.trashedAt);
+  const trashed = allConvs
+    .filter((c) => c.trashedAt && !c.hiddenAt)
+    .sort((x, y) => x.trashedAt!.localeCompare(y.trashedAt!));
   const wsStatus = useWsStatus(session.ws);
   const { aiEnabled, setAiEnabled, chatBg } = useSettings();
   const [err, setErr] = useState<string | null>(null);
-  const [view, setView] = useState<'chats' | 'friends'>('chats');
+  const [view, setView] = useState<'chats' | 'friends' | 'trash'>('chats');
   useFriendsSync(api);
   const incomingCount = useFriends((s) => s.incoming.length);
   const names = useNicknames((st) => st.names);
@@ -92,11 +99,11 @@ export function ChatListPage({ session }: { session: Session }) {
   const removeChat = (c: { id: string }, title: string) => {
     if (
       !window.confirm(
-        `Xóa đoạn chat với "${title}" ở phía bạn?\n\nNgười kia vẫn giữ tin nhắn. Đoạn chat sẽ hiện lại (chỉ có tin mới) nếu họ nhắn tiếp.`,
+        `Chuyển đoạn chat với "${title}" vào thùng rác?\n\nSau ${TRASH_DAYS} ngày đoạn chat tự xóa vĩnh viễn ở phía bạn; trước đó bạn có thể khôi phục. Người kia vẫn giữ tin nhắn, và nếu họ nhắn tiếp thì đoạn chat sẽ tự quay lại.`,
       )
     )
       return;
-    void session.chat.deleteChat(c.id).then(
+    void session.chat.trashChat(c.id).then(
       () => {
         setErr(null);
         if (c.id === activeId) nav('/');
@@ -115,7 +122,7 @@ export function ChatListPage({ session }: { session: Session }) {
           onSelect: () => togglePin(c),
         },
         {
-          label: 'Xóa đoạn chat',
+          label: 'Chuyển vào thùng rác',
           icon: 'trash',
           danger: true,
           onSelect: () => removeChat(c, title),
@@ -131,6 +138,16 @@ export function ChatListPage({ session }: { session: Session }) {
   const me = session.user.userId;
   const nameOf = (c: Conversation) => (id: string) =>
     peerTitle(id, names[id], c.memberUsernames?.[id]);
+  /** Tên hiển thị của một đoạn chat (cho thùng rác). */
+  const convTitle = (c: Conversation) => {
+    if (c.kind === 'group') return groupTitle(c, me, nameOf(c));
+    const peer = peerOf(c.members, me);
+    return peerTitle(
+      peer,
+      peer ? names[peer] : undefined,
+      peer ? c.memberUsernames?.[peer] : undefined,
+    );
+  };
   const myName =
     knownUsername(me) ?? convs.map((c) => c.memberUsernames?.[me]).find((n) => n !== undefined);
 
@@ -289,7 +306,35 @@ export function ChatListPage({ session }: { session: Session }) {
           </button>
         </section>
 
-        {view === 'friends' ? (
+        {view === 'trash' ? (
+          <TrashPanel
+            items={trashed.map((c) => ({
+              id: c.id,
+              title: convTitle(c),
+              timeLeft: trashTimeLeft(c.trashedAt!, TRASH_MS),
+            }))}
+            days={TRASH_DAYS}
+            onBack={() => setView('chats')}
+            onRestore={(id) =>
+              void session.chat.restoreChat(id).then(
+                () => setErr(null),
+                (e: Error) => setErr(e.message),
+              )
+            }
+            onDeleteForever={(id, title) => {
+              if (
+                !window.confirm(
+                  `Xóa vĩnh viễn đoạn chat với "${title}" ở phía bạn?\n\nKhông thể khôi phục sau đó. Người kia vẫn giữ tin nhắn.`,
+                )
+              )
+                return;
+              void session.chat.deleteChatForever(id).then(
+                () => setErr(null),
+                (e: Error) => setErr(e.message),
+              );
+            }}
+          />
+        ) : view === 'friends' ? (
           <FriendsPanel api={api} me={me} online={online} onOpenChat={(u) => void openChat(u)} />
         ) : (
           <ul className="conv-list">
@@ -389,6 +434,14 @@ export function ChatListPage({ session }: { session: Session }) {
                 </li>
               );
             })}
+            {trashed.length > 0 && (
+              <li className="trash-link-row">
+                <button type="button" className="link" onClick={() => setView('trash')}>
+                  <Icon name="trash" size={15} />
+                  Thùng rác ({trashed.length})
+                </button>
+              </li>
+            )}
             {convs.length === 0 && (
               <li className="empty">
                 Chưa có cuộc trò chuyện nào.

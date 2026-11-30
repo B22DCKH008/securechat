@@ -2952,3 +2952,70 @@ button.icon-btn.photo-btn,
 .pinned-x:hover {
   background: var(--surface-2);
 }
+
+/* Thùng rác của danh sách chat */
+.trash-link-row {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+.trash-link-row .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.trash-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.trash-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+.trash-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.trash-hint {
+  margin: 6px 16px 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.trash-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trash-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+.trash-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.trash-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trash-left {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.trash-actions {
+  flex: none;
+  display: inline-flex;
+  gap: 12px;
+}

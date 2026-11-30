@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CONV, apiMsg, harness, settle, wsMessage } from '../helpers/chatHarness';
-import { MAX_PINNED_CHATS, MAX_PINNED_MESSAGES } from '../../src/features/messages/chatService';
+import {
+  MAX_PINNED_CHATS,
+  MAX_PINNED_MESSAGES,
+  TRASH_MS,
+} from '../../src/features/messages/chatService';
 
-async function started() {
-  const h = harness();
+async function started(opts?: Parameters<typeof harness>[0]) {
+  const h = harness(opts);
   await h.svc.start();
   return h;
 }
@@ -66,39 +70,94 @@ describe('xóa tin nhắn ở phía mình', () => {
   });
 });
 
-describe('xóa đoạn chat ở phía mình', () => {
-  it('xóa hết nội dung, ẩn khỏi danh sách, giữ cursor (tin cũ không bị tải lại)', async () => {
+describe('thùng rác (xóa đoạn chat ở phía mình)', () => {
+  /** Đồng hồ giả: tiến thời gian bằng clock.t += ... */
+  const clock = () => {
+    const c = { t: Date.parse('2026-12-01T00:00:00Z') };
+    return { c, now: () => new Date(c.t) };
+  };
+
+  it('chuyển vào thùng rác: biến khỏi danh sách nhưng GIỮ tin nhắn để khôi phục', async () => {
     const h = await started();
     await receive(h, 3);
-    await h.svc.deleteChat(CONV);
-    expect(await h.svc.messages(CONV)).toEqual([]);
+    await h.svc.trashChat(CONV);
     const conv = (await h.svc.listConversations())[0]!;
-    expect(conv.hiddenAt).toBeTruthy();
-    expect((await h.storage.getCursor(CONV)).seq).toBe(3);
+    expect(conv.trashedAt).toBeTruthy();
+    expect(conv.hiddenAt).toBeUndefined();
+    expect((await h.svc.trashedChats()).map((c) => c.id)).toEqual([CONV]);
+    expect((await h.svc.messages(CONV)).map((m) => m.text)).toEqual(['tin 1', 'tin 2', 'tin 3']);
   });
 
-  it('xóa đoạn chat cũng bỏ ghim đoạn chat và ghim tin', async () => {
+  it('khôi phục: đoạn chat trở lại với đủ lịch sử', async () => {
+    const h = await started();
+    await receive(h, 2);
+    await h.svc.trashChat(CONV);
+    await h.svc.restoreChat(CONV);
+    expect((await h.svc.listConversations())[0]!.trashedAt).toBeUndefined();
+    expect(await h.svc.trashedChats()).toEqual([]);
+    expect((await h.svc.messages(CONV)).length).toBe(2);
+  });
+
+  it('vào thùng rác thì bỏ ghim đoạn chat nhưng giữ ghim tin', async () => {
     const h = await started();
     const [m1] = await receive(h, 1);
     await h.svc.pinChat(CONV, true);
     await h.svc.pinMessage(CONV, m1!.id, true);
-    await h.svc.deleteChat(CONV);
+    await h.svc.trashChat(CONV);
     const conv = (await h.svc.listConversations())[0]!;
     expect(conv.pinnedAt).toBeUndefined();
-    expect(conv.pinnedMessageIds).toBeUndefined();
+    expect(conv.pinnedMessageIds).toEqual([m1!.id]);
   });
 
-  it('có tin mới thì đoạn chat hiện lại, chỉ có tin mới', async () => {
+  it('chưa hết hạn thì không bị xóa; quá 2 ngày thì tự xóa vĩnh viễn', async () => {
+    const { c, now } = clock();
+    const h = await started({ now });
+    await receive(h, 3);
+    await h.svc.trashChat(CONV);
+
+    c.t += TRASH_MS - 60_000; // còn 1 phút
+    expect(await h.svc.purgeExpiredTrash()).toBe(0);
+    expect((await h.svc.messages(CONV)).length).toBe(3);
+
+    c.t += 120_000; // quá hạn
+    expect(await h.svc.purgeExpiredTrash()).toBe(1);
+    expect(await h.svc.messages(CONV)).toEqual([]);
+    const conv = (await h.svc.listConversations())[0]!;
+    expect(conv).toMatchObject({ hiddenAt: expect.any(String) });
+    expect(conv.trashedAt).toBeUndefined();
+    expect(await h.svc.trashedChats()).toEqual([]);
+  });
+
+  it('xóa vĩnh viễn giữ cursor (tin cũ không bị tải lại) và chỉ để lại dấu, không còn nội dung', async () => {
+    const h = await started();
+    const [m1] = await receive(h, 3);
+    await h.svc.trashChat(CONV);
+    await h.svc.deleteChatForever(CONV);
+    expect((await h.storage.getCursor(CONV)).seq).toBe(3);
+    expect(await h.storage.getMessage(m1!.id)).toMatchObject({ deleted: true, text: null });
+  });
+
+  it('có tin mới khi đang ở thùng rác: đoạn chat tự quay lại, đủ lịch sử', async () => {
     const h = await started();
     await receive(h, 2);
-    await h.svc.deleteChat(CONV);
+    await h.svc.trashChat(CONV);
+    h.ws.fire('message', wsMessage(3));
+    await settle();
+    expect((await h.svc.listConversations())[0]!.trashedAt).toBeUndefined();
+    expect((await h.svc.messages(CONV)).map((m) => m.text)).toEqual(['tin 1', 'tin 2', 'tin 3']);
+  });
+
+  it('có tin mới sau khi đã xóa vĩnh viễn: hiện lại nhưng chỉ có tin mới', async () => {
+    const h = await started();
+    await receive(h, 2);
+    await h.svc.deleteChatForever(CONV);
     h.ws.fire('message', wsMessage(3));
     await settle();
     expect((await h.svc.listConversations())[0]!.hiddenAt).toBeUndefined();
     expect((await h.svc.messages(CONV)).map((m) => m.text)).toEqual(['tin 3']);
   });
 
-  it('làm mới danh sách từ server không làm mất trạng thái ẩn và ghim', async () => {
+  it('làm mới danh sách từ server không làm mất trạng thái thùng rác, ẩn và ghim', async () => {
     const h = await started();
     const [m1] = await receive(h, 1);
     await h.svc.pinChat(CONV, true);
@@ -108,15 +167,19 @@ describe('xóa đoạn chat ở phía mình', () => {
     expect(conv.pinnedAt).toBeTruthy();
     expect(conv.pinnedMessageIds).toEqual([m1!.id]);
 
-    await h.svc.deleteChat(CONV);
+    await h.svc.trashChat(CONV);
+    await h.svc.refreshConversations();
+    expect((await h.svc.listConversations())[0]!.trashedAt).toBeTruthy();
+
+    await h.svc.deleteChatForever(CONV);
     await h.svc.refreshConversations();
     expect((await h.svc.listConversations())[0]!.hiddenAt).toBeTruthy();
   });
 
-  it('khóa mã hóa và dữ liệu đồng bộ không bị đụng: tin sau khi xóa vẫn nhận bình thường', async () => {
+  it('khóa mã hóa và đồng bộ không bị đụng: tin sau khi xóa vĩnh viễn vẫn nhận bình thường', async () => {
     const h = await started();
     await receive(h, 1);
-    await h.svc.deleteChat(CONV);
+    await h.svc.deleteChatForever(CONV);
     h.api.syncPages.push({
       conversations: [
         { conversationId: CONV, messages: [apiMsg(2)], nextCursor: 2, hasMore: false },

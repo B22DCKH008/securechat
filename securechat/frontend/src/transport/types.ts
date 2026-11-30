@@ -41,7 +41,9 @@ export interface Conversation {
   joinApproval?: JoinApproval;
   /** Cục bộ: thời điểm mình ghim đoạn chat này (nằm trên đầu danh sách). Không gửi lên server. */
   pinnedAt?: string;
-  /** Cục bộ: mình đã xóa đoạn chat ở phía mình, ẩn khỏi danh sách cho đến khi có tin mới. */
+  /** Cục bộ: thời điểm mình chuyển đoạn chat vào thùng rác. Tự xóa vĩnh viễn sau TRASH_DAYS ngày. */
+  trashedAt?: string;
+  /** Cục bộ: đoạn chat đã bị xóa vĩnh viễn ở phía mình; ẩn cho đến khi có tin mới. */
   hiddenAt?: string;
   /** Cục bộ: id (cục bộ) của các tin mình đã ghim, cũ trước mới sau. */
   pinnedMessageIds?: string[];
