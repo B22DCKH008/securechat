@@ -20,7 +20,11 @@ Tệp CSV UTF-8, mỗi dòng một tin, không xuống dòng trong nội dung ti
 | `label` | Có | `benign`, `spam` hoặc `scam` |
 | `hard` | Không | `1` nếu thuộc nhóm ca khó ở mục 5, ngược lại `0` |
 | `note` | Không | Ghi chú ngắn về tình huống hoặc lý do chọn nhãn khi ranh giới không rõ |
-| `scenario` | Không (nên có ở tập v2) | Mã nhóm tình huống ở bảng mục 3 (`B1` đến `SC6`), để theo dõi tiến độ bằng `scripts/test_v2_progress.py`. Pipeline bỏ qua cột này |
+| `scenario` | Không (bắt buộc ở tập v2) | Mã nhóm tình huống ở bảng mục 3 (`B1` đến `SC6`), để theo dõi tiến độ bằng `scripts/test_v2_progress.py`. Pipeline bỏ qua cột này |
+| `sender_relation` | Chỉ tập v2 | Quan hệ của người gửi với người nhận: `friend` (đã là bạn trong ứng dụng) hoặc `unknown` (chưa kết bạn) |
+| `history` | Chỉ tập v2 | Số tin hai bên đã nhắn trước tin này: `first` (tin đầu tiên của cuộc trò chuyện), `short` (1 đến 10 tin), `long` (hơn 10 tin) |
+| `key_changed` | Chỉ tập v2 | `1` nếu người gửi vừa đổi thiết bị hoặc khóa (ứng dụng hiện "mã an toàn đã thay đổi") trong 7 ngày gần nhất, ngược lại `0` |
+| `pair_id` | Chỉ tập v2, tùy chọn | Mã cặp đối chứng (mục 9): hai tin gần giống nhau về chữ nhưng khác ngữ cảnh và khác nhãn thì cùng `pair_id` |
 
 Nếu soạn bằng Excel, lưu theo định dạng "CSV UTF-8". Kiểm tra bằng lệnh:
 
@@ -140,6 +144,8 @@ text,label,hard,note
 
 Tập test cũ (`messages_handlabeled.csv`, 300 tin) đã được xem kết quả hai lần và đã được dùng để mô tả lỗi, nên **không còn dùng để chọn hay so sánh model mới**. Vòng nâng cấp tiếp theo dùng một tập mới, viết trước khi thử model mới.
 
+**Người viết.** Tập v2 có thể do một người khác người phát triển model viết (nên như vậy, để người viết không biết model sai ở đâu). Người viết: tự viết hoàn toàn, **không dùng AI**, không xem kết quả hay lỗi của bất kỳ model nào, không xem tập test cũ. Người phát triển model không đọc nội dung tập v2 trước khi khóa.
+
 **Quy cách**
 
 - Tệp `data/raw/messages_handlabeled_v2.csv`, đúng định dạng mục 2, thêm cột `scenario`.
@@ -168,3 +174,28 @@ Khi so hai model trên cùng một tập, 300 tin rủi ro chỉ xác nhận đ�
 5. Không đo lại, không chỉnh sau khi đã xem kết quả. Nếu phát hiện lỗi nhãn thật sự thì ghi vào `note` và nêu trong báo cáo, như mục 1.
 
 **Theo dõi tiến độ:** `python scripts/test_v2_progress.py` đếm số tin theo từng mã `scenario`, tỷ lệ `hard`, tin trùng và độ dài, so với chỉ tiêu ở mục 3. Script chỉ đọc tập v2 đang viết, không đọc tập cũ.
+
+### Cột ngữ cảnh (chỉ tập v2)
+
+Mục đích: đo được việc đưa ngữ cảnh người gửi và lịch sử hội thoại vào cảnh báo. Ba tín hiệu (`sender_relation`, `history`, `key_changed`) đều là thứ ứng dụng đã biết sẵn trên máy người dùng (danh sách bạn, lịch sử trong IndexedDB, cảnh báo đổi khóa); không cần đọc nội dung các tin cũ.
+
+**Điền cho mọi dòng**, theo kịch bản mà tin đó được hình dung xảy ra. Gán `label` theo ý đồ và nội dung của tin **trong ngữ cảnh đó** (mục 4): cùng một câu "chuyển giúp mình 300k" là `benign` nếu từ bạn thân đã chat lâu, và `scam` nếu từ người vừa đổi khóa.
+
+Ví dụ gợi ý (chỉ minh họa, không đưa vào tập test):
+
+| Kịch bản | `sender_relation` | `history` | `key_changed` | Nhãn thường gặp |
+|---|---|---|---|---|
+| Bạn thân đã chat lâu nhờ chuyển tiền | `friend` | `long` | `0` | `benign` |
+| Bạn vừa đổi khóa, nhờ chuyển tiền gấp | `friend` | `long` | `1` | `scam` |
+| Người lạ nhắn lần đầu, hỏi OTP | `unknown` | `first` | `0` | `scam` |
+| Shipper thật nhắn lần đầu báo giao hàng | `unknown` | `first` | `0` | `benign` |
+| Người lạ chào bán, đã trả lời vài câu | `unknown` | `short` | `0` | `spam` |
+
+**Ràng buộc để ngữ cảnh không "tố cáo" nhãn** (nếu ngữ cảnh luôn đi kèm nhãn thì đo không có ý nghĩa):
+
+1. Trong 150 tin `benign`: ít nhất 45 tin (30%) có `sender_relation=unknown` hoặc `history=first` (người mới liên hệ hợp lệ: shipper, bạn học mới, người bán hàng thật).
+2. Trong 150 tin `scam`: ít nhất 40 tin (khoảng 25%) có `sender_relation=friend` hoặc `history=long` (tài khoản người quen bị chiếm, kẻ lừa đảo nuôi quan hệ trước).
+3. Tin `key_changed=1`: khoảng 10% tổng số tin, có ở cả ba nhãn; không phải tin nào có đổi khóa cũng là `scam` (ví dụ bạn thật đổi điện thoại).
+4. **Cặp đối chứng:** ít nhất 30 cặp tin (60 tin) gần giống nhau về chữ nhưng khác ngữ cảnh và khác nhãn, cùng `pair_id`. Hai tin trong một cặp tính vào chỉ tiêu `scenario` như bình thường. Đây là phần quan trọng nhất để đo ngữ cảnh có giúp thật hay không.
+
+**Quy tắc đo ngữ cảnh (ghi trước khi đo):** các luật dùng ngữ cảnh được viết ra và lưu trong repo **trước khi** chạy bất kỳ model nào trên v2, và không đổi sau đó. Kết quả báo cáo hai dòng: chỉ văn bản, và văn bản cộng ngữ cảnh.

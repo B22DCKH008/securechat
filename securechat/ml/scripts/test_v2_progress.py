@@ -77,6 +77,46 @@ def main() -> int:
             problems.append(f"Nhãn {label}: tỷ lệ hard {sub['hard'].mean():.0%} < {MIN_HARD:.0%}")
         print()
 
+    # ---- cột ngữ cảnh (LABELING_GUIDE.md, mục 9)
+    for c, allowed in (("sender_relation", {"friend", "unknown"}), ("history", {"first", "short", "long"}), ("key_changed", {"0", "1"})):
+        if c not in df.columns:
+            problems.append(f"Thiếu cột ngữ cảnh `{c}`")
+            continue
+        v = df[c].astype(str).str.strip().str.lower()
+        miss = int((v == "").sum())
+        bad = sorted(set(v) - allowed - {""})
+        if miss:
+            problems.append(f"Cột {c}: {miss} dòng chưa điền")
+        if bad:
+            problems.append(f"Cột {c}: giá trị lạ {bad}; cho phép {sorted(allowed)}")
+        df[c] = v
+    if {"sender_relation", "history", "key_changed"} <= set(df.columns):
+        ben, sca = df[df["label"] == "benign"], df[df["label"] == "scam"]
+        nb = int(((ben["sender_relation"] == "unknown") | (ben["history"] == "first")).sum())
+        ns = int(((sca["sender_relation"] == "friend") | (sca["history"] == "long")).sum())
+        kc = df[df["key_changed"] == "1"]
+        print("Ngữ cảnh:")
+        print(f"   benign người mới liên hệ (unknown hoặc first): {nb}/45 tối thiểu")
+        print(f"   scam từ người quen (friend hoặc long):        {ns}/40 tối thiểu")
+        print(f"   key_changed=1: {len(kc)} tin ({len(kc) / max(len(df), 1) * 100:.0f}%, mục tiêu khoảng 10%); theo nhãn: {kc['label'].value_counts().to_dict()}")
+        if len(ben) >= 30 and nb < 45:
+            problems.append(f"benign có {nb} tin người mới liên hệ, cần tối thiểu 45")
+        if len(sca) >= 30 and ns < 40:
+            problems.append(f"scam có {ns} tin từ người quen, cần tối thiểu 40")
+        if len(kc) and kc["label"].nunique() < 3 and len(kc) >= 15:
+            problems.append("key_changed=1 chỉ có ở một số nhãn; cần có ở cả ba nhãn")
+        if "pair_id" in df.columns:
+            pid = df[df["pair_id"].str.strip() != ""]
+            g = pid.groupby("pair_id")
+            full = int(sum(1 for _, x in g if len(x) == 2 and x["label"].nunique() == 2))
+            odd = int(sum(1 for _, x in g if not (len(x) == 2 and x["label"].nunique() == 2)))
+            print(f"   cặp đối chứng hợp lệ (2 tin, khác nhãn): {full}/30 tối thiểu")
+            if odd:
+                problems.append(f"{odd} pair_id không phải cặp 2 tin khác nhãn")
+            if len(df) >= 300 and full < 30:
+                problems.append(f"chỉ có {full} cặp đối chứng, cần tối thiểu 30")
+        print()
+
     dup = int(df["text"].map(norm).duplicated().sum())
     if dup:
         problems.append(f"{dup} tin trùng nguyên văn (sau khi gộp khoảng trắng, chữ thường)")
