@@ -24,11 +24,11 @@ export const UNCHECKED_TEXT = 'Chưa kiểm tra được tin này';
 /** Câu cảnh báo cho từng cờ ngữ cảnh người gửi (ai/context/context.ts). */
 export const CONTEXT_TEXT: Record<string, string> = {
   unknown_sender_request:
-    'Người này chưa phải bạn của bạn trong ứng dụng mà đã nhắc đến tiền hoặc mã xác nhận. Hãy gọi điện hoặc hỏi người quen để chắc đúng là họ trước khi làm theo.',
+    'Người này chưa phải bạn trong ứng dụng mà đã nhắc đến tiền hoặc mã. Hãy gọi điện xác nhận trước khi làm theo.',
   new_contact_request:
-    'Bạn và người này mới nhắn với nhau ít tin mà đã nhắc đến tiền hoặc mã xác nhận. Hãy gọi điện hỏi lại để chắc đúng là họ trước khi làm theo.',
+    'Hai bạn mới nhắn ít tin mà đã nhắc đến tiền hoặc mã. Hãy gọi điện xác nhận trước khi làm theo.',
   key_changed_request:
-    'Người này vừa chuyển sang thiết bị mới và đang nhắc đến tiền hoặc mã xác nhận. Có thể tài khoản của họ đã bị người khác chiếm. Hãy gọi điện hỏi lại trước khi chuyển tiền hoặc đưa mã.',
+    'Người này vừa đổi thiết bị, có thể tài khoản đã bị chiếm. Hãy gọi điện xác nhận trước khi chuyển tiền hoặc đưa mã.',
 };
 
 /**

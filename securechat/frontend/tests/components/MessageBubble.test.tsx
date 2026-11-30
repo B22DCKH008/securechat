@@ -34,13 +34,13 @@ describe('MessageBubble', () => {
         <MessageBubble m={{ ...base, risk: { level: 'warn', context: ['key_changed_request'] } }} />
       </ul>,
     );
-    expect(screen.queryByText(/vừa chuyển sang thiết bị mới/)).toBeNull();
+    expect(screen.queryByText(/vừa đổi thiết bị/)).toBeNull();
     const flag = screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' });
     expect(flag.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(flag);
-    expect(screen.getByText(/vừa chuyển sang thiết bị mới/)).toBeTruthy();
+    expect(screen.getByText(/vừa đổi thiết bị/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ẩn cảnh báo' }));
-    expect(screen.queryByText(/vừa chuyển sang thiết bị mới/)).toBeNull();
+    expect(screen.queryByText(/vừa đổi thiết bị/)).toBeNull();
   });
   it('model cảnh báo lừa đảo cộng cờ ngữ cảnh: câu của model hiện sẵn, câu ngữ cảnh chỉ hiện khi bấm', () => {
     render(
@@ -54,9 +54,9 @@ describe('MessageBubble', () => {
       </ul>,
     );
     expect(screen.getByText(/lừa đảo/)).toBeTruthy();
-    expect(screen.queryByText(/chưa phải bạn của bạn/)).toBeNull();
+    expect(screen.queryByText(/chưa phải bạn trong ứng dụng/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Có cảnh báo, bấm để xem' }));
-    expect(screen.getByText(/chưa phải bạn của bạn/)).toBeTruthy();
+    expect(screen.getByText(/chưa phải bạn trong ứng dụng/)).toBeTruthy();
     expect(screen.getByText(/lừa đảo/)).toBeTruthy();
   });
   it('dòng xám "chưa kiểm tra được" hiện sẵn và không tạo dấu cảnh báo', () => {
