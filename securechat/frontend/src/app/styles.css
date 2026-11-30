@@ -3250,3 +3250,9 @@ button.danger-btn:hover {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Lời nhắc thẳng hàng với ô tìm kiếm (cách mép 16px) */
+.side-notices {
+  padding-left: 16px;
+  padding-right: 16px;
+}
