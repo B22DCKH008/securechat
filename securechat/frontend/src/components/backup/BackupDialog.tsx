@@ -3,6 +3,7 @@ import type { BackupService, BackupStatus } from '../../features/backup/backupSe
 import { MIN_PASSPHRASE } from '../../features/backup/backupCrypto';
 import { fullDateTime } from '../../lib/dates';
 import { Modal } from '../account/Modal';
+import { confirmDialog } from '../ui/confirm';
 
 export function useBackupStatus(backup: BackupService | null): BackupStatus | null {
   const [s, setS] = useState<BackupStatus | null>(backup?.status() ?? null);
@@ -70,12 +71,13 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
               type="button"
               disabled={busy}
               onClick={() => {
-                if (
-                  window.confirm(
-                    'Ghi bản của máy này đè lên bản trên server? Tin nhắn và khóa chỉ có ở máy kia sẽ không còn trong bản sao lưu.',
-                  )
-                )
-                  void run(() => backup.resolveConflict('overwrite'));
+                void confirmDialog({
+                  title: 'Ghi đè bản sao lưu trên server?',
+                  message:
+                    'Bản của máy này sẽ đè lên bản trên server. Tin nhắn và khóa chỉ có ở máy kia sẽ không còn trong bản sao lưu.',
+                  confirmLabel: 'Ghi đè',
+                  danger: true,
+                }).then((ok) => ok && void run(() => backup.resolveConflict('overwrite')));
               }}
             >
               Ghi đè bằng dữ liệu máy này
@@ -121,8 +123,13 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
             className="link danger-link"
             disabled={busy}
             onClick={() => {
-              if (window.confirm('Tắt và xóa bản sao lưu trên server?'))
-                void run(() => backup.disable());
+              void confirmDialog({
+                title: 'Tắt sao lưu?',
+                message:
+                  'Bản sao lưu trên server sẽ bị xóa. Khóa và lịch sử trên máy này vẫn được giữ.',
+                confirmLabel: 'Tắt và xóa bản sao lưu',
+                danger: true,
+              }).then((ok) => ok && void run(() => backup.disable()));
             }}
           >
             Tắt sao lưu

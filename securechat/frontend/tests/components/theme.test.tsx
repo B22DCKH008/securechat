@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyTheme, useSettings } from '../../src/app/settings';
 import { AccountMenu } from '../../src/components/ui/AccountMenu';
@@ -58,7 +58,7 @@ describe('giao diện sáng/tối', () => {
     expect(onLogout).toHaveBeenCalledWith(false);
   });
 
-  it('"Đăng xuất và xóa dữ liệu" phải xác nhận; từ chối thì không làm gì', () => {
+  it('"Đăng xuất và xóa dữ liệu" phải xác nhận; từ chối thì không làm gì', async () => {
     const onLogout = vi.fn();
     const confirm = vi.spyOn(window, 'confirm');
     render(<AccountMenu api={fakeApi} onLogout={onLogout} />);
@@ -67,11 +67,12 @@ describe('giao diện sáng/tối', () => {
 
     confirm.mockReturnValueOnce(false);
     fireEvent.click(wipe);
+    await new Promise((r) => setTimeout(r, 0));
     expect(onLogout).not.toHaveBeenCalled();
 
     confirm.mockReturnValueOnce(true);
     fireEvent.click(wipe);
-    expect(onLogout).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(onLogout).toHaveBeenCalledWith(true));
     confirm.mockRestore();
   });
 });

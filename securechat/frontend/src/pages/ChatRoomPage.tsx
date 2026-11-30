@@ -23,6 +23,7 @@ import { useConversations, useMessages, useWsStatus } from '../features/messages
 import { useOnlinePeers } from '../features/messages/presence';
 import { MediaGallery } from '../components/chat/MediaGallery';
 import { PinnedBar } from '../components/chat/PinnedBar';
+import { confirmDialog } from '../components/ui/confirm';
 import { previewText } from '../features/messages/preview';
 import { api } from '../app/services';
 
@@ -74,8 +75,14 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
       () => setActionErr(undefined),
       (e: Error) => setActionErr(e.message),
     );
-  const deleteMsg = (mid: string) => {
-    if (!window.confirm('Xóa tin này ở phía bạn?\n\nNgười kia vẫn thấy tin này.')) return;
+  const deleteMsg = async (mid: string) => {
+    const ok = await confirmDialog({
+      title: 'Xóa tin này ở phía bạn?',
+      message: 'Người kia vẫn thấy tin này.',
+      confirmLabel: 'Xóa ở phía tôi',
+      danger: true,
+    });
+    if (!ok) return;
     void session.chat.deleteMessage(id, mid).then(
       () => setActionErr(undefined),
       (e: Error) => setActionErr(e.message),

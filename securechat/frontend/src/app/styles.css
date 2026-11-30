@@ -3019,3 +3019,49 @@ button.icon-btn.photo-btn,
   display: inline-flex;
   gap: 12px;
 }
+
+/* Hộp thoại xác nhận dùng chung (thay cho hộp thoại gốc của trình duyệt) */
+.overlay.confirm-overlay {
+  z-index: 40;
+}
+.confirm-dialog {
+  gap: 12px;
+  animation: confirm-in 0.14s ease-out;
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.confirm-message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.confirm-message p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: pre-line;
+}
+button.danger-btn {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+button.danger-btn:hover {
+  filter: brightness(0.94);
+}
+.confirm-dialog .dialog-actions {
+  grid-template-columns: minmax(88px, auto) 1fr;
+}
+.confirm-dialog .dialog-actions button {
+  white-space: nowrap;
+}

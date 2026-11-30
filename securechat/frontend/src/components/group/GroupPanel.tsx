@@ -13,6 +13,7 @@ import { MAX_GROUP_TITLE } from './CreateGroupDialog';
 import { UserPicker, type PickedUser } from './UserPicker';
 import type { SearchApi } from '../contacts/UserSearch';
 import { groupTitle } from '../../features/messages/groupName';
+import { confirmDialog } from '../ui/confirm';
 
 export interface GroupChat {
   groupMembers(conversationId: string): Promise<GroupMember[]>;
@@ -323,11 +324,19 @@ export function GroupPanel({
                       className="link danger-link"
                       disabled={busy}
                       onClick={() => {
-                        if (window.confirm(`Xóa ${nameOf(m.userId)} khỏi nhóm?`))
-                          void run(async () => {
-                            await chat.removeGroupMember(conv.id, m.userId);
-                            await load();
-                          });
+                        void confirmDialog({
+                          title: `Xóa ${nameOf(m.userId)} khỏi nhóm?`,
+                          message: 'Người này sẽ không còn nhận tin mới của nhóm.',
+                          confirmLabel: 'Xóa khỏi nhóm',
+                          danger: true,
+                        }).then(
+                          (ok) =>
+                            ok &&
+                            void run(async () => {
+                              await chat.removeGroupMember(conv.id, m.userId);
+                              await load();
+                            }),
+                        );
                       }}
                     >
                       Xóa
@@ -345,12 +354,21 @@ export function GroupPanel({
             className="menu-item leave-btn"
             disabled={busy}
             onClick={() => {
-              const warn = isOwner ? ' Quyền chủ nhóm sẽ chuyển cho người vào sớm nhất.' : '';
-              if (window.confirm(`Rời khỏi nhóm "${groupTitle(conv, me, nameOf)}"?${warn}`))
-                void run(async () => {
-                  await chat.leaveGroup(conv.id);
-                  onLeft();
-                });
+              void confirmDialog({
+                title: `Rời khỏi nhóm "${groupTitle(conv, me, nameOf)}"?`,
+                message: isOwner
+                  ? 'Quyền chủ nhóm sẽ chuyển cho người vào nhóm sớm nhất.'
+                  : 'Bạn sẽ không nhận tin mới của nhóm nữa. Lịch sử cũ vẫn được giữ trên máy.',
+                confirmLabel: 'Rời nhóm',
+                danger: true,
+              }).then(
+                (ok) =>
+                  ok &&
+                  void run(async () => {
+                    await chat.leaveGroup(conv.id);
+                    onLeft();
+                  }),
+              );
             }}
           >
             <Icon name="logout" />

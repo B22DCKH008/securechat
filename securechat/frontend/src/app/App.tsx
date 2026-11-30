@@ -8,6 +8,7 @@ import { ChatRoomPage } from '../pages/ChatRoomPage';
 import { LoginPage } from '../pages/LoginPage';
 import { RecoveryCodeNotice } from '../components/account/RecoveryCodeNotice';
 import { RestoreBackupDialog } from '../components/backup/RestoreBackupDialog';
+import { ConfirmHost } from '../components/ui/confirm';
 
 export function App() {
   const { status, session, restore, recoveryCode, dismissRecoveryCode, restorePrompt } = useAuth();
@@ -25,6 +26,7 @@ export function App() {
       <>
         <p className="empty">Đang tải…</p>
         {restoreDialog}
+        <ConfirmHost />
       </>
     );
 
@@ -45,6 +47,7 @@ export function App() {
         )}
       </Routes>
       {restoreDialog}
+      <ConfirmHost />
       {session && recoveryCode && (
         <RecoveryCodeNotice code={recoveryCode} onDone={dismissRecoveryCode} />
       )}

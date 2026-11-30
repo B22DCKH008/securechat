@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Modal } from '../account/Modal';
+import { confirmDialog } from '../ui/confirm';
 
 interface Props {
   error?: string;
@@ -44,12 +45,13 @@ export function RestoreBackupDialog({ error, onAnswer }: Props) {
         <button
           type="button"
           onClick={() => {
-            if (
-              window.confirm(
-                'Bỏ qua sẽ tạo khóa mới trên trình duyệt này: tin cũ không đọc được ở đây và người khác sẽ thấy mã an toàn của bạn thay đổi. Tiếp tục?',
-              )
-            )
-              onAnswer(null);
+            void confirmDialog({
+              title: 'Bỏ qua khôi phục?',
+              message:
+                'Bỏ qua sẽ tạo khóa mới trên trình duyệt này: tin cũ không đọc được ở đây và người khác sẽ thấy mã an toàn của bạn thay đổi.',
+              confirmLabel: 'Bỏ qua và tạo khóa mới',
+              danger: true,
+            }).then((ok) => ok && onAnswer(null));
           }}
         >
           Bỏ qua

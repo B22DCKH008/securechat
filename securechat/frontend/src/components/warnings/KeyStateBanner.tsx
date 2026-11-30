@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { KeyState, Session } from '../../app/session';
+import { confirmDialog } from '../ui/confirm';
 
-export const RECLAIM_CONFIRM =
-  'Dùng tài khoản này trên máy này?\n\n' +
+export const RECLAIM_TITLE = 'Dùng tài khoản này trên máy này?';
+export const RECLAIM_MESSAGE =
   '• Máy này sẽ đăng ký lại khóa của nó; tin MỚI sẽ đọc được ở đây.\n' +
   '• Trình duyệt/thiết bị kia sẽ không nhận được phiên mới nữa (nó sẽ thấy cảnh báo này).\n' +
   '• Tin đã gửi cho bộ khóa ở nơi kia vẫn chỉ đọc được ở nơi kia.\n' +
@@ -28,7 +29,12 @@ export function KeyStateBanner({
   if (state !== 'replaced') return null;
 
   const reclaim = async () => {
-    if (!window.confirm(RECLAIM_CONFIRM)) return;
+    const ok = await confirmDialog({
+      title: RECLAIM_TITLE,
+      message: RECLAIM_MESSAGE,
+      confirmLabel: 'Dùng trên máy này',
+    });
+    if (!ok) return;
     setBusy(true);
     setError(undefined);
     try {

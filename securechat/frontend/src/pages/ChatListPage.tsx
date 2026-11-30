@@ -20,6 +20,7 @@ import { AiStatus } from '../components/warnings/AiStatus';
 import { AccountMenu } from '../components/ui/AccountMenu';
 import { Icon } from '../components/ui/Icon';
 import { ActionMenu } from '../components/ui/ActionMenu';
+import { confirmDialog } from '../components/ui/confirm';
 import { TrashPanel } from '../components/chat/TrashPanel';
 import { trashTimeLeft } from '../lib/trash';
 import { TRASH_DAYS, TRASH_MS } from '../features/messages/chatService';
@@ -96,13 +97,16 @@ export function ChatListPage({ session }: { session: Session }) {
       () => setErr(null),
       (e: Error) => setErr(e.message),
     );
-  const removeChat = (c: { id: string }, title: string) => {
-    if (
-      !window.confirm(
-        `Chuyển đoạn chat với "${title}" vào thùng rác?\n\nSau ${TRASH_DAYS} ngày đoạn chat tự xóa vĩnh viễn ở phía bạn; trước đó bạn có thể khôi phục. Người kia vẫn giữ tin nhắn, và nếu họ nhắn tiếp thì đoạn chat sẽ tự quay lại.`,
-      )
-    )
-      return;
+  const removeChat = async (c: { id: string }, title: string) => {
+    const ok = await confirmDialog({
+      title: `Chuyển đoạn chat với "${title}" vào thùng rác?`,
+      message:
+        `Sau ${TRASH_DAYS} ngày đoạn chat tự xóa vĩnh viễn ở phía bạn; trước đó bạn có thể khôi phục.\n\n` +
+        'Người kia vẫn giữ tin nhắn, và nếu họ nhắn tiếp thì đoạn chat sẽ tự quay lại.',
+      confirmLabel: 'Chuyển vào thùng rác',
+      danger: true,
+    });
+    if (!ok) return;
     void session.chat.trashChat(c.id).then(
       () => {
         setErr(null);
@@ -322,15 +326,18 @@ export function ChatListPage({ session }: { session: Session }) {
               )
             }
             onDeleteForever={(id, title) => {
-              if (
-                !window.confirm(
-                  `Xóa vĩnh viễn đoạn chat với "${title}" ở phía bạn?\n\nKhông thể khôi phục sau đó. Người kia vẫn giữ tin nhắn.`,
-                )
-              )
-                return;
-              void session.chat.deleteChatForever(id).then(
-                () => setErr(null),
-                (e: Error) => setErr(e.message),
+              void confirmDialog({
+                title: `Xóa vĩnh viễn đoạn chat với "${title}"?`,
+                message: 'Không thể khôi phục sau đó. Người kia vẫn giữ tin nhắn.',
+                confirmLabel: 'Xóa vĩnh viễn',
+                danger: true,
+              }).then(
+                (ok) =>
+                  ok &&
+                  void session.chat.deleteChatForever(id).then(
+                    () => setErr(null),
+                    (e: Error) => setErr(e.message),
+                  ),
               );
             }}
           />

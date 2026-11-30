@@ -4,6 +4,7 @@ import { ChangePasswordDialog, type ChangePasswordApi } from '../account/ChangeP
 import { RecoveryCodeDialog, type RecoveryCodeApi } from '../account/RecoveryCodeDialog';
 import { Icon, type IconName } from './Icon';
 import { Avatar } from './Avatar';
+import { confirmDialog } from './confirm';
 import { changeMyAvatar, removeMyAvatar, useAvatarUrl } from '../../features/contacts/avatars';
 import { squareImage } from '../../lib/image';
 import { BackupDialog } from '../backup/BackupDialog';
@@ -213,12 +214,13 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
             className="menu-item"
             title="Dùng khi đây là máy dùng chung. Lần đăng nhập sau sẽ tạo khóa mới và không đọc lại được tin cũ."
             onClick={() => {
-              if (
-                window.confirm(
-                  'Xóa khóa mã hóa và lịch sử chat trên máy này? Tin cũ sẽ không đọc lại được ở đây, và người khác sẽ thấy mã an toàn của bạn thay đổi.',
-                )
-              )
-                onLogout(true);
+              void confirmDialog({
+                title: 'Đăng xuất và xóa dữ liệu trên máy này?',
+                message:
+                  'Khóa mã hóa và lịch sử chat trên máy này sẽ bị xóa. Tin cũ sẽ không đọc lại được ở đây (trừ khi bạn đã bật sao lưu), và người khác sẽ thấy mã an toàn của bạn thay đổi.',
+                confirmLabel: 'Xóa và đăng xuất',
+                danger: true,
+              }).then((ok) => ok && onLogout(true));
             }}
           >
             <Icon name="close" />

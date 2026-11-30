@@ -54,7 +54,12 @@ async function person(name) {
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(`${name} console.error: ${m.text().slice(0, 200)}`);
   });
-  page.on('dialog', (d) => void d.accept()); // window.confirm khi xóa/rời nhóm
+  // Hộp thoại xác nhận của ứng dụng (xóa/rời nhóm): tự bấm nút xác nhận ngay khi nó xuất hiện.
+  await page.evaluateOnNewDocument(() => {
+    const click = () => document.querySelector('.confirm-ok')?.click();
+    new MutationObserver(click).observe(document, { childList: true, subtree: true });
+  });
+  page.on('dialog', (d) => void d.accept()); // phòng khi còn hộp thoại gốc nào sót lại
   await page.goto(BASE);
   await clickText(page, 'button', 'Chưa có tài khoản? Đăng ký');
   await page.type('input[autocomplete="username"]', name);
@@ -65,8 +70,7 @@ async function person(name) {
   return { page, name };
 }
 
-const bubbles = (p) =>
-  p.page.$$eval('.bubble-text', (els) => els.map((e) => e.textContent));
+const bubbles = (p) => p.page.$$eval('.bubble-text', (els) => els.map((e) => e.textContent));
 const seeText = (p, text) =>
   p.page.waitForFunction(
     (t) => [...document.querySelectorAll('.bubble-text')].some((e) => e.textContent === t),
@@ -141,7 +145,8 @@ try {
   for (const u of [b, c]) {
     await pickUser(a.page, '.dialog', u.name);
     await a.page.waitForFunction(
-      (n) => [...document.querySelectorAll('.picked-list li')].some((e) => e.textContent.includes(n)),
+      (n) =>
+        [...document.querySelectorAll('.picked-list li')].some((e) => e.textContent.includes(n)),
       {},
       u.name,
     );
