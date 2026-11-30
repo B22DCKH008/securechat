@@ -174,14 +174,14 @@ type UserSummary struct {
 }
 
 type Conversation struct {
-	ID           uuid.UUID     `json:"id"`
-	Kind         string        `json:"kind"` // "direct" | "group" (pairwise fan-out)
-	Title        *string       `json:"title,omitempty"`
-	CreatedBy    *uuid.UUID    `json:"createdBy,omitempty"`
-	LastSeq      int64         `json:"lastSeq"`
-	JoinedSeq    int64         `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
+	ID        uuid.UUID  `json:"id"`
+	Kind      string     `json:"kind"` // "direct" | "group" (pairwise fan-out)
+	Title     *string    `json:"title,omitempty"`
+	CreatedBy *uuid.UUID `json:"createdBy,omitempty"`
+	LastSeq   int64      `json:"lastSeq"`
+	JoinedSeq int64      `json:"joinedSeq,omitempty"` // viewer sees seq > joinedSeq
 	// JoinApproval is "auto" | "manual" for groups; empty for direct conversations.
-	JoinApproval string `json:"joinApproval,omitempty"`
+	JoinApproval string        `json:"joinApproval,omitempty"`
 	Members      []uuid.UUID   `json:"members"`
 	Participants []UserSummary `json:"participants"`
 	// MemberUsernames preserves the map consumed by the current frontend.
