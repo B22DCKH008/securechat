@@ -645,6 +645,35 @@ paths:
         "204": { description: no picture }
         "304": { description: unchanged (ETag) }
 
+  /v1/conversations/{id}/avatar:
+    get:
+      summary: "A group's picture (public group data like the title, not end-to-end encrypted). Members only."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-None-Match, in: header, required: false, schema: { type: string } }
+      responses:
+        "200": { description: image, content: { image/jpeg: {}, image/png: {}, image/webp: {} } }
+        "204": { description: no picture }
+        "304": { description: unchanged (ETag) }
+        "403": { description: caller is not a member }
+    put:
+      summary: Set the group picture (owner only); emits an avatar_changed system message
+      requestBody:
+        content:
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 262144 } }
+          image/png: { schema: { type: string, format: binary, maxLength: 262144 } }
+          image/webp: { schema: { type: string, format: binary, maxLength: 262144 } }
+      responses:
+        "204": { description: saved }
+        "400": { description: not a JPEG/PNG/WebP image }
+        "403": { description: caller is not the owner }
+        "413": { description: "avatar_too_large: over 256 KiB" }
+    delete:
+      summary: Remove the group picture (owner only); no-op when there is none
+      responses:
+        "204": { description: removed }
+        "403": { description: caller is not the owner }
+
   /v1/me/avatar:
     put:
       summary: Set the caller's profile picture (the client shrinks it to a small square first)
@@ -812,7 +841,7 @@ components:
     SystemEvent:
       type: object
       properties:
-        type: { type: string, enum: [group_created, members_added, member_removed, member_left, title_changed, join_requested, join_request_declined, join_approval_changed] }
+        type: { type: string, enum: [group_created, members_added, member_removed, member_left, title_changed, join_requested, join_request_declined, join_approval_changed, avatar_changed] }
         actorId: { type: string, format: uuid }
         userIds: { type: array, items: { type: string, format: uuid } }
         title: { type: string }

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { KeyState, Session } from '../../app/session';
+import { confirmDialog } from '../ui/confirm';
 
-export const RECLAIM_CONFIRM =
-  'Dùng tài khoản này trên máy này?\n\n' +
-  '• Máy này sẽ đăng ký lại khóa của nó; tin MỚI sẽ đọc được ở đây.\n' +
-  '• Trình duyệt/thiết bị kia sẽ không nhận được phiên mới nữa (nó sẽ thấy cảnh báo này).\n' +
-  '• Tin đã gửi cho bộ khóa ở nơi kia vẫn chỉ đọc được ở nơi kia.\n' +
-  '• Người chat với bạn sẽ thấy mã an toàn của bạn thay đổi.';
+export const RECLAIM_TITLE = 'Dùng tài khoản này trên máy này?';
+export const RECLAIM_MESSAGE =
+  '• Tin mới sẽ hiện ở máy này.\n' +
+  '• Thiết bị kia sẽ không nhận được tin mới nữa.\n' +
+  '• Tin đã nhận ở thiết bị kia chỉ xem được ở đó.\n' +
+  '• Người đang chat với bạn sẽ thấy thông báo bạn vừa đổi thiết bị.';
 
 /**
  * Khóa trên server là của bản cài đặt khác (cùng tài khoản đăng nhập ở trình duyệt/địa chỉ khác).
@@ -28,13 +29,18 @@ export function KeyStateBanner({
   if (state !== 'replaced') return null;
 
   const reclaim = async () => {
-    if (!window.confirm(RECLAIM_CONFIRM)) return;
+    const ok = await confirmDialog({
+      title: RECLAIM_TITLE,
+      message: RECLAIM_MESSAGE,
+      confirmLabel: 'Dùng trên máy này',
+    });
+    if (!ok) return;
     setBusy(true);
     setError(undefined);
     try {
       await session.reclaimKeys();
     } catch (e) {
-      setError(`Không đăng ký lại được khóa: ${(e as Error).message}`);
+      setError(`Chưa chuyển sang máy này được: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -42,10 +48,10 @@ export function KeyStateBanner({
 
   return (
     <div className="banner banner-danger" role="alert">
-      <strong>Tài khoản này đang dùng khóa của một trình duyệt hoặc thiết bị khác.</strong> Tin mới
-      gửi cho bạn sẽ không đọc được ở đây cho đến khi bạn chọn dùng tài khoản trên máy này.
+      <strong>Tài khoản của bạn đang được dùng ở một thiết bị khác.</strong> Tin mới gửi cho bạn sẽ
+      không hiện ở đây cho đến khi bạn chọn dùng tài khoản trên máy này.
       <button type="button" disabled={busy} onClick={() => void reclaim()}>
-        {busy ? 'Đang đăng ký lại khóa…' : 'Dùng tài khoản trên máy này'}
+        {busy ? 'Đang chuyển sang máy này…' : 'Dùng tài khoản trên máy này'}
       </button>
       {error && <p className="field-error">{error}</p>}
     </div>

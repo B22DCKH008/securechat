@@ -103,6 +103,7 @@ export function harness(
     analyzer?: RiskAnalyzer;
     syncLimit?: number;
     senderContext?: ConstructorParameters<typeof ChatService>[0]['senderContext'];
+    now?: () => Date;
   } = {},
 ) {
   const ws = new FakeWs();
@@ -138,6 +139,7 @@ export function harness(
     newId: () => `id${++n}`,
     syncLimit: opts.syncLimit,
     senderContext: opts.senderContext,
+    now: opts.now,
   });
   return { svc, ws, api, storage, syncCalls, crypto };
 }

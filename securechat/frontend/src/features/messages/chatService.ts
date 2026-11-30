@@ -10,6 +10,7 @@
  *     giữa WS và sync).
  *  6. Receipt: gộp đơn điệu (delivered → read, không hạ), cursor receiptSeq tách biệt với cursor tin nhắn.
  */
+import { refreshGroupAvatar } from '../contacts/avatars';
 import { Emitter } from '../../lib/emitter';
 import { base64ToBytes, bytesToBase64 } from '../../lib/base64';
 import { KeyedSerialQueue } from '../../lib/serialQueue';
@@ -93,6 +94,14 @@ type Events = {
   error: { where: string; message: string };
 };
 
+/** Số đoạn chat và số tin mỗi đoạn được ghim (chỉ ở máy này). */
+export const MAX_PINNED_CHATS = 5;
+export const MAX_PINNED_MESSAGES = 3;
+/** Đoạn chat trong thùng rác tự xóa vĩnh viễn (ở phía mình) sau chừng này ngày. */
+export const TRASH_DAYS = 2;
+export const TRASH_MS = TRASH_DAYS * 24 * 3600 * 1000;
+const TRASH_SWEEP_MS = 30 * 60 * 1000;
+
 export class ChatService extends Emitter<Events> {
   private readonly queue = new KeyedSerialQueue();
   private readonly unsub: (() => void)[] = [];
@@ -117,6 +126,11 @@ export class ChatService extends Emitter<Events> {
     this.started = true;
     for (const c of await this.d.storage.listConversations()) this.convCache.set(c.id, c);
     await this.initSeenFlags();
+    // Dọn thùng rác: ngay khi mở và định kỳ (chỉ chạy khi ứng dụng đang mở).
+    const sweep = () => void this.purgeExpiredTrash().catch((e) => this.fail('trash', e));
+    sweep();
+    const sweepTimer = setInterval(sweep, TRASH_SWEEP_MS);
+    this.unsub.push(() => clearInterval(sweepTimer));
     this.unsub.push(
       this.d.ws.on('open', () => {
         void this.onConnected();
@@ -177,9 +191,15 @@ export class ChatService extends Emitter<Events> {
       seen.add(c.id);
       // Giữ tên đã biết của người cũ (vd. đã rời nhóm) để tin hệ thống vẫn hiện đúng tên.
       const prev = this.convCache.get(c.id);
-      const next: Conversation = prev?.memberUsernames
+      let next: Conversation = prev?.memberUsernames
         ? { ...c, memberUsernames: { ...prev.memberUsernames, ...c.memberUsernames } }
         : c;
+      // Dữ liệu chỉ có ở máy này (ghim, ẩn) không có trên server: phải giữ lại khi trộn.
+      if (prev?.pinnedAt) next = { ...next, pinnedAt: prev.pinnedAt };
+      if (prev?.hiddenAt) next = { ...next, hiddenAt: prev.hiddenAt };
+      if (prev?.trashedAt) next = { ...next, trashedAt: prev.trashedAt };
+      if (prev?.pinnedMessageIds?.length)
+        next = { ...next, pinnedMessageIds: prev.pinnedMessageIds };
       this.convCache.set(c.id, next);
       await this.d.storage.putConversation(next);
     }
@@ -390,9 +410,13 @@ export class ChatService extends Emitter<Events> {
       ...opened.memberUsernames,
       ...(peerUsername ? { [peerUserId]: peerUsername } : {}),
     };
-    const c: Conversation = Object.keys(names).length
+    let c: Conversation = Object.keys(names).length
       ? { ...opened, memberUsernames: names }
       : opened;
+    // Giữ ghim cục bộ; mở lại đoạn chat đã xóa thì cho hiện lại (hiddenAt bị bỏ).
+    const prev = this.convCache.get(c.id);
+    if (prev?.pinnedAt) c = { ...c, pinnedAt: prev.pinnedAt };
+    if (prev?.pinnedMessageIds?.length) c = { ...c, pinnedMessageIds: prev.pinnedMessageIds };
     this.convCache.set(c.id, c);
     await this.d.storage.putConversation(c);
     this.emit('conversations', undefined);
@@ -408,8 +432,164 @@ export class ChatService extends Emitter<Events> {
     return c;
   }
 
+  /** Tin để hiển thị: không gồm tin mình đã xóa ở phía mình. */
   async messages(conversationId: string): Promise<LocalMessage[]> {
-    return this.d.storage.listMessages(conversationId);
+    return (await this.d.storage.listMessages(conversationId)).filter((m) => !m.deleted);
+  }
+
+  // ---------------------------------------------------------------- ghim và xóa (chỉ ở máy này)
+  // Mọi thao tác dưới đây chỉ đổi dữ liệu CỤC BỘ: không gửi gì lên server, không ảnh hưởng người kia, và không
+  // đụng tới khóa Signal hay mốc đồng bộ (cursor). Bản sao lưu mã hóa mang theo ghim, ẩn và dấu đã xóa.
+
+  private async updateConversation(
+    conversationId: string,
+    patch: Partial<Conversation>,
+  ): Promise<void> {
+    const c = await this.conversation(conversationId);
+    const next: Conversation = { ...c, ...patch };
+    for (const k of Object.keys(next) as (keyof Conversation)[]) {
+      if (next[k] === undefined) delete next[k];
+    }
+    this.convCache.set(next.id, next);
+    await this.d.storage.putConversation(next);
+    this.emit('conversations', undefined);
+  }
+
+  /** Ghim hoặc bỏ ghim đoạn chat (lên đầu danh sách). Tối đa MAX_PINNED_CHATS đoạn. */
+  async pinChat(conversationId: string, pinned: boolean): Promise<void> {
+    if (pinned) {
+      const already = [...this.convCache.values()].filter(
+        (c) => c.pinnedAt && !c.hiddenAt && !c.trashedAt,
+      );
+      if (!this.convCache.get(conversationId)?.pinnedAt && already.length >= MAX_PINNED_CHATS)
+        throw new Error(`Chỉ ghim được tối đa ${MAX_PINNED_CHATS} đoạn chat`);
+    }
+    await this.updateConversation(conversationId, {
+      pinnedAt: pinned ? this.now().toISOString() : undefined,
+    });
+  }
+
+  /** Ghim hoặc bỏ ghim một tin trong đoạn chat. Tối đa MAX_PINNED_MESSAGES tin mỗi đoạn. */
+  async pinMessage(conversationId: string, id: string, pinned: boolean): Promise<void> {
+    const c = await this.conversation(conversationId);
+    const cur = (c.pinnedMessageIds ?? []).filter((x) => x !== id);
+    if (pinned) {
+      const m = await this.d.storage.getMessage(id);
+      if (!m || m.conversationId !== conversationId || m.deleted || m.system)
+        throw new Error('Không ghim được tin này');
+      if (cur.length >= MAX_PINNED_MESSAGES)
+        throw new Error(`Chỉ ghim được tối đa ${MAX_PINNED_MESSAGES} tin mỗi đoạn chat`);
+      cur.push(id);
+    }
+    await this.updateConversation(conversationId, {
+      pinnedMessageIds: cur.length ? cur : undefined,
+    });
+  }
+
+  /** Bỏ nội dung và mọi thứ nhạy cảm của một tin, chỉ giữ dấu để tin gửi lại không hiện lại. */
+  private tombstone(m: LocalMessage): LocalMessage {
+    return {
+      id: m.id,
+      clientMessageId: m.clientMessageId,
+      ...(m.messageId ? { messageId: m.messageId } : {}),
+      conversationId: m.conversationId,
+      ...(m.seq !== undefined ? { seq: m.seq } : {}),
+      senderId: m.senderId,
+      direction: m.direction,
+      text: null,
+      status: m.status,
+      createdAt: m.createdAt,
+      ...(m.system ? { system: m.system } : {}),
+      seen: true,
+      deleted: true,
+    };
+  }
+
+  /** Xóa một tin ở phía mình. Tin đang gửi dở thì chưa xóa được; tin gửi lỗi thì xóa luôn là hủy việc gửi. */
+  async deleteMessage(conversationId: string, id: string): Promise<void> {
+    await this.queue.run(conversationId, async () => {
+      const m = await this.d.storage.getMessage(id);
+      if (!m || m.conversationId !== conversationId || m.deleted) return;
+      if (m.status === 'sending') throw new Error('Tin đang được gửi, hãy thử lại sau giây lát');
+      await this.d.storage.putMessage(this.tombstone(m));
+      const c = this.convCache.get(conversationId);
+      if (c?.pinnedMessageIds?.includes(id)) {
+        await this.pinMessage(conversationId, id, false);
+      }
+      this.emit('changed', { conversationId });
+    });
+  }
+
+  /**
+   * Chuyển đoạn chat vào thùng rác (ở phía mình): ẩn khỏi danh sách và bỏ ghim đoạn chat, nhưng GIỮ nguyên tin
+   * nhắn để khôi phục được. Sau TRASH_DAYS ngày tự xóa vĩnh viễn (`purgeExpiredTrash`). Người kia không biết gì.
+   * Nếu họ nhắn tiếp, đoạn chat tự quay lại (kèm lịch sử, tin mới là tin chưa đọc).
+   */
+  async trashChat(conversationId: string): Promise<void> {
+    await this.updateConversation(conversationId, {
+      trashedAt: this.now().toISOString(),
+      pinnedAt: undefined,
+    });
+    this.emit('changed', { conversationId });
+  }
+
+  /** Đưa đoạn chat từ thùng rác trở lại danh sách, đủ lịch sử. */
+  async restoreChat(conversationId: string): Promise<void> {
+    await this.updateConversation(conversationId, { trashedAt: undefined });
+    this.emit('changed', { conversationId });
+  }
+
+  /** Các đoạn chat trong thùng rác, xóa sớm nhất lên trước. */
+  async trashedChats(): Promise<Conversation[]> {
+    return [...this.convCache.values()]
+      .filter((c) => c.trashedAt && !c.hiddenAt)
+      .sort((x, y) => x.trashedAt!.localeCompare(y.trashedAt!));
+  }
+
+  /**
+   * Xóa vĩnh viễn đoạn chat ở phía mình: bỏ nội dung mọi tin (chỉ giữ dấu), bỏ ghim, ẩn khỏi danh sách và thùng
+   * rác. Đoạn chat vẫn còn trên server nên sẽ hiện lại (với lịch sử trống) khi có tin mới. Giữ nguyên cursor để
+   * tin cũ không bị tải lại, và không đụng tới khóa Signal.
+   */
+  async deleteChatForever(conversationId: string): Promise<void> {
+    await this.queue.run(conversationId, async () => {
+      const all = await this.d.storage.listMessages(conversationId);
+      if (all.some((m) => !m.deleted && m.status === 'sending'))
+        throw new Error('Có tin đang được gửi, hãy thử lại sau giây lát');
+      for (const m of all) {
+        if (!m.deleted) await this.d.storage.putMessage(this.tombstone(m));
+      }
+      await this.updateConversation(conversationId, {
+        hiddenAt: this.now().toISOString(),
+        trashedAt: undefined,
+        pinnedAt: undefined,
+        pinnedMessageIds: undefined,
+      });
+      this.emit('changed', { conversationId });
+    });
+  }
+
+  /** Xóa vĩnh viễn mọi đoạn chat trong thùng rác đã quá TRASH_DAYS ngày. Trả về số đoạn đã xóa. */
+  async purgeExpiredTrash(): Promise<number> {
+    const cutoff = this.now().getTime() - TRASH_MS;
+    let n = 0;
+    for (const c of await this.trashedChats()) {
+      if (new Date(c.trashedAt!).getTime() > cutoff) continue;
+      try {
+        await this.deleteChatForever(c.id);
+        n++;
+      } catch {
+        /* còn tin đang gửi dở: để lần dọn sau */
+      }
+    }
+    return n;
+  }
+
+  /** Có tin mới trong đoạn chat đã xóa hoặc trong thùng rác: cho hiện lại trong danh sách. */
+  private async unhide(conversationId: string): Promise<void> {
+    const c = this.convCache.get(conversationId);
+    if (!c?.hiddenAt && !c?.trashedAt) return;
+    await this.updateConversation(conversationId, { hiddenAt: undefined, trashedAt: undefined });
   }
 
   // ---------------------------------------------------------------- gửi
@@ -854,6 +1034,7 @@ export class ChatService extends Emitter<Events> {
         : {}),
     };
     await this.d.storage.putMessage(local);
+    await this.unhide(m.conversationId);
     // Chỉ sau khi plaintext đã được lưu bền mới bỏ bản dự phòng trong mô-đun mã hóa.
     if (text !== null) await this.d.crypto.confirmDecrypted?.(sender, base64ToBytes(m.ciphertext));
     // Reaction không cần receipt (tiết kiệm một transaction mỗi người nhận) và không hiện thành tin.
@@ -880,6 +1061,10 @@ export class ChatService extends Emitter<Events> {
         return;
       }
       if (ev.type === 'join_request_declined') return;
+      if (ev.type === 'avatar_changed') {
+        await refreshGroupAvatar(conversationId);
+        return;
+      }
       if (ev.type === 'title_changed') {
         const c = this.convCache.get(conversationId);
         if (c) {
@@ -998,7 +1183,7 @@ export class ChatService extends Emitter<Events> {
     let last: LocalMessage | undefined;
     let unread = 0;
     for (const m of msgs) {
-      if (isReaction(m.text)) continue;
+      if (m.deleted || isReaction(m.text)) continue;
       last = m;
       if (m.direction === 'in' && !m.seen && !m.system) unread++;
     }

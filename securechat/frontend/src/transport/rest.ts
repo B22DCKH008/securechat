@@ -245,7 +245,9 @@ export class ApiClient {
   ): Promise<'none' | 'same' | { blob: Blob; etag: string | null }> {
     const res = await this.raw(
       'GET',
-      `/v1/users/${userId}/avatar`,
+      userId.startsWith('g:')
+        ? `/v1/conversations/${userId.slice(2)}/avatar` // ảnh nhóm (khóa 'g:<id>')
+        : `/v1/users/${userId}/avatar`,
       undefined,
       etag ? { 'If-None-Match': etag } : {},
     );
@@ -262,6 +264,18 @@ export class ApiClient {
   }
   async deleteAvatar(): Promise<void> {
     await this.ensureOk(await this.raw('DELETE', '/v1/me/avatar'));
+  }
+  /** Ảnh nhóm: chỉ chủ nhóm đổi được (server kiểm tra). */
+  async putGroupAvatar(conversationId: string, image: Blob): Promise<void> {
+    const body = new Uint8Array(await image.arrayBuffer());
+    await this.ensureOk(
+      await this.raw('PUT', `/v1/conversations/${conversationId}/avatar`, body, {
+        'Content-Type': image.type || 'image/jpeg',
+      }),
+    );
+  }
+  async deleteGroupAvatar(conversationId: string): Promise<void> {
+    await this.ensureOk(await this.raw('DELETE', `/v1/conversations/${conversationId}/avatar`));
   }
 
   private async raw(

@@ -179,7 +179,7 @@ export async function openBackup(blob: Uint8Array, key: CryptoKey): Promise<unkn
       ),
     );
   } catch {
-    throw new BackupError('Sai cụm mật khẩu sao lưu (hoặc bản sao lưu đã bị sửa)');
+    throw new BackupError('Mật khẩu sao lưu chưa đúng. Hãy thử lại.');
   }
   if (header.gzip) plain = await pipe(plain, new DecompressionStream('gzip'));
   return fromJsonSafe(JSON.parse(new TextDecoder().decode(plain)));

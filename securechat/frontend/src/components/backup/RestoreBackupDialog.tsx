@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Modal } from '../account/Modal';
+import { confirmDialog } from '../ui/confirm';
 
 interface Props {
   error?: string;
@@ -16,7 +17,7 @@ export function RestoreBackupDialog({ error, onAnswer }: Props) {
   const id = useId();
   return (
     <Modal
-      title="Khôi phục tin nhắn"
+      title="Lấy lại tin nhắn cũ"
       onClose={() => undefined}
       onSubmit={() => {
         if (!pass) return;
@@ -25,11 +26,10 @@ export function RestoreBackupDialog({ error, onAnswer }: Props) {
       }}
     >
       <p className="dialog-hint">
-        Trình duyệt này chưa có khóa mã hóa của bạn, nhưng tài khoản có một bản sao lưu. Nhập cụm
-        mật khẩu sao lưu để khôi phục khóa và toàn bộ lịch sử chat.
+        Bạn đã bật sao lưu trước đây. Nhập mật khẩu sao lưu để xem lại tin nhắn cũ trên máy này.
       </p>
       <div className="field">
-        <label htmlFor={id}>Cụm mật khẩu sao lưu</label>
+        <label htmlFor={id}>Mật khẩu sao lưu</label>
         <input
           id={id}
           type="password"
@@ -44,18 +44,19 @@ export function RestoreBackupDialog({ error, onAnswer }: Props) {
         <button
           type="button"
           onClick={() => {
-            if (
-              window.confirm(
-                'Bỏ qua sẽ tạo khóa mới trên trình duyệt này: tin cũ không đọc được ở đây và người khác sẽ thấy mã an toàn của bạn thay đổi. Tiếp tục?',
-              )
-            )
-              onAnswer(null);
+            void confirmDialog({
+              title: 'Không lấy lại tin nhắn cũ?',
+              message:
+                'Bạn sẽ bắt đầu lại với tin nhắn trống trên máy này, và không xem lại được tin cũ ở đây. Người đang chat với bạn sẽ thấy thông báo "mã an toàn đã thay đổi".',
+              confirmLabel: 'Bắt đầu lại',
+              danger: true,
+            }).then((ok) => ok && onAnswer(null));
           }}
         >
           Bỏ qua
         </button>
         <button type="submit" className="primary" disabled={busy || !pass}>
-          {busy ? 'Đang khôi phục…' : 'Khôi phục'}
+          {busy ? 'Đang lấy lại…' : 'Lấy lại tin nhắn'}
         </button>
       </div>
     </Modal>

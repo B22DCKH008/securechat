@@ -56,7 +56,7 @@ describe('dải "khóa đang ở nơi khác"', () => {
     vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
     render(<KeyStateBanner session={session} />);
     fireEvent.click(screen.getByRole('button', { name: 'Dùng tài khoản trên máy này' }));
-    expect(await screen.findByText(/Không đăng ký lại được khóa: mạng/)).toBeTruthy();
+    expect(await screen.findByText(/Chưa chuyển sang máy này được: mạng/)).toBeTruthy();
     expect(screen.getByRole('alert')).toBeTruthy();
   });
 });

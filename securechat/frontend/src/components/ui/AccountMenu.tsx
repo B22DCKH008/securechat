@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useSettings, type ChatBg, type ThemeChoice } from '../../app/settings';
+import { useSettings, type ChatBg, type ListSide, type ThemeChoice } from '../../app/settings';
 import { ChangePasswordDialog, type ChangePasswordApi } from '../account/ChangePasswordDialog';
 import { RecoveryCodeDialog, type RecoveryCodeApi } from '../account/RecoveryCodeDialog';
 import { Icon, type IconName } from './Icon';
 import { Avatar } from './Avatar';
+import { confirmDialog } from './confirm';
 import { changeMyAvatar, removeMyAvatar, useAvatarUrl } from '../../features/contacts/avatars';
 import { squareImage } from '../../lib/image';
 import { BackupDialog } from '../backup/BackupDialog';
@@ -13,6 +14,11 @@ const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
   { value: 'system', label: 'Theo máy', icon: 'monitor' },
   { value: 'light', label: 'Sáng', icon: 'sun' },
   { value: 'dark', label: 'Tối', icon: 'moon' },
+];
+
+const LIST_SIDES: { value: ListSide; label: string }[] = [
+  { value: 'left', label: 'Bên trái' },
+  { value: 'right', label: 'Bên phải' },
 ];
 
 const CHAT_BG_OPTIONS: { value: ChatBg; label: string }[] = [
@@ -52,12 +58,13 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
       setPhotoBusy(false);
     }
   };
-  const { theme, setTheme, chatBg, setChatBg } = useSettings();
+  const { theme, setTheme, chatBg, setChatBg, listSide, setListSide } = useSettings();
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<'password' | 'recovery' | 'backup' | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const labelId = useId();
   const bgLabelId = useId();
+  const sideLabelId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -107,6 +114,23 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
                 />
                 <Icon name={t.icon} size={18} />
                 {t.label}
+              </label>
+            ))}
+          </div>
+          <p className="menu-label" id={sideLabelId}>
+            Vị trí danh sách chat
+          </p>
+          <div className="segmented two" role="radiogroup" aria-labelledby={sideLabelId}>
+            {LIST_SIDES.map((o) => (
+              <label key={o.value}>
+                <input
+                  type="radio"
+                  name="list-side"
+                  value={o.value}
+                  checked={listSide === o.value}
+                  onChange={() => setListSide(o.value)}
+                />
+                {o.label}
               </label>
             ))}
           </div>
@@ -211,14 +235,15 @@ export function AccountMenu({ api, username, onLogout, backup, me }: Props) {
           <button
             type="button"
             className="menu-item"
-            title="Dùng khi đây là máy dùng chung. Lần đăng nhập sau sẽ tạo khóa mới và không đọc lại được tin cũ."
+            title="Dùng khi đây là máy chung. Lần sau đăng nhập sẽ bắt đầu lại, tin cũ sẽ không hiện."
             onClick={() => {
-              if (
-                window.confirm(
-                  'Xóa khóa mã hóa và lịch sử chat trên máy này? Tin cũ sẽ không đọc lại được ở đây, và người khác sẽ thấy mã an toàn của bạn thay đổi.',
-                )
-              )
-                onLogout(true);
+              void confirmDialog({
+                title: 'Đăng xuất và xóa dữ liệu trên máy này?',
+                message:
+                  'Tin nhắn đã lưu trên máy này sẽ bị xóa (lấy lại được nếu bạn đã bật sao lưu). Người đang chat với bạn sẽ thấy thông báo bạn vừa đổi thiết bị.',
+                confirmLabel: 'Xóa và đăng xuất',
+                danger: true,
+              }).then((ok) => ok && onLogout(true));
             }}
           >
             <Icon name="close" />

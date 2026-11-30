@@ -49,9 +49,9 @@ export function SecurityPanel({
     const pending = info.pending;
     return (
       <div className="banner banner-danger" role="alert">
-        <strong>Mã an toàn đã thay đổi.</strong> Người này có thể đã đăng nhập lại trên thiết bị
-        mới, hoặc có người đang chen vào giữa. Tin mới bị giữ lại cho đến khi bạn đối chiếu mã sau
-        với họ qua kênh khác:
+        <strong>Người này vừa đổi thiết bị.</strong> Để tránh bị mạo danh, tin mới đang được giữ
+        lại. Hãy hỏi họ qua cách khác (gọi điện, nhắn tin ở app khác) xem dãy số này có đúng không,
+        rồi mới bấm xác nhận:
         <code className="safety-number">{groupDigits(pending)}</code>
         <button
           type="button"
@@ -62,7 +62,7 @@ export function SecurityPanel({
             )
           }
         >
-          Tôi đã đối chiếu, tin cậy khóa mới
+          Đúng rồi, nhận tin mới
         </button>
         {error && <p className="bubble-error">{error}</p>}
       </div>

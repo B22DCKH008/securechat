@@ -35,7 +35,7 @@ export interface RecipientCiphertext {
 
 export type SystemEventType =
   | 'group_created' | 'members_added' | 'member_removed' | 'member_left' | 'title_changed'
-  | 'join_requested' | 'join_request_declined' | 'join_approval_changed';
+  | 'join_requested' | 'join_request_declined' | 'join_approval_changed' | 'avatar_changed';
 
 export interface SystemEvent {
   type: SystemEventType;

@@ -20,6 +20,10 @@ interface Props {
   onReact?(messageId: string, emoji: string, op: ReactionOp): void;
   loadMedia?: LoadMedia;
   group?: GroupContext;
+  /** Id cục bộ của các tin đã ghim. */
+  pinnedIds?: string[];
+  onTogglePin?(id: string, pin: boolean): void;
+  onDelete?(id: string): void;
 }
 
 export function MessageList({
@@ -29,12 +33,18 @@ export function MessageList({
   onReact,
   loadMedia,
   group,
+  pinnedIds,
+  onTogglePin,
+  onDelete,
 }: Props) {
   const items = useMemo(() => buildTimeline(messages), [messages]);
   const endRef = useRef<HTMLLIElement>(null);
-  // Theo số tin HIỂN THỊ: một reaction mới không kéo màn hình xuống cuối.
+  // Theo số tin HIỂN THỊ: một reaction mới không kéo màn hình xuống cuối. Xóa tin (số tin giảm) cũng không
+  // kéo xuống cuối, để người dùng ở yên chỗ đang đọc.
+  const prevCount = useRef(0);
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end' });
+    if (items.length > prevCount.current) endRef.current?.scrollIntoView?.({ block: 'end' });
+    prevCount.current = items.length;
   }, [items.length]);
 
   if (items.length === 0)
@@ -75,6 +85,9 @@ export function MessageList({
                 onRetryDecrypt={onRetryDecrypt}
                 onReact={onReact}
                 loadMedia={loadMedia}
+                pinned={pinnedIds?.includes(message.id)}
+                onTogglePin={onTogglePin}
+                onDelete={onDelete}
               />
             )}
           </Fragment>

@@ -12,6 +12,8 @@ export interface AvatarApi {
   ): Promise<'none' | 'same' | { blob: Blob; etag: string | null }>;
   putAvatar(image: Blob): Promise<void>;
   deleteAvatar(): Promise<void>;
+  putGroupAvatar?(conversationId: string, image: Blob): Promise<void>;
+  deleteGroupAvatar?(conversationId: string): Promise<void>;
 }
 
 const REFRESH_MS = 5 * 60_000;
@@ -120,4 +122,30 @@ export async function removeMyAvatar(me: string): Promise<void> {
   if (!api) throw new Error('Chưa đăng nhập');
   await api.deleteAvatar();
   await ensureAvatar(me, true);
+}
+
+/** Khóa ảnh nhóm trong bộ nhớ đệm (tách khỏi id người dùng). */
+export const groupAvatarKey = (conversationId: string) => `g:${conversationId}`;
+
+/** URL ảnh của một nhóm (null: chưa có ảnh). */
+export function useGroupAvatarUrl(conversationId: string | undefined): string | null {
+  return useAvatarUrl(conversationId ? groupAvatarKey(conversationId) : undefined);
+}
+
+/** Tải lại ảnh nhóm (khi có tin hệ thống `avatar_changed`). */
+export function refreshGroupAvatar(conversationId: string): Promise<void> {
+  return ensureAvatar(groupAvatarKey(conversationId), true);
+}
+
+/** Chủ nhóm đổi ảnh nhóm rồi hiện ngay. */
+export async function changeGroupAvatar(conversationId: string, image: Blob): Promise<void> {
+  if (!api?.putGroupAvatar) throw new Error('Chưa đăng nhập');
+  await api.putGroupAvatar(conversationId, image);
+  await refreshGroupAvatar(conversationId);
+}
+
+export async function removeGroupAvatar(conversationId: string): Promise<void> {
+  if (!api?.deleteGroupAvatar) throw new Error('Chưa đăng nhập');
+  await api.deleteGroupAvatar(conversationId);
+  await refreshGroupAvatar(conversationId);
 }

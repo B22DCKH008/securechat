@@ -1,4 +1,5 @@
-import { useAvatarUrl } from '../../features/contacts/avatars';
+import { useAvatarUrl, useGroupAvatarUrl } from '../../features/contacts/avatars';
+import { Icon } from './Icon';
 import { avatarClass, avatarText } from './peer';
 
 interface Props {
@@ -19,6 +20,34 @@ export function Avatar({ userId, name, size, online }: Props) {
       aria-hidden="true"
     >
       {url ? <img src={url} alt="" draggable={false} /> : avatarText(userId, name)}
+      {online && <span className="avatar-online" />}
+    </span>
+  );
+}
+
+const GROUP_ICON = { sm: 22, lg: 34 } as const;
+
+/** Ảnh nhóm (hình vuông bo góc); chưa có ảnh thì hiện biểu tượng nhóm. */
+export function GroupAvatar({
+  conversationId,
+  size,
+  online,
+}: {
+  conversationId: string;
+  size?: 'sm' | 'lg';
+  online?: boolean;
+}) {
+  const url = useGroupAvatarUrl(conversationId);
+  return (
+    <span
+      className={`avatar avatar-group${size ? ` ${size}` : ''} ${avatarClass(conversationId)}${url ? ' has-photo' : ''}`}
+      aria-hidden="true"
+    >
+      {url ? (
+        <img src={url} alt="" draggable={false} />
+      ) : (
+        <Icon name="users" size={size ? GROUP_ICON[size] : 26} />
+      )}
       {online && <span className="avatar-online" />}
     </span>
   );

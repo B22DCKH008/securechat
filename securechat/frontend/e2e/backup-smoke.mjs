@@ -107,7 +107,9 @@ try {
   await inputs[0].type(PHRASE);
   await inputs[1].type(PHRASE);
   await clickText(b.page, '.dialog button[type="submit"]', 'Bật sao lưu');
-  await b.page.waitForFunction(() => document.querySelector('.dialog .notice')?.textContent.includes('Lần gần nhất'));
+  await b.page.waitForFunction(() =>
+    document.querySelector('.dialog .notice')?.textContent.includes('Lần gần nhất'),
+  );
   await clickText(b.page, '.dialog button', 'Xong');
   step('B bật sao lưu; bản mã đã lên server');
 
@@ -117,18 +119,20 @@ try {
   await b2.page.type('input[autocomplete="username"]', b.name);
   await b2.page.type('input[type="password"]', PASS);
   await clickText(b2.page, 'button[type="submit"]', 'Đăng nhập');
-  await b2.page.waitForFunction(() => document.body.innerText.includes('Khôi phục tin nhắn'));
+  await b2.page.waitForFunction(() => document.body.innerText.includes('Lấy lại tin nhắn cũ'));
   await b2.page.type('.dialog input[type="password"]', 'sai mat khau roi');
-  await clickText(b2.page, '.dialog button[type="submit"]', 'Khôi phục');
-  await b2.page.waitForFunction(() => document.body.innerText.includes('Sai cụm mật khẩu'));
+  await clickText(b2.page, '.dialog button[type="submit"]', 'Lấy lại');
+  await b2.page.waitForFunction(() =>
+    document.body.innerText.includes('Mật khẩu sao lưu chưa đúng'),
+  );
   step('trình duyệt mới: hỏi cụm mật khẩu; nhập sai thì báo lỗi');
   await b2.page.$eval('.dialog input[type="password"]', (e) => {
     e.value = '';
   });
   await b2.page.type('.dialog input[type="password"]', PHRASE);
-  await clickText(b2.page, '.dialog button[type="submit"]', 'Khôi phục');
+  await clickText(b2.page, '.dialog button[type="submit"]', 'Lấy lại');
   await b2.page.waitForSelector('.sidebar');
-  await b2.page.waitForFunction(() => document.body.innerText.includes('Đã khôi phục'));
+  await b2.page.waitForFunction(() => document.body.innerText.includes('Đã lấy lại tin nhắn cũ'));
   await clickText(b2.page, '.conv-list a', a.name);
   await seeText(b2, 'tin cu ' + run);
   step('nhập đúng: khôi phục khóa + lịch sử, tin cũ hiện lại');
@@ -138,7 +142,8 @@ try {
   await send(b2, 'B tra loi tu trinh duyet moi ' + run);
   await seeText(a, 'B tra loi tu trinh duyet moi ' + run);
   const banners = await a.page.$$eval('.banner-danger', (e) => e.map((x) => x.textContent));
-  if (banners.some((t) => t.includes('Mã an toàn'))) throw new Error('A thấy mã an toàn đổi');
+  if (banners.some((t) => t.includes('vừa đổi thiết bị')))
+    throw new Error('A thấy cảnh báo đổi thiết bị');
   const broken = await b2.page.$$eval('.bubble-broken', (e) => e.length);
   if (broken) throw new Error(`B có ${broken} tin không đọc được`);
   step('tin mới hai chiều đọc được, A không thấy cảnh báo mã an toàn');

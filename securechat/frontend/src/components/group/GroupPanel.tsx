@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Avatar } from '../ui/Avatar';
 import type {
   Conversation,
@@ -8,11 +8,21 @@ import type {
   UserRef,
 } from '../../transport/types';
 import { Icon } from '../ui/Icon';
-import { avatarClass } from '../ui/peer';
 import { MAX_GROUP_TITLE } from './CreateGroupDialog';
 import { UserPicker, type PickedUser } from './UserPicker';
 import type { SearchApi } from '../contacts/UserSearch';
 import { groupTitle } from '../../features/messages/groupName';
+import { confirmDialog } from '../ui/confirm';
+import { GroupAvatar } from '../ui/Avatar';
+import { squareImage } from '../../lib/image';
+import {
+  changeGroupAvatar,
+  removeGroupAvatar,
+  useGroupAvatarUrl,
+} from '../../features/contacts/avatars';
+
+/** Khoảng gộp các lần tải lại thành viên khi có sự kiện liên tục. */
+const RELOAD_DEBOUNCE_MS = 1500;
 
 export interface GroupChat {
   groupMembers(conversationId: string): Promise<GroupMember[]>;
@@ -96,16 +106,27 @@ export function GroupPanel({
     if (!conv.left) void load();
   }, [load, conv.left, conv.members.length]);
   // Tin hệ thống (đề xuất, duyệt, từ chối…) đến từ người khác: tải lại cho khớp.
-  useEffect(
-    () =>
-      chat.on('changed', ({ conversationId }) => {
-        // Vừa rời / bị xóa: không tải nữa (server trả 403).
-        if (conversationId === conv.id && !chat.hasLeft(conv.id)) void load();
-      }),
-    [chat, conv.id, load],
-  );
+  // Sự kiện 'changed' đến theo từng tin/biên nhận/reaction: gộp lại, tối đa một lần tải mỗi 1,5 giây
+  // (mỗi lần tải là 2 request; không gộp thì dễ vượt giới hạn tần suất của server).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = chat.on('changed', ({ conversationId }) => {
+      // Vừa rời / bị xóa: không tải nữa (server trả 403).
+      if (conversationId !== conv.id || chat.hasLeft(conv.id) || timer) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (!chat.hasLeft(conv.id)) void load();
+      }, RELOAD_DEBOUNCE_MS);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [chat, conv.id, load]);
 
   const isOwner = members.some((m) => m.userId === me && m.role === 'owner');
+  const photoInput = useRef<HTMLInputElement>(null);
+  const groupPhoto = useGroupAvatarUrl(conv.id);
   const mode: JoinApproval = conv.joinApproval ?? 'auto';
   const needsApproval = mode === 'manual' && !isOwner;
   const run = async (fn: () => Promise<void>) => {
@@ -131,9 +152,42 @@ export function GroupPanel({
       </header>
       <div className="gallery-body">
         <div className="group-hero">
-          <span className={`avatar lg ${avatarClass(conv.id)}`} aria-hidden="true">
-            <Icon name="users" size={34} />
-          </span>
+          <GroupAvatar conversationId={conv.id} size="lg" />
+          {isOwner && !conv.left && (
+            <div className="group-photo-actions">
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                aria-label="Chọn ảnh nhóm"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file)
+                    void run(async () => changeGroupAvatar(conv.id, await squareImage(file)));
+                }}
+              />
+              <button
+                type="button"
+                className="link-btn"
+                disabled={busy}
+                onClick={() => photoInput.current?.click()}
+              >
+                Đổi ảnh nhóm
+              </button>
+              {groupPhoto && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  disabled={busy}
+                  onClick={() => void run(() => removeGroupAvatar(conv.id))}
+                >
+                  Xóa ảnh
+                </button>
+              )}
+            </div>
+          )}
           {editing ? (
             <form
               className="picker-row"
@@ -323,11 +377,19 @@ export function GroupPanel({
                       className="link danger-link"
                       disabled={busy}
                       onClick={() => {
-                        if (window.confirm(`Xóa ${nameOf(m.userId)} khỏi nhóm?`))
-                          void run(async () => {
-                            await chat.removeGroupMember(conv.id, m.userId);
-                            await load();
-                          });
+                        void confirmDialog({
+                          title: `Xóa ${nameOf(m.userId)} khỏi nhóm?`,
+                          message: 'Người này sẽ không còn nhận tin mới của nhóm.',
+                          confirmLabel: 'Xóa khỏi nhóm',
+                          danger: true,
+                        }).then(
+                          (ok) =>
+                            ok &&
+                            void run(async () => {
+                              await chat.removeGroupMember(conv.id, m.userId);
+                              await load();
+                            }),
+                        );
                       }}
                     >
                       Xóa
@@ -345,12 +407,21 @@ export function GroupPanel({
             className="menu-item leave-btn"
             disabled={busy}
             onClick={() => {
-              const warn = isOwner ? ' Quyền chủ nhóm sẽ chuyển cho người vào sớm nhất.' : '';
-              if (window.confirm(`Rời khỏi nhóm "${groupTitle(conv, me, nameOf)}"?${warn}`))
-                void run(async () => {
-                  await chat.leaveGroup(conv.id);
-                  onLeft();
-                });
+              void confirmDialog({
+                title: `Rời khỏi nhóm "${groupTitle(conv, me, nameOf)}"?`,
+                message: isOwner
+                  ? 'Quyền chủ nhóm sẽ chuyển cho người vào nhóm sớm nhất.'
+                  : 'Bạn sẽ không nhận tin mới của nhóm nữa. Lịch sử cũ vẫn được giữ trên máy.',
+                confirmLabel: 'Rời nhóm',
+                danger: true,
+              }).then(
+                (ok) =>
+                  ok &&
+                  void run(async () => {
+                    await chat.leaveGroup(conv.id);
+                    onLeft();
+                  }),
+              );
             }}
           >
             <Icon name="logout" />

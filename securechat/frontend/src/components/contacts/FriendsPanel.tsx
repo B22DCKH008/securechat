@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Avatar } from '../ui/Avatar';
 import type { FriendEntry, UserRef } from '../../transport/types';
 import { useFriends } from '../../features/contacts/friends';
+import { confirmDialog } from '../ui/confirm';
 import { useNicknames } from '../../features/contacts/nicknames';
 import { Icon } from '../ui/Icon';
 import { FriendButton, UserSearch, type SearchApi } from './UserSearch';
@@ -102,8 +103,13 @@ export function FriendsPanel({ api, me, onOpenChat, online }: Props) {
                 title="Hủy kết bạn"
                 disabled={busy === f.userId}
                 onClick={() => {
-                  if (window.confirm(`Hủy kết bạn với @${f.username}?`))
-                    run(f.userId, () => remove(f.userId));
+                  void confirmDialog({
+                    title: `Hủy kết bạn với @${f.username}?`,
+                    message:
+                      'Hai bạn vẫn nhắn tin được, nhưng người này sẽ không còn được tính là bạn (cảnh báo sẽ chặt hơn khi họ nhắc tới tiền hoặc mã).',
+                    confirmLabel: 'Hủy kết bạn',
+                    danger: true,
+                  }).then((ok) => ok && run(f.userId, () => remove(f.userId)));
                 }}
               >
                 <Icon name="close" size={16} />

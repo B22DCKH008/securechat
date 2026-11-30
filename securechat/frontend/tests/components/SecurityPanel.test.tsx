@@ -30,7 +30,7 @@ describe('SecurityPanel', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(groupDigits(pending));
     expect(c.trustPeer).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /tin cậy khóa mới/ }));
+    fireEvent.click(screen.getByRole('button', { name: /nhận tin mới/ }));
     await waitFor(() => expect(c.trustPeer).toHaveBeenCalledWith('c', pending));
   });
 

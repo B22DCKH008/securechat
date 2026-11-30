@@ -6,6 +6,7 @@ import { MediaAttachment, type LoadMedia } from './MediaAttachment';
 import { Reactions } from './Reactions';
 import { RiskBanner, RiskFlag, SentRiskNote, useReceivedNotes } from '../warnings/RiskBanner';
 import { Icon } from '../ui/Icon';
+import { ActionMenu } from '../ui/ActionMenu';
 import { avatarClass } from '../ui/peer';
 import { clockTime, fullDateTime } from '../../lib/dates';
 
@@ -46,6 +47,12 @@ interface Props {
   loadMedia?: LoadMedia;
   /** Nhóm: tên người gửi, hiện ở đầu bong bóng (chỉ tin đầu của một chuỗi). */
   senderName?: string;
+  /** Tin này đang được ghim (chỉ ở máy mình). */
+  pinned?: boolean;
+  /** Có thì hiện mục "Ghim tin" / "Bỏ ghim" trong menu của tin. */
+  onTogglePin?(id: string, pin: boolean): void;
+  /** Có thì hiện mục "Xóa ở phía tôi" trong menu của tin. */
+  onDelete?(id: string): void;
 }
 
 function Body({ text, loadMedia }: { text: string; loadMedia?: LoadMedia }) {
@@ -62,6 +69,9 @@ export function MessageBubble({
   onReact,
   loadMedia,
   senderName,
+  pinned = false,
+  onTogglePin,
+  onDelete,
 }: Props) {
   const mine = m.direction === 'out';
   const received = useReceivedNotes(
@@ -78,7 +88,7 @@ export function MessageBubble({
     m.status === 'undecryptable' &&
     /Bad MAC|No record|No session|Invalid/.test(m.error ?? '');
   return (
-    <li className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
+    <li id={`msg-${m.id}`} className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
       <div className="bubble-stack">
         <div className={`bubble ${m.status === 'undecryptable' ? 'bubble-broken' : ''}`}>
           <div className="bubble-content">
@@ -90,10 +100,10 @@ export function MessageBubble({
             ) : (
               <p className="bubble-text muted">
                 {held
-                  ? 'Tin này đang được giữ lại vì mã an toàn của người gửi đã đổi. Bấm “Tôi đã đối chiếu, tin cậy khóa mới” ở khung đỏ phía trên cùng để đọc.'
+                  ? 'Tin này đang được giữ lại vì người gửi vừa đổi thiết bị. Bấm “Đúng rồi, nhận tin mới” ở khung đỏ phía trên để đọc.'
                   : staleKeys
-                    ? 'Không đọc được tin này trên máy này: tin được mã hóa cho một bộ khóa khác của tài khoản bạn (bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa ở trình duyệt/địa chỉ khác).'
-                    : (m.error ?? 'Không giải mã được tin này')}
+                    ? 'Tin này được gửi cho một lần đăng nhập cũ của bạn (trước khi xóa dữ liệu, hoặc ở trình duyệt khác) nên không đọc được ở máy này.'
+                    : (m.error ?? 'Không đọc được tin này')}
               </p>
             )}
 
@@ -109,6 +119,33 @@ export function MessageBubble({
             alerts={received.alerts}
             open={riskOpen}
             onToggle={() => setRiskOpen((v) => !v)}
+          />
+        )}
+        {(onTogglePin || onDelete) && (
+          <ActionMenu
+            className="msg-action"
+            label="Tùy chọn tin nhắn"
+            items={[
+              ...(onTogglePin && m.text !== null
+                ? [
+                    {
+                      label: pinned ? 'Bỏ ghim tin' : 'Ghim tin',
+                      icon: 'pin' as const,
+                      onSelect: () => onTogglePin(m.id, !pinned),
+                    },
+                  ]
+                : []),
+              ...(onDelete
+                ? [
+                    {
+                      label: 'Xóa ở phía tôi',
+                      icon: 'trash' as const,
+                      danger: true,
+                      onSelect: () => onDelete(m.id),
+                    },
+                  ]
+                : []),
+            ]}
           />
         )}
         {/* Chip cảm xúc ngay dưới (đè mép) bong bóng; nút "+cảm xúc" nằm cạnh bong bóng (CSS) */}

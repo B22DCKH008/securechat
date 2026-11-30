@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Avatar } from '../components/ui/Avatar';
+import { Avatar, GroupAvatar } from '../components/ui/Avatar';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSettings } from '../app/settings';
 import type { Session } from '../app/session';
@@ -10,8 +10,9 @@ import { KeyStateBanner } from '../components/warnings/KeyStateBanner';
 import { SecurityPanel } from '../components/warnings/SecurityPanel';
 import { ModePill } from '../components/warnings/AiStatus';
 import { Icon } from '../components/ui/Icon';
-import { avatarClass, peerTitle } from '../components/ui/peer';
+import { peerTitle } from '../components/ui/peer';
 import { NicknameDialog } from '../components/ui/NicknameDialog';
+import { AddFriendButton } from '../components/contacts/AddFriendButton';
 import { GroupPanel } from '../components/group/GroupPanel';
 import { CreateGroupDialog } from '../components/group/CreateGroupDialog';
 import { groupTitle } from '../features/messages/groupName';
@@ -22,6 +23,9 @@ import { toStoredRisk } from '../features/messages/model';
 import { useConversations, useMessages, useWsStatus } from '../features/messages/hooks';
 import { useOnlinePeers } from '../features/messages/presence';
 import { MediaGallery } from '../components/chat/MediaGallery';
+import { PinnedBar } from '../components/chat/PinnedBar';
+import { confirmDialog } from '../components/ui/confirm';
+import { previewText } from '../features/messages/preview';
 import { api } from '../app/services';
 
 export function ChatRoomPage({ session }: { session: Session }) {
@@ -56,6 +60,42 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
     (userId: string) => peerTitle(userId, nicknames[userId], conv?.memberUsernames?.[userId]),
     [nicknames, conv?.memberUsernames],
   );
+  // Ghim và xóa tin: chỉ ở máy mình, không ảnh hưởng người kia.
+  const [actionErr, setActionErr] = useState<string>();
+  const pinnedIds = conv?.pinnedMessageIds;
+  const pinnedItems = useMemo(() => {
+    if (!pinnedIds?.length) return [];
+    const byId = new Map(messages.map((m) => [m.id, m]));
+    return pinnedIds.flatMap((pid) => {
+      const m = byId.get(pid);
+      return m ? [{ id: pid, preview: previewText(m, { me, isGroup, nameOf }) }] : [];
+    });
+  }, [pinnedIds, messages, me, isGroup, nameOf]);
+  const togglePin = (mid: string, pin: boolean) =>
+    void session.chat.pinMessage(id, mid, pin).then(
+      () => setActionErr(undefined),
+      (e: Error) => setActionErr(e.message),
+    );
+  const deleteMsg = async (mid: string) => {
+    const ok = await confirmDialog({
+      title: 'Xóa tin này ở phía bạn?',
+      message: 'Người kia vẫn thấy tin này.',
+      confirmLabel: 'Xóa ở phía tôi',
+      danger: true,
+    });
+    if (!ok) return;
+    void session.chat.deleteMessage(id, mid).then(
+      () => setActionErr(undefined),
+      (e: Error) => setActionErr(e.message),
+    );
+  };
+  const jumpTo = (mid: string) => {
+    const el = document.getElementById(`msg-${mid}`);
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1600);
+  };
   const group: GroupContext | undefined = useMemo(
     () => (isGroup ? { me, nameOf } : undefined),
     [isGroup, me, nameOf],
@@ -84,9 +124,7 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
               aria-label="Thông tin nhóm"
               onClick={() => setPanel((p) => (p === 'group' ? null : 'group'))}
             >
-              <span className={`avatar sm ${avatarClass(id)}`} aria-hidden="true">
-                <Icon name="users" size={22} />
-              </span>
+              <GroupAvatar conversationId={id} size="sm" />
               <span className="room-title">
                 <h1 className="named" title={conv ? groupTitle(conv, me, nameOf) : undefined}>
                   {conv ? groupTitle(conv, me, nameOf) : 'Nhóm'}
@@ -172,7 +210,16 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
             <E2eeBanner crypto={session.crypto} />
           </div>
           <KeyStateBanner session={session} />
+          {actionErr && (
+            <div className="banner banner-danger" role="alert">
+              {actionErr}
+              <button type="button" onClick={() => setActionErr(undefined)}>
+                Đóng
+              </button>
+            </div>
+          )}
           <div className="room-strip">
+            {peer && !conv?.left && <AddFriendButton peerId={peer} />}
             {peer && !name && !username && (
               <button type="button" className="strip-btn" onClick={() => setNaming(true)}>
                 <Icon name="edit" size={14} />
@@ -183,9 +230,13 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
             {!conv?.left && <SecurityPanel chat={session.chat} conversationId={id} />}
           </div>
         </div>
+        <PinnedBar items={pinnedItems} onJump={jumpTo} onUnpin={(mid) => togglePin(mid, false)} />
         <div className="room-body">
           <MessageList
             messages={messages}
+            pinnedIds={pinnedIds}
+            onTogglePin={togglePin}
+            onDelete={deleteMsg}
             onRetry={(mid) => void session.chat.retry(mid)}
             onRetryDecrypt={() => void session.chat.retryDecrypt(id)}
             onReact={
