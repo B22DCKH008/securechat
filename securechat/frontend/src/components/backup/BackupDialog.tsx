@@ -134,7 +134,7 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
       ) : (
         <>
           <p className="dialog-hint">
-            Quên mật khẩu này thì không lấy lại được. Hãy ghi nhớ hoặc cất cẩn thận.
+            Quên mật khẩu này thì không lấy lại được. Hãy ghi nhớ hoặc giữ cẩn thận.
           </p>
           <div className="field">
             <label htmlFor={p1}>Mật khẩu sao lưu (ít nhất {MIN_PASSPHRASE} ký tự)</label>
