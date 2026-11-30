@@ -3092,3 +3092,15 @@ button.danger-btn:hover {
     border-left: 0;
   }
 }
+
+/* Menu tài khoản dài (giao diện, vị trí danh sách, hình nền, ảnh đại diện, tài khoản...): cuộn được khi
+   cửa sổ thấp, thay vì tràn khỏi màn hình. */
+.menu {
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.menu > * {
+  flex-shrink: 0;
+}
