@@ -60,10 +60,10 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
       {enabled && status?.conflict ? (
         <>
           <div className="banner banner-danger" role="alert">
-            <strong>Sao lưu đang tạm dừng.</strong> Một trình duyệt hoặc máy khác của bạn vừa sao lưu
-            bản mới hơn
-            {status.conflict.remoteAt ? ` (lúc ${fullDateTime(status.conflict.remoteAt)})` : ''}. Máy
-            này dừng tự sao lưu để không ghi đè bản đó, vì nó có thể chứa bộ khóa khác.
+            <strong>Sao lưu đang tạm dừng.</strong> Một trình duyệt hoặc máy khác của bạn vừa sao
+            lưu bản mới hơn
+            {status.conflict.remoteAt ? ` (lúc ${fullDateTime(status.conflict.remoteAt)})` : ''}.
+            Máy này dừng tự sao lưu để không ghi đè bản đó, vì nó có thể chứa bộ khóa khác.
           </div>
           <div className="dialog-actions">
             <button
@@ -89,8 +89,8 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
             </button>
           </div>
           <p className="dialog-hint">
-            &quot;Tắt sao lưu trên máy này&quot; giữ nguyên bản trên server; máy kia vẫn tiếp tục sao
-            lưu.
+            &quot;Tắt sao lưu trên máy này&quot; giữ nguyên bản trên server; máy kia vẫn tiếp tục
+            sao lưu.
           </p>
         </>
       ) : enabled ? (
