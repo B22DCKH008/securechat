@@ -190,7 +190,7 @@ export function ChatListPage({ session }: { session: Session }) {
           <span className="side-brand">
             <LogoMark size={30} />
             <span className="side-title">
-              <h1>Tin nhắn</h1>
+              <h1>SecureChat</h1>
               <span className="conn">
                 <span className={`status-dot ${wsStatus === 'open' ? 'on' : ''}`} />
                 {WS_VI[wsStatus]}

@@ -3256,3 +3256,23 @@ button.danger-btn:hover {
   padding-left: 16px;
   padding-right: 16px;
 }
+
+/* Hai khối đầu danh sách: cùng kiểu khung bo tròn; "Bật sao lưu" vừa nội dung, "Chế độ cảnh báo" kín chiều ngang */
+.nudge-btn {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+.backup-nudge:has(> .nudge-btn) {
+  justify-content: flex-start;
+}
+.warn-row {
+  margin: 0 16px 8px;
+  padding: 5px 10px 5px 6px;
+  border-bottom: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.warn-row .tile {
+  background: transparent;
+}
