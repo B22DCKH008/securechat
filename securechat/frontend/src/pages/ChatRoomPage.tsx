@@ -12,6 +12,7 @@ import { ModePill } from '../components/warnings/AiStatus';
 import { Icon } from '../components/ui/Icon';
 import { peerTitle } from '../components/ui/peer';
 import { NicknameDialog } from '../components/ui/NicknameDialog';
+import { AddFriendButton } from '../components/contacts/AddFriendButton';
 import { GroupPanel } from '../components/group/GroupPanel';
 import { CreateGroupDialog } from '../components/group/CreateGroupDialog';
 import { groupTitle } from '../features/messages/groupName';
@@ -218,6 +219,7 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
             </div>
           )}
           <div className="room-strip">
+            {peer && !conv?.left && <AddFriendButton peerId={peer} />}
             {peer && !name && !username && (
               <button type="button" className="strip-btn" onClick={() => setNaming(true)}>
                 <Icon name="edit" size={14} />
