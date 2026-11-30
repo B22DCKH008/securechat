@@ -74,6 +74,8 @@ Vì các thay đổi trên được quyết định sau khi đã xem kết quả
 - Như lần 1, precision phụ thuộc tỷ lệ tin rủi ro trong tập đo (67% ở test). Ví dụ minh họa (không phải số đo): nếu chỉ 5% tin là rủi ro thì với recall 0,870 và FPR 0,090, precision khoảng 0,34.
 - Theo quy tắc dừng đã ghi ở trên, không có vòng cải thiện thứ ba; model lần 2 là model được đưa vào giao diện. Số đo lần 2 không hoàn toàn độc lập với tập test vì các thay đổi được quyết định sau khi xem kết quả lần 1.
 
+**Hình và phân tích lỗi** (30/11/2026, sinh từ model đã lưu bằng `scripts/make_report_figures.py`, không train lại và không đổi ngưỡng): 6 hình ở `reports/figures/` (thành phần dữ liệu, ma trận nhầm lẫn, đường precision-recall, phân bố điểm, đánh đổi theo ngưỡng trên validation), dự đoán từng tin ở `reports/message_test_predictions.csv`, và phân tích 26 tin rủi ro bị bỏ sót cùng 9 tin bình thường bị cảnh báo nhầm ở `reports/message_error_analysis.md`. Phân tích lỗi chỉ để mô tả, không dùng để chỉnh model theo tập test này.
+
 ## 3. Model URL
 
 **Đặc trưng.** 26 đặc trưng thuần cú pháp tính từ chuỗi URL: độ dài các phần, số dấu chấm, gạch ngang, chữ số, ký tự đặc biệt, độ sâu đường dẫn, host là IP, cổng lạ, punycode, đuôi tên miền đáng ngờ, entropy, từ khóa đáng ngờ, dịch vụ rút gọn link, tên thương hiệu trong tên miền phụ hoặc đường dẫn. Phần giao thức (http, https) được cắt bỏ trước khi đo nên không có đặc trưng `is_https`; đặc trưng `has_www` vẫn được tính nhưng bị loại khỏi model vì phản ánh cách thu thập dữ liệu hơn là bản chất URL. Model không dùng WHOIS, danh sách đen, nội dung trang hay lịch sử truy cập.
@@ -111,7 +113,7 @@ Vì các thay đổi trên được quyết định sau khi đã xem kết quả
 - **Model URL kém trên miền mới.** Xem mục 3. Bỏ sót phần lớn URL phishing của PhishVN ở FPR 1%. Chỉ dùng đặc trưng cú pháp nên không phát hiện được URL trông bình thường nhưng độc hại, và dễ nhầm với URL hợp lệ có cấu trúc lạ. Tên miền đăng ký được xác định theo cách đơn giản nên các nền tảng cho thuê tên miền con (như vercel.app) bị tính chung một tên miền khi chia tập.
 - **Không phải kết luận an toàn.** `none` chỉ có nghĩa là model không thấy dấu hiệu. Kẻ tấn công có thể cố ý viết để né model, và model chưa được thử với tin nhắn đối kháng.
 - **Không hiệu chỉnh xác suất.** `confidence` là xác suất thô của hồi quy logistic, không phải mức chắc chắn đã hiệu chỉnh.
-- **Tin ngắn.** Tin rất ngắn (vài từ) có ít thông tin; kết quả được báo cáo riêng theo độ dài khi có tập test: /.
+- **Tin ngắn.** Tin rất ngắn (vài từ) có ít thông tin. Kết quả theo độ dài trên tập test (300 tin, dài 19 đến 247 ký tự, trung vị 89): từ 31 ký tự trở lên recall quanh 0,85 đến 0,90 (31 đến 60 ký tự: 0,854 trên 59 tin; 61 đến 120: 0,872 trên 158 tin; trên 120: 0,896 trên 72 tin). Nhóm đến 30 ký tự chỉ có 11 tin (2 tin rủi ro) nên chưa kết luận được. Chi tiết ở `reports/message_error_analysis.md`.
 
 ## 5. Chạy trên thiết bị
 
