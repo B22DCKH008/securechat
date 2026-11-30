@@ -81,6 +81,7 @@ describe('menu trên từng tin', () => {
     open();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sao chép' }));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(base.text));
+    expect(await screen.findByText('Đã sao chép')).toBeTruthy();
   });
 
   it('tin không đọc được thì không có mục Sao chép', () => {

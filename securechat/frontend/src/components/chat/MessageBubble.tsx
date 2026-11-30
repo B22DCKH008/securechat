@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { analyzableText, parseContent, type ReactionOp } from '../../features/messages/content';
 import type { ReactionSummary } from '../../features/messages/timeline';
 import type { LocalMessage, MessageStatus } from '../../storage';
@@ -83,6 +83,13 @@ export function MessageBubble({
   // Chỉ tin chữ mới sao chép được (tin file/ảnh và tin chưa đọc được thì không).
   const parsed = m.text !== null ? parseContent(m.text) : null;
   const copyable = parsed?.type === 'text' ? parsed.text : null;
+  // Dòng nhỏ "Đã sao chép" hiện 1,5 giây sau khi bấm.
+  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
   // Tin đang bị giữ vì khóa của người gửi đổi: thử lại vô ích cho đến khi bấm "tin cậy khóa mới".
   const held = !mine && m.status === 'undecryptable' && /Mã an toàn.*thay đổi/.test(m.error ?? '');
   // Tin mã hóa cho một bộ khóa khác của chính mình: bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa của
@@ -94,6 +101,11 @@ export function MessageBubble({
   return (
     <li id={`msg-${m.id}`} className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
       <div className="bubble-stack">
+        {copied && (
+          <span className="copied-tip" role="status">
+            {copied === 'ok' ? 'Đã sao chép' : 'Không sao chép được'}
+          </span>
+        )}
         <div className={`bubble ${m.status === 'undecryptable' ? 'bubble-broken' : ''}`}>
           <div className="bubble-content">
             {senderName && (
@@ -135,7 +147,8 @@ export function MessageBubble({
                     {
                       label: 'Sao chép',
                       icon: 'copy' as const,
-                      onSelect: () => void copyText(copyable),
+                      onSelect: () =>
+                        void copyText(copyable).then((ok) => setCopied(ok ? 'ok' : 'fail')),
                     },
                   ]
                 : []),
@@ -184,4 +197,23 @@ export function MessageBubble({
       </div>
     </li>
   );
+}
+
+/* Dòng nhỏ báo đã sao chép tin */
+.bubble-stack {
+  position: relative;
+}
+.copied-tip {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
 }
