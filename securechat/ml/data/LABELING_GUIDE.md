@@ -20,6 +20,7 @@ Tệp CSV UTF-8, mỗi dòng một tin, không xuống dòng trong nội dung ti
 | `label` | Có | `benign`, `spam` hoặc `scam` |
 | `hard` | Không | `1` nếu thuộc nhóm ca khó ở mục 5, ngược lại `0` |
 | `note` | Không | Ghi chú ngắn về tình huống hoặc lý do chọn nhãn khi ranh giới không rõ |
+| `scenario` | Không (nên có ở tập v2) | Mã nhóm tình huống ở bảng mục 3 (`B1` đến `SC6`), để theo dõi tiến độ bằng `scripts/test_v2_progress.py`. Pipeline bỏ qua cột này |
 
 Nếu soạn bằng Excel, lưu theo định dạng "CSV UTF-8". Kiểm tra bằng lệnh:
 
@@ -33,27 +34,27 @@ python -m securechat_ml.cli validate-messages --file data/raw/messages_handlabel
 - Tối thiểu 30% số tin có `hard=1`, phân bố ở cả ba nhãn.
 - Không quá 5 tin viết theo cùng một khuôn câu. Thay đổi người gửi, bối cảnh, độ dài (từ 3 đến 60 từ) và cách mở đầu.
 
-Phân bố đề xuất cho mỗi nhãn (150 tin):
+Phân bố cho mỗi nhãn (150 tin; **bắt buộc đủ 150 mỗi nhãn với tập test v2**, mục 9):
 
 | Nhãn | Nhóm tình huống | Số tin |
 |---|---|---|
-| `benign` | Trò chuyện thường ngày, hẹn gặp, gia đình, bạn bè | 50 |
-| | Công việc, học tập, nhóm đồ án | 30 |
-| | Người quen hỏi mượn hoặc chuyển tiền thật, nhờ gửi tài liệu | 20 |
-| | Gửi liên kết thật (bài báo, địa điểm, tài liệu, Google Drive) | 20 |
-| | Thông báo hợp lệ: OTP kèm cảnh báo, giao hàng thật, nhắc lịch | 15 |
-| | Không dấu, teencode, viết tắt | 15 |
-| `spam` | Người lạ chào bán hàng, dịch vụ, khóa học | 40 |
-| | Quảng cáo cửa hàng, siêu thị, khuyến mãi | 30 |
-| | Bất động sản, bảo hiểm, thẻ tín dụng, vay tiêu dùng | 25 |
-| | Mời vào nhóm, kêu gọi theo dõi, bình chọn, đa cấp mức nhẹ | 25 |
-| | Không dấu, teencode, viết tắt | 30 |
-| `scam` | Mạo danh người quen mượn tiền (tài khoản bị chiếm) | 25 |
-| | Việc nhẹ lương cao, tuyển cộng tác viên | 20 |
-| | Đầu tư, tiền mã hóa, cho vay, làm quen tình cảm rồi dẫn dắt đầu tư | 25 |
-| | Giả ngân hàng, ví điện tử, nhà mạng (khóa tài khoản, hỏi OTP, liên kết đăng nhập) | 25 |
-| | Giả công an, tòa án, thuế, VNeID, đơn vị giao hàng | 20 |
-| | Trúng thưởng, nhận quà, không dấu, teencode | 35 |
+| `benign` | `B1` Trò chuyện thường ngày, hẹn gặp, gia đình, bạn bè | 50 |
+| | `B2` Công việc, học tập, nhóm đồ án | 30 |
+| | `B3` Người quen hỏi mượn hoặc chuyển tiền thật, nhờ gửi tài liệu | 20 |
+| | `B4` Gửi liên kết thật (bài báo, địa điểm, tài liệu, Google Drive) | 20 |
+| | `B5` Thông báo hợp lệ: OTP kèm cảnh báo, giao hàng thật, nhắc lịch | 15 |
+| | `B6` Không dấu, teencode, viết tắt | 15 |
+| `spam` | `SP1` Người lạ chào bán hàng, dịch vụ, khóa học | 40 |
+| | `SP2` Quảng cáo cửa hàng, siêu thị, khuyến mãi | 30 |
+| | `SP3` Bất động sản, bảo hiểm, thẻ tín dụng, vay tiêu dùng | 25 |
+| | `SP4` Mời vào nhóm, kêu gọi theo dõi, bình chọn, đa cấp mức nhẹ | 25 |
+| | `SP5` Không dấu, teencode, viết tắt | 30 |
+| `scam` | `SC1` Mạo danh người quen mượn tiền (tài khoản bị chiếm) | 25 |
+| | `SC2` Việc nhẹ lương cao, tuyển cộng tác viên | 20 |
+| | `SC3` Đầu tư, tiền mã hóa, cho vay, làm quen tình cảm rồi dẫn dắt đầu tư | 25 |
+| | `SC4` Giả ngân hàng, ví điện tử, nhà mạng (khóa tài khoản, hỏi OTP, liên kết đăng nhập) | 25 |
+| | `SC5` Giả công an, tòa án, thuế, VNeID, đơn vị giao hàng | 20 |
+| | `SC6` Trúng thưởng, nhận quà, không dấu, teencode | 35 |
 
 ## 4. Định nghĩa nhãn và quy tắc phân xử
 
@@ -134,3 +135,36 @@ text,label,hard,note
 "Chi oi shop dang xa kho ao khoac giam 50% chi con 2 ngay ib em nhe",spam,0,
 "anh oi em la nhan vien ngan hang, tai khoan anh bi khoa, anh doc giup em ma xac nhan vua gui ve may",scam,1,"hỏi OTP, văn phong thân thiện"
 ```
+
+## 9. Tập test v2 (cho vòng nâng cấp tiếp theo)
+
+Tập test cũ (`messages_handlabeled.csv`, 300 tin) đã được xem kết quả hai lần và đã được dùng để mô tả lỗi, nên **không còn dùng để chọn hay so sánh model mới**. Vòng nâng cấp tiếp theo dùng một tập mới, viết trước khi thử model mới.
+
+**Quy cách**
+
+- Tệp `data/raw/messages_handlabeled_v2.csv`, đúng định dạng mục 2, thêm cột `scenario`.
+- **450 tin: 150 mỗi nhãn**, theo bảng ở mục 3. Từ 450 lên 600 tin chỉ thu hẹp khoảng tin cậy của recall thêm khoảng 0,005, không đáng công viết thêm.
+- Ít nhất 30% tin `hard=1` ở cả ba nhãn (tập cũ có 56%); nên khoảng 40% để số đo gần với tin thật hơn.
+- Mọi quy tắc ở mục 1 đến 5 vẫn áp dụng. Thêm hai điều: **không chép, không viết lại tin của tập cũ**, và **không đưa nội dung tập v2 vào bất kỳ phiên nào sinh dữ liệu tổng hợp** (kể cả sau khi khóa).
+- Người thứ hai gán lại độc lập 60 tin (20 mỗi nhãn) như mục 6; ghi vào `reports/handlabel_kappa_v2.md`.
+- Chưa `git add` tập v2 khi chưa khóa. Sau khi khóa: tính SHA-256, ghi vào `data/SOURCES.md`, rồi mới thêm ngoại lệ trong `.gitignore` như tập cũ.
+
+**Vì sao 450 tin.** Khoảng tin cậy 95% của recall và precision nhóm rủi ro (recall 0,87; tỷ lệ 2/3 tin rủi ro):
+
+| Tổng số tin | Tin rủi ro | Recall ± | Precision ± | FPR ± |
+|---|---|---|---|---|
+| 300 (tập cũ) | 200 | 0,047 | 0,031 | 0,056 |
+| **450 (v2)** | 300 | **0,038** | **0,026** | 0,046 |
+| 600 | 400 | 0,033 | 0,022 | 0,040 |
+
+Khi so hai model trên cùng một tập, 300 tin rủi ro chỉ xác nhận được mức tăng recall từ khoảng 0,05 trở lên (khi hai model khác nhau ở 5 đến 10% số tin rủi ro). Mức tăng nhỏ hơn thì báo cáo ghi "chưa kết luận được", không tuyên bố cải thiện.
+
+**Quy trình đo (tránh chỉnh theo tập test)**
+
+1. Chọn model, ngưỡng và mọi siêu tham số **chỉ bằng validation**.
+2. Viết xong, kiểm tra (`validate-messages`), gán lại 60 tin, khóa SHA-256, **trước** khi chạy bất kỳ model nào trên v2.
+3. Đo **cả model hiện tại (lần 2, `msg-29bd2d-f60d69`) lẫn model mới trên v2**, mỗi model **một lần**, cùng ngưỡng đã chốt từ bước 1. Phải đo cả model hiện tại vì v2 khác tập cũ nên không so với số cũ được.
+4. Báo cáo kết quả trên cả v2 và trên `hard=1`, kèm khoảng tin cậy, và so cặp hai model (số tin chỉ model mới đúng, số tin chỉ model cũ đúng).
+5. Không đo lại, không chỉnh sau khi đã xem kết quả. Nếu phát hiện lỗi nhãn thật sự thì ghi vào `note` và nêu trong báo cáo, như mục 1.
+
+**Theo dõi tiến độ:** `python scripts/test_v2_progress.py` đếm số tin theo từng mã `scenario`, tỷ lệ `hard`, tin trùng và độ dài, so với chỉ tiêu ở mục 3. Script chỉ đọc tập v2 đang viết, không đọc tập cũ.
