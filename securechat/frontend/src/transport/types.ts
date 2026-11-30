@@ -39,6 +39,12 @@ export interface Conversation {
    * yêu cầu chờ chủ nhóm duyệt (chủ nhóm thêm luôn vào ngay). Không có = dữ liệu cũ, coi như 'auto'.
    */
   joinApproval?: JoinApproval;
+  /** Cục bộ: thời điểm mình ghim đoạn chat này (nằm trên đầu danh sách). Không gửi lên server. */
+  pinnedAt?: string;
+  /** Cục bộ: mình đã xóa đoạn chat ở phía mình, ẩn khỏi danh sách cho đến khi có tin mới. */
+  hiddenAt?: string;
+  /** Cục bộ: id (cục bộ) của các tin mình đã ghim, cũ trước mới sau. */
+  pinnedMessageIds?: string[];
 }
 
 export type JoinApproval = 'auto' | 'manual';

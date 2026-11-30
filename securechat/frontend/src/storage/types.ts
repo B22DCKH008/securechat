@@ -56,6 +56,11 @@ export interface LocalMessage {
   system?: SystemEvent;
   /** Tin đến: mình đã mở cuộc trò chuyện và thấy tin này (dùng đếm "tin chưa đọc"). */
   seen?: boolean;
+  /**
+   * Mình đã xóa tin này Ở PHÍA MÌNH. Chỉ còn lại "dấu" (id, seq, người gửi, giờ) để tin gửi lại qua mạng không
+   * hiện lại; nội dung, bản mã dự phòng và kết quả cảnh báo đã bị bỏ. Không ảnh hưởng người kia và server.
+   */
+  deleted?: boolean;
 }
 
 export interface Cursor {

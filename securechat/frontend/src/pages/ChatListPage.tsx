@@ -19,6 +19,7 @@ import { useOnlinePeers } from '../features/messages/presence';
 import { AiStatus } from '../components/warnings/AiStatus';
 import { AccountMenu } from '../components/ui/AccountMenu';
 import { Icon } from '../components/ui/Icon';
+import { ActionMenu } from '../components/ui/ActionMenu';
 import { LogoMark, Wordmark } from '../components/ui/Logo';
 import { avatarClass, peerTitle, shortId } from '../components/ui/peer';
 import { useNicknames } from '../features/contacts/nicknames';
@@ -48,7 +49,8 @@ const WS_VI = {
 export function ChatListPage({ session }: { session: Session }) {
   const nav = useNavigate();
   const logout = useAuth((s) => s.logout);
-  const convs = useConversations(session.chat);
+  // Đoạn chat đã xóa ở phía mình (hiddenAt) không hiện trong danh sách cho đến khi có tin mới.
+  const convs = useConversations(session.chat).filter((c) => !c.hiddenAt);
   const wsStatus = useWsStatus(session.ws);
   const { aiEnabled, setAiEnabled, chatBg } = useSettings();
   const [err, setErr] = useState<string | null>(null);
@@ -70,11 +72,57 @@ export function ChatListPage({ session }: { session: Session }) {
   );
   // Cuộc trò chuyện có tin mới nhất lên đầu (như WhatsApp).
   const sorted = [...convs].sort((x, y) => {
+    // Đoạn chat đã ghim lên đầu (ghim sau nằm trên), còn lại theo tin mới nhất.
+    if (x.pinnedAt || y.pinnedAt) {
+      if (!x.pinnedAt) return 1;
+      if (!y.pinnedAt) return -1;
+      return y.pinnedAt.localeCompare(x.pinnedAt);
+    }
     const tx = summaries[x.id]?.last?.createdAt ?? x.createdAt;
     const ty = summaries[y.id]?.last?.createdAt ?? y.createdAt;
     return ty.localeCompare(tx);
   });
   const activeId = useMatch('/c/:id')?.params.id;
+
+  const togglePin = (c: { id: string; pinnedAt?: string }) =>
+    void session.chat.pinChat(c.id, !c.pinnedAt).then(
+      () => setErr(null),
+      (e: Error) => setErr(e.message),
+    );
+  const removeChat = (c: { id: string }, title: string) => {
+    if (
+      !window.confirm(
+        `Xóa đoạn chat với "${title}" ở phía bạn?\n\nNgười kia vẫn giữ tin nhắn. Đoạn chat sẽ hiện lại (chỉ có tin mới) nếu họ nhắn tiếp.`,
+      )
+    )
+      return;
+    void session.chat.deleteChat(c.id).then(
+      () => {
+        setErr(null);
+        if (c.id === activeId) nav('/');
+      },
+      (e: Error) => setErr(e.message),
+    );
+  };
+  const rowMenu = (c: { id: string; pinnedAt?: string }, title: string) => (
+    <ActionMenu
+      className="conv-action"
+      label="Tùy chọn đoạn chat"
+      items={[
+        {
+          label: c.pinnedAt ? 'Bỏ ghim' : 'Ghim lên đầu',
+          icon: 'pin',
+          onSelect: () => togglePin(c),
+        },
+        {
+          label: 'Xóa đoạn chat',
+          icon: 'trash',
+          danger: true,
+          onSelect: () => removeChat(c, title),
+        },
+      ]}
+    />
+  );
 
   useEffect(() => {
     void session.chat.refreshConversations().catch(() => undefined);
@@ -254,6 +302,11 @@ export function ChatListPage({ session }: { session: Session }) {
                 : undefined;
               const right = (
                 <span className={`conv-time${unread ? ' unread' : ''}`}>
+                  {c.pinnedAt && (
+                    <span className="pin-mark" title="Đã ghim" aria-label="Đã ghim">
+                      <Icon name="pin" size={12} />
+                    </span>
+                  )}
                   {sum?.last ? listTime(sum.last.createdAt) : ''}
                 </span>
               );
@@ -266,7 +319,7 @@ export function ChatListPage({ session }: { session: Session }) {
                 const others = c.members.filter((u) => u !== me);
                 const anyOnline = !c.left && others.some((u) => online.has(u));
                 return (
-                  <li key={c.id}>
+                  <li key={c.id} className="conv-li">
                     <Link
                       to={`/c/${c.id}`}
                       className={`${c.id === activeId ? 'active' : ''}${unread ? ' has-unread' : ''}`}
@@ -291,6 +344,7 @@ export function ChatListPage({ session }: { session: Session }) {
                         </span>
                       </span>
                     </Link>
+                    {rowMenu(c, groupTitle(c, me, nameOf(c)))}
                   </li>
                 );
               }
@@ -307,7 +361,7 @@ export function ChatListPage({ session }: { session: Session }) {
                     ? 'Chưa có tin nhắn'
                     : 'Chưa đặt tên');
               return (
-                <li key={c.id}>
+                <li key={c.id} className="conv-li">
                   <Link
                     to={`/c/${c.id}`}
                     className={`${c.id === activeId ? 'active' : ''}${unread ? ' has-unread' : ''}`}
@@ -331,6 +385,7 @@ export function ChatListPage({ session }: { session: Session }) {
                       </span>
                     </span>
                   </Link>
+                  {rowMenu(c, peerTitle(peer, name, username))}
                 </li>
               );
             })}

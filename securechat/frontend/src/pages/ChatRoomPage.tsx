@@ -22,6 +22,8 @@ import { toStoredRisk } from '../features/messages/model';
 import { useConversations, useMessages, useWsStatus } from '../features/messages/hooks';
 import { useOnlinePeers } from '../features/messages/presence';
 import { MediaGallery } from '../components/chat/MediaGallery';
+import { PinnedBar } from '../components/chat/PinnedBar';
+import { previewText } from '../features/messages/preview';
 import { api } from '../app/services';
 
 export function ChatRoomPage({ session }: { session: Session }) {
@@ -56,6 +58,36 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
     (userId: string) => peerTitle(userId, nicknames[userId], conv?.memberUsernames?.[userId]),
     [nicknames, conv?.memberUsernames],
   );
+  // Ghim và xóa tin: chỉ ở máy mình, không ảnh hưởng người kia.
+  const [actionErr, setActionErr] = useState<string>();
+  const pinnedIds = conv?.pinnedMessageIds;
+  const pinnedItems = useMemo(() => {
+    if (!pinnedIds?.length) return [];
+    const byId = new Map(messages.map((m) => [m.id, m]));
+    return pinnedIds.flatMap((pid) => {
+      const m = byId.get(pid);
+      return m ? [{ id: pid, preview: previewText(m, { me, isGroup, nameOf }) }] : [];
+    });
+  }, [pinnedIds, messages, me, isGroup, nameOf]);
+  const togglePin = (mid: string, pin: boolean) =>
+    void session.chat.pinMessage(id, mid, pin).then(
+      () => setActionErr(undefined),
+      (e: Error) => setActionErr(e.message),
+    );
+  const deleteMsg = (mid: string) => {
+    if (!window.confirm('Xóa tin này ở phía bạn?\n\nNgười kia vẫn thấy tin này.')) return;
+    void session.chat.deleteMessage(id, mid).then(
+      () => setActionErr(undefined),
+      (e: Error) => setActionErr(e.message),
+    );
+  };
+  const jumpTo = (mid: string) => {
+    const el = document.getElementById(`msg-${mid}`);
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1600);
+  };
   const group: GroupContext | undefined = useMemo(
     () => (isGroup ? { me, nameOf } : undefined),
     [isGroup, me, nameOf],
@@ -172,6 +204,14 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
             <E2eeBanner crypto={session.crypto} />
           </div>
           <KeyStateBanner session={session} />
+          {actionErr && (
+            <div className="banner banner-danger" role="alert">
+              {actionErr}
+              <button type="button" onClick={() => setActionErr(undefined)}>
+                Đóng
+              </button>
+            </div>
+          )}
           <div className="room-strip">
             {peer && !name && !username && (
               <button type="button" className="strip-btn" onClick={() => setNaming(true)}>
@@ -183,9 +223,13 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
             {!conv?.left && <SecurityPanel chat={session.chat} conversationId={id} />}
           </div>
         </div>
+        <PinnedBar items={pinnedItems} onJump={jumpTo} onUnpin={(mid) => togglePin(mid, false)} />
         <div className="room-body">
           <MessageList
             messages={messages}
+            pinnedIds={pinnedIds}
+            onTogglePin={togglePin}
+            onDelete={deleteMsg}
             onRetry={(mid) => void session.chat.retry(mid)}
             onRetryDecrypt={() => void session.chat.retryDecrypt(id)}
             onReact={

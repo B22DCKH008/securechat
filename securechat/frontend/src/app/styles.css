@@ -2754,3 +2754,201 @@ button.icon-btn.photo-btn,
 .theirs .bubble-stack:has(> .risk-flag) .reaction-picker {
   left: calc(100% + 72px);
 }
+
+/* ---------------------------------------------------------------- menu "⋯", ghim và xóa */
+.action-menu {
+  position: relative;
+  display: inline-flex;
+}
+.action-menu-btn {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.action-menu-btn:hover,
+.action-menu.open .action-menu-btn {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.action-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 170px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgb(11 20 26 / 0.18);
+}
+.action-menu-list button {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+.action-menu-list button:hover {
+  background: var(--surface-2);
+}
+.action-menu-list button.danger {
+  color: var(--danger);
+}
+/* Danh sách chat: menu nằm góc phải hàng, chỉ hiện khi rê chuột hoặc đang mở */
+.conv-li {
+  position: relative;
+}
+.conv-action {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+.conv-action .action-menu-btn {
+  opacity: 0;
+}
+.conv-li:hover .action-menu-btn,
+.conv-li:focus-within .action-menu-btn,
+.conv-action.open .action-menu-btn {
+  opacity: 1;
+}
+.conv-li:hover .unread-badge,
+.conv-li:focus-within .unread-badge {
+  visibility: hidden;
+}
+@media (hover: none) {
+  .conv-action .action-menu-btn {
+    opacity: 1;
+  }
+}
+.conv-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pin-mark {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+/* Menu trên từng tin: nằm cạnh bong bóng, sau nút thả cảm xúc; chỉ hiện khi rê chuột hoặc đang mở */
+.msg-action {
+  position: absolute;
+  top: 6px;
+}
+.mine .msg-action {
+  right: calc(100% + 34px);
+}
+.theirs .msg-action {
+  left: calc(100% + 34px);
+}
+.theirs .msg-action .action-menu-list {
+  right: auto;
+  left: 0;
+}
+.msg-action .action-menu-btn {
+  opacity: 0;
+}
+.bubble-row:hover .msg-action .action-menu-btn,
+.msg-action:focus-within .action-menu-btn,
+.msg-action.open .action-menu-btn {
+  opacity: 1;
+}
+@media (hover: none) {
+  .msg-action .action-menu-btn {
+    opacity: 1;
+  }
+}
+.chat-pane[data-bg]:not([data-bg='default']) .msg-action .action-menu-btn {
+  color: var(--on-wall, var(--muted));
+}
+/* Tin vừa được nhảy tới từ thanh "Tin đã ghim" */
+.bubble-row.flash .bubble {
+  animation: pin-flash 1.6s ease-out;
+}
+@keyframes pin-flash {
+  0%,
+  60% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+/* Thanh "Tin đã ghim" */
+.pinned-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 12px 0;
+  padding: 2px 4px 2px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.pinned-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.pinned-label {
+  flex: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.pinned-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.pinned-x {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pinned-x:hover {
+  background: var(--surface-2);
+}
