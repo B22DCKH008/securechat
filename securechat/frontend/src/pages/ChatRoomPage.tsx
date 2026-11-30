@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Avatar } from '../components/ui/Avatar';
+import { Avatar, GroupAvatar } from '../components/ui/Avatar';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSettings } from '../app/settings';
 import type { Session } from '../app/session';
@@ -10,7 +10,7 @@ import { KeyStateBanner } from '../components/warnings/KeyStateBanner';
 import { SecurityPanel } from '../components/warnings/SecurityPanel';
 import { ModePill } from '../components/warnings/AiStatus';
 import { Icon } from '../components/ui/Icon';
-import { avatarClass, peerTitle } from '../components/ui/peer';
+import { peerTitle } from '../components/ui/peer';
 import { NicknameDialog } from '../components/ui/NicknameDialog';
 import { GroupPanel } from '../components/group/GroupPanel';
 import { CreateGroupDialog } from '../components/group/CreateGroupDialog';
@@ -123,9 +123,7 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
               aria-label="Thông tin nhóm"
               onClick={() => setPanel((p) => (p === 'group' ? null : 'group'))}
             >
-              <span className={`avatar sm ${avatarClass(id)}`} aria-hidden="true">
-                <Icon name="users" size={22} />
-              </span>
+              <GroupAvatar conversationId={id} size="sm" />
               <span className="room-title">
                 <h1 className="named" title={conv ? groupTitle(conv, me, nameOf) : undefined}>
                   {conv ? groupTitle(conv, me, nameOf) : 'Nhóm'}

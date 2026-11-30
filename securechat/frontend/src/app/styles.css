@@ -3226,3 +3226,27 @@ button.danger-btn:hover {
     color: #8fa4ff;
   }
 }
+
+/* Ảnh nhóm */
+.avatar.avatar-group.has-photo {
+  background: var(--surface-2);
+}
+.group-photo-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-top: 6px;
+}
+.group-photo-actions .link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.group-photo-actions .link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

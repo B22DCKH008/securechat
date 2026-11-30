@@ -10,6 +10,7 @@
  *     giữa WS và sync).
  *  6. Receipt: gộp đơn điệu (delivered → read, không hạ), cursor receiptSeq tách biệt với cursor tin nhắn.
  */
+import { refreshGroupAvatar } from '../contacts/avatars';
 import { Emitter } from '../../lib/emitter';
 import { base64ToBytes, bytesToBase64 } from '../../lib/base64';
 import { KeyedSerialQueue } from '../../lib/serialQueue';
@@ -1060,6 +1061,10 @@ export class ChatService extends Emitter<Events> {
         return;
       }
       if (ev.type === 'join_request_declined') return;
+      if (ev.type === 'avatar_changed') {
+        await refreshGroupAvatar(conversationId);
+        return;
+      }
       if (ev.type === 'title_changed') {
         const c = this.convCache.get(conversationId);
         if (c) {

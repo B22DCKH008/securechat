@@ -20,6 +20,8 @@ export function systemText(ev: SystemEvent, me: string, nameOf: (id: string) => 
     }
     case 'title_changed':
       return ev.title ? `${actor} đã đổi tên nhóm thành "${ev.title}"` : `${actor} đã xóa tên nhóm`;
+    case 'avatar_changed':
+      return `${actor} đã đổi ảnh nhóm`;
     case 'join_requested':
       return `${actor} đề xuất thêm ${list(ev.userIds)} · chờ chủ nhóm duyệt`;
     case 'join_request_declined':

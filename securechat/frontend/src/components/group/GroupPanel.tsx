@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Avatar } from '../ui/Avatar';
 import type {
   Conversation,
@@ -8,12 +8,18 @@ import type {
   UserRef,
 } from '../../transport/types';
 import { Icon } from '../ui/Icon';
-import { avatarClass } from '../ui/peer';
 import { MAX_GROUP_TITLE } from './CreateGroupDialog';
 import { UserPicker, type PickedUser } from './UserPicker';
 import type { SearchApi } from '../contacts/UserSearch';
 import { groupTitle } from '../../features/messages/groupName';
 import { confirmDialog } from '../ui/confirm';
+import { GroupAvatar } from '../ui/Avatar';
+import { squareImage } from '../../lib/image';
+import {
+  changeGroupAvatar,
+  removeGroupAvatar,
+  useGroupAvatarUrl,
+} from '../../features/contacts/avatars';
 
 export interface GroupChat {
   groupMembers(conversationId: string): Promise<GroupMember[]>;
@@ -107,6 +113,8 @@ export function GroupPanel({
   );
 
   const isOwner = members.some((m) => m.userId === me && m.role === 'owner');
+  const photoInput = useRef<HTMLInputElement>(null);
+  const groupPhoto = useGroupAvatarUrl(conv.id);
   const mode: JoinApproval = conv.joinApproval ?? 'auto';
   const needsApproval = mode === 'manual' && !isOwner;
   const run = async (fn: () => Promise<void>) => {
@@ -132,9 +140,42 @@ export function GroupPanel({
       </header>
       <div className="gallery-body">
         <div className="group-hero">
-          <span className={`avatar lg ${avatarClass(conv.id)}`} aria-hidden="true">
-            <Icon name="users" size={34} />
-          </span>
+          <GroupAvatar conversationId={conv.id} size="lg" />
+          {isOwner && !conv.left && (
+            <div className="group-photo-actions">
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                aria-label="Chọn ảnh nhóm"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file)
+                    void run(async () => changeGroupAvatar(conv.id, await squareImage(file)));
+                }}
+              />
+              <button
+                type="button"
+                className="link-btn"
+                disabled={busy}
+                onClick={() => photoInput.current?.click()}
+              >
+                Đổi ảnh nhóm
+              </button>
+              {groupPhoto && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  disabled={busy}
+                  onClick={() => void run(() => removeGroupAvatar(conv.id))}
+                >
+                  Xóa ảnh
+                </button>
+              )}
+            </div>
+          )}
           {editing ? (
             <form
               className="picker-row"

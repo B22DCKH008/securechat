@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
-import { avatarClass } from '../ui/peer';
+import { GroupAvatar } from '../ui/Avatar';
 
 export interface GroupItem {
   id: string;
@@ -80,9 +80,7 @@ export function GroupsPanel({
                 className={`${g.id === activeId ? 'active' : ''}${g.unread ? ' has-unread' : ''}`}
                 aria-current={g.id === activeId ? 'page' : undefined}
               >
-                <span className={`avatar avatar-group ${avatarClass(g.id)}`} aria-hidden="true">
-                  <Icon name="users" size={26} />
-                </span>
+                <GroupAvatar conversationId={g.id} />
                 <span className="conv-main">
                   <span className="conv-top">
                     <span className="conv-name named">

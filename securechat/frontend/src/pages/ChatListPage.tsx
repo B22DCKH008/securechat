@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Avatar } from '../components/ui/Avatar';
+import { Avatar, GroupAvatar } from '../components/ui/Avatar';
 import { Link, Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { api } from '../app/services';
 import { useSettings } from '../app/settings';
@@ -26,7 +26,7 @@ import { GroupsPanel } from '../components/chat/GroupsPanel';
 import { trashTimeLeft } from '../lib/trash';
 import { TRASH_DAYS, TRASH_MS } from '../features/messages/chatService';
 import { LogoMark, Wordmark } from '../components/ui/Logo';
-import { avatarClass, peerTitle, shortId } from '../components/ui/peer';
+import { peerTitle, shortId } from '../components/ui/peer';
 import { useNicknames } from '../features/contacts/nicknames';
 import { E2eeBanner } from '../components/warnings/E2eeBanner';
 import type { Session } from '../app/session';
@@ -397,13 +397,7 @@ export function ChatListPage({ session }: { session: Session }) {
                       className={`${c.id === activeId ? 'active' : ''}${unread ? ' has-unread' : ''}`}
                       aria-current={c.id === activeId ? 'page' : undefined}
                     >
-                      <span
-                        className={`avatar avatar-group ${avatarClass(c.id)}`}
-                        aria-hidden="true"
-                      >
-                        <Icon name="users" size={26} />
-                        {anyOnline && <span className="avatar-online" />}
-                      </span>
+                      <GroupAvatar conversationId={c.id} online={anyOnline} />
                       <span className="conv-main">
                         <span className="conv-top">
                           <span className="conv-name named">

@@ -187,6 +187,32 @@ try {
   }
   step('B trả lời; A và C thấy tin kèm tên người gửi');
 
+  // --- ảnh nhóm: chủ nhóm đổi, thành viên khác thấy; thành viên thường không có nút đổi
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4YWODFTEMLQkAZZlQAVIPr1MAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const { writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const pngPath = join(tmpdir(), `group-photo-${run}.png`);
+  writeFileSync(pngPath, png);
+  await b.page.click('button[aria-label="Thông tin nhóm"]');
+  await b.page.waitForSelector('.group-panel');
+  if (await b.page.$('input[aria-label="Chọn ảnh nhóm"]'))
+    problems.push('thành viên thường lại thấy nút đổi ảnh nhóm');
+  await b.page.click('.group-panel button[aria-label="Đóng"]');
+  await a.page.click('button[aria-label="Thông tin nhóm"]');
+  await a.page.waitForSelector('input[aria-label="Chọn ảnh nhóm"]');
+  await (await a.page.$('input[aria-label="Chọn ảnh nhóm"]')).uploadFile(pngPath);
+  await a.page.waitForSelector('.group-panel .avatar-group img', { timeout: 15000 }).catch(async (e) => {
+    problems.push('ảnh nhóm: ' + (await a.page.$eval('.group-panel', (n) => n.innerText.slice(0, 300))));
+    throw e;
+  });
+  for (const u of [b, c]) await u.page.waitForSelector('.room-head-main .avatar-group img');
+  step('chủ nhóm đổi ảnh nhóm; B và C thấy ảnh mới ở đầu cuộc trò chuyện');
+  await a.page.click('.group-panel button[aria-label="Đóng"]');
+
   // --- chủ nhóm xóa C
   await a.page.click('button[aria-label="Thành viên nhóm"]');
   await a.page.waitForFunction(
