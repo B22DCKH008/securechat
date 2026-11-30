@@ -74,6 +74,8 @@ Vì các thay đổi trên được quyết định sau khi đã xem kết quả
 - Như lần 1, precision phụ thuộc tỷ lệ tin rủi ro trong tập đo (67% ở test). Ví dụ minh họa (không phải số đo): nếu chỉ 5% tin là rủi ro thì với recall 0,870 và FPR 0,090, precision khoảng 0,34.
 - Theo quy tắc dừng đã ghi ở trên, không có vòng cải thiện thứ ba; model lần 2 là model được đưa vào giao diện. Số đo lần 2 không hoàn toàn độc lập với tập test vì các thay đổi được quyết định sau khi xem kết quả lần 1.
 
+**Hình và phân tích lỗi** (30/11/2026, sinh từ model đã lưu bằng `scripts/make_report_figures.py`, không train lại và không đổi ngưỡng): 6 hình ở `reports/figures/` (thành phần dữ liệu, ma trận nhầm lẫn, đường precision-recall, phân bố điểm, đánh đổi theo ngưỡng trên validation), dự đoán từng tin ở `reports/message_test_predictions.csv`, và phân tích 26 tin rủi ro bị bỏ sót cùng 9 tin bình thường bị cảnh báo nhầm ở `reports/message_error_analysis.md`. Phân tích lỗi chỉ để mô tả, không dùng để chỉnh model theo tập test này.
+
 ## 3. Model URL
 
 **Đặc trưng.** 26 đặc trưng thuần cú pháp tính từ chuỗi URL: độ dài các phần, số dấu chấm, gạch ngang, chữ số, ký tự đặc biệt, độ sâu đường dẫn, host là IP, cổng lạ, punycode, đuôi tên miền đáng ngờ, entropy, từ khóa đáng ngờ, dịch vụ rút gọn link, tên thương hiệu trong tên miền phụ hoặc đường dẫn. Phần giao thức (http, https) được cắt bỏ trước khi đo nên không có đặc trưng `is_https`; đặc trưng `has_www` vẫn được tính nhưng bị loại khỏi model vì phản ánh cách thu thập dữ liệu hơn là bản chất URL. Model không dùng WHOIS, danh sách đen, nội dung trang hay lịch sử truy cập.
@@ -111,7 +113,7 @@ Vì các thay đổi trên được quyết định sau khi đã xem kết quả
 - **Model URL kém trên miền mới.** Xem mục 3. Bỏ sót phần lớn URL phishing của PhishVN ở FPR 1%. Chỉ dùng đặc trưng cú pháp nên không phát hiện được URL trông bình thường nhưng độc hại, và dễ nhầm với URL hợp lệ có cấu trúc lạ. Tên miền đăng ký được xác định theo cách đơn giản nên các nền tảng cho thuê tên miền con (như vercel.app) bị tính chung một tên miền khi chia tập.
 - **Không phải kết luận an toàn.** `none` chỉ có nghĩa là model không thấy dấu hiệu. Kẻ tấn công có thể cố ý viết để né model, và model chưa được thử với tin nhắn đối kháng.
 - **Không hiệu chỉnh xác suất.** `confidence` là xác suất thô của hồi quy logistic, không phải mức chắc chắn đã hiệu chỉnh.
-- **Tin ngắn.** Tin rất ngắn (vài từ) có ít thông tin; kết quả được báo cáo riêng theo độ dài khi có tập test: /.
+- **Tin ngắn.** Tin rất ngắn (vài từ) có ít thông tin. Kết quả theo độ dài trên tập test (300 tin, dài 19 đến 247 ký tự, trung vị 89): từ 31 ký tự trở lên recall quanh 0,85 đến 0,90 (31 đến 60 ký tự: 0,854 trên 59 tin; 61 đến 120: 0,872 trên 158 tin; trên 120: 0,896 trên 72 tin). Nhóm đến 30 ký tự chỉ có 11 tin (2 tin rủi ro) nên chưa kết luận được. Chi tiết ở `reports/message_error_analysis.md`.
 
 ## 5. Chạy trên thiết bị
 
@@ -122,13 +124,15 @@ Các số đo bằng trang `/bench` của frontend (`frontend/README.md`, mục 
 | Kích thước | 1,6 KB | 2,14 MB (model tin nhắn) | như cột bên |
 | Nạp lần đầu | 16,8 ms (7,7 ms ở engine) | 63,8 ms (30,5 ms ở engine) | 4.237 ms (3.028 ms ở engine) |
 | Lần gọi đầu sau khi nạp (model tin nhắn) | 0,1 ms (model URL) | 1,2 ms | 8,0 ms |
-| Model tin nhắn, p50 / p95 / p99 (tin 20 đến 4.000 ký tự) | / | 0,3–1,9 / 0,6–2,8 / 0,8–3,0 ms | 6,0–14,7 / 13,0–18,0 / 14,1–20,6 ms |
+| Model tin nhắn, p50 / p95 / p99 (tin 20 đến 4.000 ký tự) | không đo (a) | 0,3–1,9 / 0,6–2,8 / 0,8–3,0 ms | 6,0–14,7 / 13,0–18,0 / 14,1–20,6 ms |
 | Model URL, p50 / p95 / p99 | 0,1 / 0,2–0,3 / 0,5 ms | 0,2 / 0,3–0,5 / 1,0–1,2 ms | 11,3–11,6 / 15,3–20,4 / 17,5–25,6 ms |
-| Một lần gửi tin (0, 1 hoặc 5 URL), p50 / p95 | / | 0,2 / 0,5–0,8 ms | 11,8–14,0 / 15,0–18,0 ms |
-| Chênh lệch khi bật và tắt AI, p50 / p95 / tối đa | / | 0,5–0,6 / 1,4–1,7 / 1,9 ms | 41,7–43,5 / 51,6–58,2 / 62,4 ms |
+| Một lần gửi tin (0, 1 hoặc 5 URL), p50 / p95 | không đo (a) | 0,2 / 0,5–0,8 ms | 11,8–14,0 / 15,0–18,0 ms |
+| Chênh lệch khi bật và tắt AI, p50 / p95 / tối đa | không đo (a) | 0,5–0,6 / 1,4–1,7 / 1,9 ms | 41,7–43,5 / 51,6–58,2 / 62,4 ms |
 | Bộ nhớ heap luồng chính | 3,7 MB lên 4,4 MB | 14,7 MB lên 16,0 MB | 16,1 MB lên 15,7 MB |
 | Tác vụ dài trên luồng chính (trên 50 ms) | 0 lần | 0 lần | 0 lần |
 | Lần lỗi, quá hạn hoặc chưa nạp | 0 | 0 | 0 |
+
+**Ghi chú (a).** Lần đo ngày 25/11/2026 chạy khi trang `/bench` mới đo model URL; phần đo model tin nhắn, ca gửi tin và công tắc bật/tắt AI được thêm vào từ 28/11/2026. Vì vậy ba dòng này không có số cho cột 25/11. Không đo lại, vì số của model đang dùng là số ở hai cột 28/11.
 
 **Thiết bị đã đo:** Acer Nitro 5 AN515-57, 12 luồng CPU, RAM 16 GB, Chrome 158 trên Windows, Web Worker có sẵn, trang không ở chế độ cô lập nguồn gốc. Ngày 25/11/2026 chạy bản build (`npm run preview`); ngày 28/11/2026 chạy dev server (`npm run dev`). Cột "giả lập máy yếu" dùng DevTools của Chrome: CPU chậm 6 lần, mạng Fast 4G, tắt bộ nhớ đệm. Đây là giả lập trên máy mạnh, không phải điện thoại thật; chưa đo trên thiết bị yếu thật.
 

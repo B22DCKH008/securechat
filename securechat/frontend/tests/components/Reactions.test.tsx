@@ -77,10 +77,7 @@ describe('gộp cảm xúc trên góc tin', () => {
 
   it('hiện số tổng khi > 1 lượt; rê chuột thấy đủ từng loại', () => {
     const { container } = render(
-      <Reactions
-        reactions={[r('👍', 1), r('❤️', 3), r('😂', 2), r('😮', 1)]}
-        onReact={() => {}}
-      />,
+      <Reactions reactions={[r('👍', 1), r('❤️', 3), r('😂', 2), r('😮', 1)]} onReact={() => {}} />,
     );
     expect(container.querySelectorAll('.reaction-chips .chip')).toHaveLength(3);
     expect(screen.getByLabelText('7 lượt thả cảm xúc').textContent).toBe('7');

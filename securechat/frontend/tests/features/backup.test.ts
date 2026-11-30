@@ -22,8 +22,7 @@ class FakeServer implements BackupApi {
     return this.data ? { version: this.version, data: this.data } : null;
   }
   async putBackup(version: number, data: Uint8Array) {
-    if (this.data && version <= this.version)
-      throw new ApiError(409, 'stale', 'backup_stale');
+    if (this.data && version <= this.version) throw new ApiError(409, 'stale', 'backup_stale');
     this.version = version;
     this.data = data;
     this.puts++;
@@ -76,7 +75,9 @@ describe('sao lưu: gặp 409 thì không tự đè bản của máy khác', () 
     const tab2 = new BackupService({
       userId: a.userId,
       api: server,
-      chatStorage: { exportAll: async () => ({ messages: [], cursors: [], conversations: [] }) } as never,
+      chatStorage: {
+        exportAll: async () => ({ messages: [], cursors: [], conversations: [] }),
+      } as never,
       keyStore: async () => new MemoryKeyValueStore(),
     });
     await tab2.start();

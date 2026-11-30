@@ -300,7 +300,8 @@ export class SignalCryptoProvider implements CryptoProvider {
         const ours = status.identityKey === mine;
         // Bản cài đặt khác đã thay khóa: không tự giành lại (tránh hai nơi ghi đè nhau mãi), trừ khi
         // người dùng bấm "Dùng tài khoản trên máy này" (reclaim).
-        if (status.identityKey && !ours && state.published && !opts.reclaim) return 'replaced' as const;
+        if (status.identityKey && !ours && state.published && !opts.reclaim)
+          return 'replaced' as const;
         const writes: Writes = new Map();
         await this.rotateSignedPreKey(state, writes);
         const low = !ours || status.oneTimePreKeys < PREKEY_LOW_WATER;

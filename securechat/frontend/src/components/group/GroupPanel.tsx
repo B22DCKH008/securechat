@@ -209,7 +209,9 @@ export function GroupPanel({
           <section className="group-section">
             <h4>Thêm thành viên</h4>
             {needsApproval && (
-              <p className="muted small">Nhóm đang bật duyệt: người bạn thêm sẽ chờ chủ nhóm duyệt.</p>
+              <p className="muted small">
+                Nhóm đang bật duyệt: người bạn thêm sẽ chờ chủ nhóm duyệt.
+              </p>
             )}
             <UserPicker
               me={me}

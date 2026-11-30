@@ -275,12 +275,7 @@ export class ChatService extends Emitter<Events> {
   // ---------------------------------------------------------------- duyệt thành viên mới
   private joinApi() {
     const a = this.d.api;
-    if (
-      !a.listJoinRequests ||
-      !a.approveJoinRequest ||
-      !a.declineJoinRequest ||
-      !a.setJoinApproval
-    )
+    if (!a.listJoinRequests || !a.approveJoinRequest || !a.declineJoinRequest || !a.setJoinApproval)
       throw new Error('API duyệt thành viên không khả dụng');
     return a as Required<
       Pick<

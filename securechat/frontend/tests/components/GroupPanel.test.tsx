@@ -61,7 +61,12 @@ function setup(me: string, joinApproval: JoinApproval, requests: JoinRequest[] =
   return chat;
 }
 
-const pending: JoinRequest = { userId: NEWBIE, username: 'moi', requestedBy: MEMBER, createdAt: '' };
+const pending: JoinRequest = {
+  userId: NEWBIE,
+  username: 'moi',
+  requestedBy: MEMBER,
+  createdAt: '',
+};
 
 describe('nhóm: thêm thành viên và duyệt', () => {
   it('thành viên thường cũng thấy mục "Thêm thành viên" (không chỉ chủ nhóm)', async () => {
@@ -102,13 +107,25 @@ describe('tin hệ thống của việc duyệt thành viên', () => {
       systemText({ type: 'join_requested', actorId: MEMBER, userIds: [NEWBIE] }, OWNER, nameOf),
     ).toBe('tv đề xuất thêm moi · chờ chủ nhóm duyệt');
     expect(
-      systemText({ type: 'join_request_declined', actorId: OWNER, userIds: [NEWBIE] }, OWNER, nameOf),
+      systemText(
+        { type: 'join_request_declined', actorId: OWNER, userIds: [NEWBIE] },
+        OWNER,
+        nameOf,
+      ),
     ).toBe('Bạn đã từ chối thêm moi');
     expect(
-      systemText({ type: 'join_approval_changed', actorId: OWNER, joinApproval: 'manual' }, MEMBER, nameOf),
+      systemText(
+        { type: 'join_approval_changed', actorId: OWNER, joinApproval: 'manual' },
+        MEMBER,
+        nameOf,
+      ),
     ).toMatch(/^chu đã bật duyệt thành viên mới/);
     expect(
-      systemText({ type: 'join_approval_changed', actorId: OWNER, joinApproval: 'auto' }, MEMBER, nameOf),
+      systemText(
+        { type: 'join_approval_changed', actorId: OWNER, joinApproval: 'auto' },
+        MEMBER,
+        nameOf,
+      ),
     ).toMatch(/^chu đã tắt duyệt thành viên mới/);
   });
 });
