@@ -154,7 +154,7 @@ Tắt hệ thống: `docker compose -f docker-compose.yml -f compose.media.yml -
 
 **AI có gửi nội dung chat ra ngoài không?** Không. Hai model chạy ngay trong trình duyệt (Web Worker). Không có lời gọi ra dịch vụ AI bên ngoài.
 
-**AI sai thì sao?** Cảnh báo chỉ là gợi ý, không chặn tin. Với tin nhắn: bản của vòng 2 đạt precision 0,95, recall 0,87 trên tập test 300 tin, lỗi nặng nhất là lừa đảo bị xếp là bình thường (16/100); **bản đang chạy (vòng 3, huấn luyện thêm dữ liệu chat tổng hợp) chưa được đo trên chat thật**, chỉ có số đo trên validation (xem `docs/bao-cao-ml-vong3.md`). Model link còn yếu khi gặp dữ liệu khác nguồn (recall 0,10 trên PhishVN), nên chưa đạt tiêu chí và đã ghi rõ trong model card.
+**AI sai thì sao?** Cảnh báo chỉ là gợi ý, không chặn tin. Với tin nhắn: bản của vòng 2 đạt precision 0,95, recall 0,87 trên tập test 300 tin, lỗi nặng nhất là lừa đảo bị xếp là bình thường (16/100); **bản đang chạy (vòng 3, huấn luyện thêm dữ liệu chat tổng hợp) chưa được đo trên chat thật**, chỉ có số đo trên validation (xem `docs/bao-cao-ml-vong3.md`). Model link còn yếu khi gặp dữ liệu khác nguồn: bản mới của vòng 3 bắt khoảng 30% URL phishing từ nguồn khác (bản trước khoảng 10%), nên vẫn chưa đạt tiêu chí (cần 90%) và đã ghi rõ trong model card.
 
 **Cảnh báo ngữ cảnh có hạn chế gì?** Kẻ lừa đảo có thể nhắn đủ 20 tin vô hại trước khi xin tiền, khi đó dấu ngữ cảnh không hiện. Đã biết trước; hướng cải thiện là chỉ đếm tin sau lúc kết bạn, sẽ làm sau khi đo xong trên tập test v2.
 

@@ -7,11 +7,13 @@ import { parseManifest, type ModelManifest } from './manifest';
 import { MessageModel, type MessageModelJson } from './messageModel';
 import {
   UrlLrModel,
+  UrlNgramModel,
   UrlOnnxModel,
   type OrtModuleLike,
   type OrtSessionLike,
   type UrlLrJson,
   type UrlModel,
+  type UrlNgramJson,
 } from './urlModel';
 
 export type FetchLike = (url: string) => Promise<{
@@ -78,6 +80,11 @@ export async function loadModels(opts: LoadOptions): Promise<LoadedModels> {
 
   if (manifest.url) {
     const u = manifest.url;
+    if (u.kind === 'lr_ngram') {
+      // Model tự chứa mọi hằng số đặc trưng (spec nằm trong JSON), không cần tệp spec riêng.
+      out.url = new UrlNgramModel(await getJson<UrlNgramJson>(fetchFn, join(opts.baseUrl, u.file)));
+      return out;
+    }
     const spec = await getJson<UrlSpec & { usedFeatureNames?: string[] }>(
       fetchFn,
       join(opts.baseUrl, u.specFile),

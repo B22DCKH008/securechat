@@ -1,0 +1,51 @@
+{
+  "modelVersion": "url-36912f-c1c13f",
+  "threshold_prob": 0.8836418014471796,
+  "threshold_z": 2.027378426701651,
+  "val_cross": {
+    "n": 4452,
+    "positives": 2891,
+    "threshold": 2.027378426701651,
+    "precision": 0.9822904368358913,
+    "recall": 0.2877896921480457,
+    "f1": 0.4451578384162654,
+    "fpr": 0.009609224855861628,
+    "pr_auc": 0.9368585770100532,
+    "confusion": {
+      "tp": 832,
+      "fp": 15,
+      "fn": 2059,
+      "tn": 1546
+    }
+  },
+  "val_in_at_own_threshold": {
+    "n": 23175,
+    "positives": 9694,
+    "threshold": 1.928542577891827,
+    "precision": 0.9809646486331759,
+    "recall": 0.7070352795543635,
+    "f1": 0.8217732749835143,
+    "fpr": 0.009865736963133299,
+    "pr_auc": 0.9283947791862137,
+    "confusion": {
+      "tp": 6854,
+      "fp": 133,
+      "fn": 2840,
+      "tn": 13348
+    }
+  },
+  "python_json_vs_sklearn": {
+    "urls": 27627,
+    "max_abs_z_diff": 2.4366652340290784e-07,
+    "max_abs_prob_diff": 4.103258177678981e-08,
+    "decision_agreement": 1.0,
+    "ok": true,
+    "tolerance_prob": 1e-05
+  },
+  "model_json_bytes": 958821,
+  "fixtures": {
+    "cases": 341,
+    "bytes": 117282
+  },
+  "note": "Chỉ train, val_in, val_cross; không đọc test. Model cấu hình U5 (model_card.md mục 7.7, 7.9). meetsBar vẫn false."
+}

@@ -169,7 +169,7 @@ Thư mục `ml/` huấn luyện và xuất model; frontend chỉ nạp model. Qu
 cd frontend && npm run models:sync    # lấy từ ml/models/artifacts
 ```
 
-Script này sao chép model và `manifest.json` vào `public/models/`, đồng thời sao chép fixtures đối chiếu vào `tests/fixtures/ai-real/`. Cả hai nhóm tệp đều được commit để sau khi clone có thể chạy ngay. Model hiện có là model thật (`manifest.json` có `demo: false`): tin nhắn `msg-29bd2d-90790e` (TF-IDF và hồi quy logistic xuất ra JSON, 2,48 MB) và URL `url-24b1a4-c1c13f` (LR, 1,6 KB). Số đo chất lượng ở `ml/model_card.md`. Khi huấn luyện lại, chạy lệnh trên rồi commit đè; nếu manifest có `demo: true` thì giao diện hiển thị "mô hình DEMO".
+Script này sao chép model và `manifest.json` vào `public/models/`, đồng thời sao chép fixtures đối chiếu vào `tests/fixtures/ai-real/`. Cả hai nhóm tệp đều được commit để sau khi clone có thể chạy ngay. Model hiện có là model thật (`manifest.json` có `demo: false`): tin nhắn `msg-29bd2d-90790e` (TF-IDF và hồi quy logistic xuất ra JSON, 2,48 MB) và URL `url-36912f-c1c13f` (LR trên 40 đặc trưng số cộng TF-IDF n-gram ký tự, JSON 0,94 MB; bản trước `url-24b1a4-c1c13f`, LR 26 đặc trưng, 1,6 KB). Số đo chất lượng ở `ml/model_card.md`. Khi huấn luyện lại, chạy lệnh trên rồi commit đè; nếu manifest có `demo: true` thì giao diện hiển thị "mô hình DEMO".
 
 Tệp WASM của onnxruntime-web (khoảng 15 MB) nằm trong `dist/assets/` khi build, và trình duyệt chỉ tải khi model URL được chọn là ONNX. Không đặt tệp WASM vào `public/`: ở chế độ `npm run dev`, Vite không cho import tệp nằm trong `public/`, khiến AI không chạy mà không có thông báo lỗi. Nếu chưa có model URL nào đạt ngưỡng chất lượng, manifest ghi `meetsBar: false` và ứng dụng dùng LR.
 

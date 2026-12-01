@@ -13,17 +13,17 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 
 | Thí nghiệm | Số đo chính | Kết quả theo tiêu chí đặt trước |
 |---|---|---|
-| **URL Nấc 2** (đặc trưng Việt Nam, trọng số PhishVN, GBDT, n-gram ký tự; 5 trong tối đa 6 cấu hình) | recall chéo nguồn tại FPR 1%: mốc 0,128; tốt nhất 0,288 | **Không đạt** mục tiêu 0,40. Giữ model URL cũ, `meetsBar = false` |
+| **URL Nấc 2** (đặc trưng Việt Nam, trọng số PhishVN, GBDT, n-gram ký tự; 5 trong tối đa 6 cấu hình) | recall chéo nguồn tại FPR 1%: mốc 0,128; tốt nhất 0,288 | **Không đạt** mục tiêu 0,40. **Người thực hiện quyết định đưa bản tốt nhất vào ứng dụng dù chưa đạt** (xem mục 3, quyết định 6); `meetsBar` vẫn `false` |
 | **Bước D: thêm 1.368 tin chat tổng hợp** (cộng 1.116 vào phía huấn luyện) | recall `scam` trên 14 nhóm chat mới của validation: 0,722 lên 0,889 | **Đạt** cả bốn tiêu chí. Giữ dữ liệu mới |
 | **e5-small đơn** (6 tầng, nén int8, 25,4 MB) | so với Nấc 1: recall `scam` nhóm mới 0,796 so với 0,889; recall `scam` SMS thật 0,858 so với 0,953 | **Không đạt** (kém hơn cả hai miền) |
 | **Ghép e5 + TF-IDF** (trung bình xác suất) | recall `scam` nhóm mới 0,907 (+0,019); cảnh báo nhầm benign 0,065 so với 0,090 | **Không đạt** (+0,019 dưới ngưỡng +0,03; khoảng tin cậy chứa 0) |
 
-**Kết luận:** model tin nhắn là **TF-IDF + hồi quy logistic (Nấc 1) huấn luyện trên dữ liệu cũ cộng đợt 1** (`msg-29bd2d-90790e`); model URL giữ nguyên. Hai phương án "lớn hơn" (URL Nấc 2 và e5) đều không vượt tiêu chí, và đó là kết quả được báo cáo, không phải thất bại cần giấu.
+**Kết luận:** model tin nhắn là **TF-IDF + hồi quy logistic (Nấc 1) huấn luyện trên dữ liệu cũ cộng đợt 1** (`msg-29bd2d-90790e`); e5 và nhánh ghép không vượt tiêu chí nên không dùng. Model URL: cấu hình tốt nhất của Nấc 2 **không đạt tiêu chí 0,40 nhưng được đưa vào ứng dụng theo quyết định của người thực hiện** (`url-36912f-c1c13f`, LR + đặc trưng Việt Nam + TF-IDF n-gram ký tự). Đó là kết quả được báo cáo đúng như vậy, không phải "đạt".
 
 ### Phân tích kèm theo (sau khi xem kết quả, không dùng để chọn lại)
 - **Mức tăng của Bước D không phải do lối tắt `bit.ly`:** bỏ mọi link rút gọn khỏi toàn bộ dữ liệu rồi huấn luyện lại, mức tăng vẫn là +0,148 (so với +0,167).
 - **Đường cong học:** nửa đầu dữ liệu đợt 1 cho +0,121, nửa sau chỉ +0,046; lợi ích còn nhưng giảm dần, nên không sinh đợt 2.
-- **Giải thích kết quả âm tính của URL Nấc 2:** validation chéo nguồn có 2.891 URL phishing nhưng chỉ 24 URL thuộc tầng nhãn tin cậy (gold, silver); phần còn lại là tầng `bronze`. Số đo vì vậy chủ yếu phản ánh nhãn kém tin cậy.
+- **Giải thích vì sao URL Nấc 2 chưa đạt 0,40:** validation chéo nguồn có 2.891 URL phishing nhưng chỉ 24 URL thuộc tầng nhãn tin cậy (gold, silver); phần còn lại là tầng `bronze`. Số đo vì vậy chủ yếu phản ánh nhãn kém tin cậy.
 
 ## 3. Quyết định đánh đổi
 
@@ -32,8 +32,9 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 3. **Chọn cấu hình e5 theo tốc độ, trước khi xem chất lượng.** Bản 12 tầng quá chậm trên máy chậm (p95 919 đến 1.165 ms); chọn 6 tầng, gộp đồ thị, tối đa 64 token (p95 máy chậm 305 ms, 25,4 MB, nạp 23,6 giây ở mạng 9 Mbps). **Đánh đổi biết trước:** cấu hình nhỏ này mất chất lượng so với bản đầy đủ (lần thăm dò 12 tầng 128 token tốt hơn trên chat tổng hợp nhưng cũng kém hơn trên SMS thật), nên kết luận "e5 không đạt" áp dụng cho **cấu hình nhỏ chạy được trên trình duyệt**, không cho e5 nói chung.
 4. **Tính embedding e5 bằng chính onnxruntime-web trong Node**, thay vì onnxruntime của Python, vì nén int8 động cho kết quả khác nhau giữa hai bản cài đặt (xác suất lệch tới 0,13). Embedding trong Chrome và Node trùng từng bit; chuẩn hóa NFKC trước khi tách token ở cả hai phía để bộ tách token khớp 100%.
 5. **Không nới tiêu chí để chọn nhánh ghép dù nó cải thiện một số chỉ số.** Nhánh ghép giảm cảnh báo nhầm (0,090 xuống 0,065) nhưng chênh lệch ở chỉ số chính nằm trong mức dao động. Ghi lại như hướng đáng thử lại với dữ liệu chat thật và tiêu chí mới; chi phí là thêm khoảng 25 MB và độ trễ cộng dồn.
-6. **Không sinh dữ liệu đợt 2 và dừng ở URL Nấc 2.** Lợi ích giảm dần; URL cần dữ liệu tốt hơn chứ không phải mô hình phức tạp hơn.
-7. **Đưa model mới vào ứng dụng trước khi đo trên test v2.** Model mới có độ trễ tương đương bản cũ và qua mọi kiểm tra kỹ thuật, nhưng chất lượng trên chat thật chưa được đo. Quay lại bản cũ chỉ là đổi lại các tệp model.
+6. **Đưa model URL cải thiện vào ứng dụng dù chưa đạt 0,40 (quyết định đổi sau khi biết kết quả).** Tiêu chí ban đầu nói không đạt thì giữ model cũ; người thực hiện chọn ngược lại vì cải thiện rõ trên validation (0,128 lên 0,288). Ghi trong model card mục 7.9 trước khi port, kèm điều kiện kiểm tra: khớp TypeScript với Python trên toàn bộ 27.627 URL (đạt), độ trễ tăng không quá 5 ms ở p95 trên máy thường (đạt), file thêm không quá 2 MB (0,96 MB, đạt). Đánh đổi: thêm khoảng 1 MB tải về và mã port phức tạp hơn; `meetsBar` vẫn `false`. Đo trên tập test đúng một lần sau khi chốt: recall chéo nguồn 0,298 (cũ 0,099), cảnh báo nhầm 0,24% (cũ 0,89%); **trong miền thì cảnh báo nhầm tăng từ 0,25% lên 1,06%** (recall 0,604 lên 0,714) vì ngưỡng chọn ở FPR 1% trên tập khác nguồn. Tiêu chí đạt gốc của dự án (recall ≥ 0,90 tại FPR ≤ 1% khác nguồn) vẫn xa.
+7. **Không sinh dữ liệu đợt 2.** Lợi ích giảm dần ở dữ liệu tin nhắn.
+8. **Đưa model tin nhắn mới vào ứng dụng trước khi đo trên test v2.** Model mới có độ trễ tương đương bản cũ và qua mọi kiểm tra kỹ thuật, nhưng chất lượng trên chat thật chưa được đo. Quay lại bản cũ chỉ là đổi lại các tệp model.
 
 ## 4. Số đo thực tế của model đang dùng
 
@@ -46,6 +47,7 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 | Chat tổng hợp (437 tin) | recall `scam` 0,925, cảnh báo nhầm benign 0,090 |
 | Nhóm chat mới (252 tin) | recall `scam` 0,889 |
 | File JSON | 2,48 MB (bản trước 2,19 MB) |
+| **Model URL** | `url-36912f-c1c13f`, 0,96 MB; validation chéo nguồn 0,288; đo một lần trên `test_cross` (đã bị xem nhiều lần): recall 0,298 (cũ 0,099), cảnh báo nhầm 0,24% (cũ 0,89%); trên `test_in`: recall 0,714 (cũ 0,604), cảnh báo nhầm 1,06% (cũ 0,25%); `meetsBar = false` |
 | Khớp Python và TypeScript | lệch xác suất tối đa 9,0e-9 (Python JSON so với sklearn); 8/8 test đối chiếu TypeScript qua |
 | Độ trễ trong Chrome | p95 tệ nhất 4,1 ms (máy thường, Worker), 22,9 ms (CPU chậm 6 lần, luồng chính); tương đương bản cũ (4,0 và 23,4 ms) |
 
@@ -62,6 +64,7 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 ```bash
 # trong ml/, đã bật .venv; KHÔNG chạy `train-message` (ghi đè model đang dùng, in số đo trên tập test cũ)
 python -X utf8 scripts/url_nac2_experiment.py                  # URL Nấc 2, chỉ validation
+python -X utf8 scripts/train_url_vong3.py                      # model URL chính thức (U5), ghi vào models/artifacts_v3
 python -X utf8 scripts/clean_synthetic_v2.py                   # làm sạch dữ liệu đợt 1
 python -X utf8 scripts/message_vong3_eval.py --tag buoc_d --new-set w1="data/raw/messages_ai_synthetic_v2_*.csv" --arm cu=tfidf_lr: --arm moi=tfidf_lr:w1
 python -X utf8 scripts/e5_prepare.py --vocab-mode vi --weight-type quint8 && python -X utf8 scripts/e5_variants.py

@@ -154,7 +154,7 @@ Khi quá hạn, lỗi hoặc chưa nạp được model, ứng dụng hiện "AI
 
 - Mã nguồn: `ml/`, Python từ 3.10 trở lên. File model `joblib` cần nạp bằng đúng phiên bản scikit-learn lúc huấn luyện (`requirements.txt` chỉ ghi cận dưới). Model ONNX xuất bằng skl2onnx 1.20; lý do không dùng `HistGradientBoosting` ghi trong `configs/url.yaml`.
 - Hạt giống: 42 (`configs/*.yaml`).
-- Phiên bản model URL đang dùng: `url-24b1a4-c1c13f`.
+- Phiên bản model URL đang dùng: `url-36912f-c1c13f` (vòng 3, 01/12/2026: LR + đặc trưng Việt Nam + TF-IDF n-gram ký tự, mục 7.9; bản trước `url-24b1a4-c1c13f`).
 - Model tin nhắn đang dùng (lần 2): `msg-29bd2d-f60d69` (`reports/message_metrics_run2.json`), cấu hình như `configs/message.yaml` hiện tại, train pool gồm `messages_vi_sms.csv`, `messages_ai_synthetic_v0.csv` và 7 tệp `messages_ai_synthetic_v1_*.csv`.
 - Model tin nhắn lần 1: `msg-29bd2d-50f635` (`reports/message_metrics_run1.json`). Để tái lập: `split.val_synthetic_fraction: 0`, `threshold.target_precision: 0.90`, train pool gồm `messages_vi_sms.csv` và `messages_ai_synthetic_v0.csv`.
 - Đối chiếu Python và TypeScript: LR URL lệch tối đa 9,3e-8 về xác suất và trùng quyết định 100% trên 512 ca (`reports/parity_python.json`); phía TypeScript có test đối chiếu bằng fixtures trong `frontend/tests/ai`.
@@ -329,8 +329,32 @@ Số đo trên validation chung (đã nằm trong phép so quyết định, ch�
 
 **Đây là thay đổi quyết định sau khi đã xem kết quả.** Tiêu chí ở 7.5 nói: không đạt 0,40 thì giữ model hiện tại. Người thực hiện quyết định ngược lại: đưa cấu hình tốt nhất vào ứng dụng, vì nó cải thiện rõ trên validation (recall chéo nguồn 0,128 lên 0,288) dù chưa đạt mục tiêu. Con số 0,40 là quy ước, không có cơ sở lý thuyết đặc biệt (ghi từ thí nghiệm n-gram ký tự trước đó).
 
-- **Cấu hình được chọn: U5** (LR trên 39 đặc trưng số đã chuẩn hóa, gồm 25 đặc trưng cũ bỏ `has_www` và 14 đặc trưng Việt Nam mới, cộng TF-IDF n-gram ký tự 3 đến 5 với 20.000 đặc trưng; trọng số PhishVN ×20). Lý do chọn: tốt nhất trên validation (0,288; PR-AUC chéo nguồn 0,937). Đánh đổi chấp nhận: file lớn hơn (khoảng 1,2 MB so với 1,6 KB), phải port đặc trưng mới và bộ n-gram sang TypeScript và kiểm tra khớp; bản GBDT 200 cây (0,253) nhẹ hơn nhưng kém hơn.
-- **Điều kiện để đưa vào (đặt trước khi port):** (1) TypeScript khớp Python: đặc trưng số trùng tuyệt đối, điểm lệch không quá 1e-6, quyết định trùng 100% trên toàn bộ URL của `val_in` và `val_cross` cùng các URL biên tự tạo; (2) độ trễ mỗi lần phân tích tăng không quá 5 ms ở p95 (máy thường) so với model URL cũ; (3) file nạp thêm không quá 2 MB.
+- **Cấu hình được chọn: U5** (LR trên 40 đặc trưng số đã chia theo độ lệch chuẩn (không trừ trung bình), gồm 26 đặc trưng cũ bỏ `has_www` và 14 đặc trưng Việt Nam mới, cộng TF-IDF n-gram ký tự 3 đến 5 với 20.000 đặc trưng; trọng số PhishVN ×20). Lý do chọn: tốt nhất trên validation (0,288; PR-AUC chéo nguồn 0,937). Đánh đổi chấp nhận: file lớn hơn (khoảng 1,2 MB so với 1,6 KB), phải port đặc trưng mới và bộ n-gram sang TypeScript và kiểm tra khớp; bản GBDT 200 cây (0,253) nhẹ hơn nhưng kém hơn.
+- **Điều kiện để đưa vào (đặt trước khi port):** (1) TypeScript khớp bộ tham chiếu Python (cùng cấu trúc JSON, tính bằng số thực 64 bit, như cách làm với model tin nhắn): đặc trưng số trùng tuyệt đối, điểm lệch không quá 1e-6, quyết định trùng 100% trên toàn bộ URL của `val_in` và `val_cross` cùng các URL biên tự tạo; và bộ tham chiếu JSON so với sklearn lệch xác suất không quá 1e-5 (sklearn tính TF-IDF bằng số thực 32 bit nên không so thẳng với 1e-6); (2) độ trễ mỗi lần phân tích tăng không quá 5 ms ở p95 (máy thường) so với model URL cũ; (3) file nạp thêm không quá 2 MB.
 - **Ngưỡng:** chọn trên `val_cross` sao cho FPR không quá 1% (như model cũ), không dùng tập test.
 - **`meetsBar` vẫn là `false`** và giao diện vẫn không trình bày model URL như bộ lọc đáng tin: recall chéo nguồn 0,288 nghĩa là vẫn bỏ sót khoảng 71% URL phishing từ nguồn khác.
 - **Hạn chế của số đo (nhắc lại):** validation chéo nguồn có 2.891 URL phishing nhưng chỉ 24 URL thuộc tầng nhãn tin cậy; số đo chủ yếu phản ánh nhãn độ tin cậy thấp. `test_cross` đã bị xem nhiều lần nên không dùng để chọn; có thể báo cáo một lần ở cuối kèm ghi chú đó.
+
+**Kết quả đưa model URL vào ứng dụng (01/12/2026; `reports/url_v3_train.json`, `reports/url_v3_test_mot_lan.json`).** Model `url-36912f-c1c13f` (script `scripts/train_url_vong3.py`, chỉ đọc train, val_in, val_cross; ghi vào `models/artifacts_v3`):
+
+| Điều kiện đặt trước | Kết quả |
+|---|---|
+| (1) Khớp Python JSON với sklearn | trên toàn bộ 27.627 URL của val_in và val_cross: lệch xác suất tối đa 4,1e-8, quyết định trùng 100% (đạt) |
+| (1) Khớp TypeScript với bộ tham chiếu JSON | toàn bộ 27.627 URL: đặc trưng lệch tối đa 6e-15, điểm lệch tối đa 2e-13, quyết định trùng 27.627/27.627; cộng 341 URL mẫu và URL biên đã commit làm fixtures (đạt) |
+| (2) Độ trễ tăng không quá 5 ms ở p95 so với model URL cũ (máy thường) | tương đương: URL ngắn p95 2,8 so với 2,7 ms, URL dài 2,8 so với 5,4 ms, gửi tin có 5 URL 3,1 so với 3,3 ms (đạt). Giả lập CPU chậm 6 lần (luồng chính): chậm hơn 2 đến 9 ms (cao nhất: tin có 5 URL, p95 16,4 so với 7,6 ms), vẫn xa mức 500 ms |
+| (3) File nạp thêm không quá 2 MB | 0,96 MB (đạt); nạp trong engine thêm khoảng 100 ms khi giả lập CPU chậm |
+
+Số đo trên validation: recall chéo nguồn 0,288 tại FPR 0,96% (ngưỡng chọn trên val_cross), recall cùng nguồn 0,707.
+
+**Đo trên tập test đúng một lần, sau khi chốt** (ngưỡng 0,8836 chọn trên val_cross, không chỉnh; `test_cross` đã bị xem nhiều lần ở các vòng trước nên không phải ước lượng độc lập; kết quả không dùng để chọn hay chỉnh gì):
+
+| | Model cũ (LR 26 đặc trưng) | Model mới |
+|---|---|---|
+| `test_cross` (4.311 URL, 486 phishing): recall | 0,099 (48 bắt, 438 sót) | **0,298** (145 bắt, 341 sót) |
+| `test_cross`: cảnh báo nhầm URL hợp lệ | 34 trên 3.825 (0,89%) | 9 trên 3.825 (0,24%) |
+| `test_cross`: precision | 0,585 | 0,942 |
+| `test_in` (23.175 URL, 9.694 phishing): recall | 0,604 | 0,714 |
+| `test_in`: precision | 0,994 | 0,980 |
+| `test_in`: tỉ lệ cảnh báo nhầm | 0,25% | **1,06%** (tăng khoảng 4 lần) |
+
+Số của model cũ lấy từ mục 3 của tài liệu này. **Đánh đổi cần nêu:** ngưỡng được chọn ở FPR 1% trên `val_cross` (khác nguồn), nên trong miền (`test_in`) model mới bắt nhiều hơn (0,604 lên 0,714) nhưng cảnh báo nhầm tăng từ 0,25% lên 1,06%; trên URL khác nguồn thì ngược lại, cảnh báo nhầm giảm (0,89% xuống 0,24%) và recall tăng gấp ba. Tiêu chí đạt của dự án cho model URL là recall không thấp hơn 0,90 tại FPR không quá 1% trên `test_cross` (mục 3): vẫn **xa** (0,298), còn mục tiêu trung gian 0,40 của vòng 3 cũng chưa đạt. Kết luận: cải thiện trên tập test **khớp với validation** (0,298 so với 0,288 chéo nguồn) và là khoảng ba lần so với bản cũ; vẫn **dưới mục tiêu 0,40**, nên `meetsBar` giữ `false`: model vẫn bỏ sót khoảng 70% URL phishing từ nguồn khác và giao diện không trình bày nó như bộ lọc đáng tin.
