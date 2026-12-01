@@ -193,6 +193,13 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 - Đợt 2 dùng cùng cách đo, ngưỡng +0,02 cho (a').
 - Hạn chế không đổi: nhóm mới cùng một bộ sinh dữ liệu với dữ liệu huấn luyện mới nên vẫn lạc quan hơn chat thật (mục 7.2).
 
+**Kiểm tra và làm sạch dữ liệu đợt 1 (01/12/2026, trước khi chạy bất kỳ thí nghiệm nào trên dữ liệu này).** Dữ liệu đợt 1 gồm 1.368 tin (scam 540, benign 540, spam 288), 76 nhóm, mỗi nhóm 18 tin. Đã kiểm: đủ mã nhóm theo kế hoạch, đúng nhãn, không trùng nội bộ, không trùng pool cũ, không nhãn mâu thuẫn, tỉ lệ không dấu 26-31%, tin dài nhất 34 từ (ngắn hơn mục tiêu 60). Đọc mẫu 2 tin mỗi nhóm cho 15 nhóm benign khó, 8 nhóm scam dễ nhầm và 6 nhóm spam: không thấy sai nhãn. Kiểm tra lối tắt (từ lệch nhãn) phát hiện ba artifact do bộ sinh:
+1. Mọi link chứa "demo" (97/97) thuộc tin không lừa đảo (spam 45, benign 52, scam 0).
+2. Hai số tài khoản giả dùng lặp lại nhiều lần (87% tin chứa chúng là scam).
+3. `bit.ly`: scam 44, spam 0, benign 1.
+
+Xử lý bằng `scripts/clean_synthetic_v2.py` (xác định, không dùng nhãn, không đọc tập test; bản gốc ở `data/raw/v2_goc/`, báo cáo `reports/clean_synthetic_v2.json`): bỏ `-demo` khỏi tên miền (đổi đuôi luân phiên .vn, .com.vn, .com, .net, .org; giữ nguyên edu.vn), thay số tài khoản lặp bằng số giả ngẫu nhiên cùng khuôn. Đã sửa 170 tin; nhãn và nhóm không đổi. **Không xử lý `bit.ly`** (tín hiệu có thật ngoài đời) nhưng ghi là hạn chế: nhóm scam mới có nhiều `bit.ly` hơn hẳn spam và benign, nên cải thiện trên chat tổng hợp có thể một phần do cue này. Tin quảng cáo cũng còn một cue tự nhiên khác là thẻ `[QC]`.
+
 ### 7.4 Tin nhắn Nấc 2 (multilingual-e5-small)
 
 - Bộ mã hóa multilingual-e5-small (ONNX) cộng lớp phân loại hồi quy logistic huấn luyện trên embedding. Dùng đúng dữ liệu huấn luyện của phương án tốt nhất ở 7.3 để so sánh công bằng.
