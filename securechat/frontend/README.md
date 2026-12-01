@@ -4,7 +4,7 @@
 
 ## Trạng thái hiện tại
 
-Chat 1:1 và chat nhóm (mã hóa riêng một bản cho mỗi thành viên) được mã hóa đầu-cuối bằng Signal Protocol ([thiết kế và giới hạn](../docs/security/e2ee.md); thư viện **GPL-3.0**). Model tin nhắn đang dùng là `msg-29bd2d-f60d69` (số đo ở `ml/model_card.md`); model URL chưa đạt tiêu chí (`meetsBar: false`). Hạn chế chính, nêu ở mục 7:
+Chat 1:1 và chat nhóm (mã hóa riêng một bản cho mỗi thành viên) được mã hóa đầu-cuối bằng Signal Protocol ([thiết kế và giới hạn](../docs/security/e2ee.md); thư viện **GPL-3.0**). Model tin nhắn đang dùng là `msg-29bd2d-90790e` (vòng 3: dữ liệu cũ cộng 1.116 tin tổng hợp đợt 1; số đo trên validation ở `ml/model_card.md` mục 7, **chưa đo trên tập test nào**, chờ tập test v2; bản trước là `msg-29bd2d-f60d69`); model URL chưa đạt tiêu chí (`meetsBar: false`). Hạn chế chính, nêu ở mục 7:
 
 1. Một bộ khóa có hiệu lực mỗi tài khoản. Đăng xuất thường **giữ** khóa và lịch sử trên máy; đăng nhập cùng tài khoản ở trình duyệt khác sẽ thay khóa, trừ khi khôi phục từ bản sao lưu.
 2. Mất dữ liệu trình duyệt mà chưa bật sao lưu thì mất khóa và lịch sử tin đã giải mã.
@@ -169,7 +169,7 @@ Thư mục `ml/` huấn luyện và xuất model; frontend chỉ nạp model. Qu
 cd frontend && npm run models:sync    # lấy từ ml/models/artifacts
 ```
 
-Script này sao chép model và `manifest.json` vào `public/models/`, đồng thời sao chép fixtures đối chiếu vào `tests/fixtures/ai-real/`. Cả hai nhóm tệp đều được commit để sau khi clone có thể chạy ngay. Model hiện có là model thật (`manifest.json` có `demo: false`): tin nhắn `msg-29bd2d-f60d69` (TF-IDF và hồi quy logistic xuất ra JSON, 2,14 MB) và URL `url-24b1a4-c1c13f` (LR, 1,6 KB). Số đo chất lượng ở `ml/model_card.md`. Khi huấn luyện lại, chạy lệnh trên rồi commit đè; nếu manifest có `demo: true` thì giao diện hiển thị "mô hình DEMO".
+Script này sao chép model và `manifest.json` vào `public/models/`, đồng thời sao chép fixtures đối chiếu vào `tests/fixtures/ai-real/`. Cả hai nhóm tệp đều được commit để sau khi clone có thể chạy ngay. Model hiện có là model thật (`manifest.json` có `demo: false`): tin nhắn `msg-29bd2d-90790e` (TF-IDF và hồi quy logistic xuất ra JSON, 2,48 MB) và URL `url-24b1a4-c1c13f` (LR, 1,6 KB). Số đo chất lượng ở `ml/model_card.md`. Khi huấn luyện lại, chạy lệnh trên rồi commit đè; nếu manifest có `demo: true` thì giao diện hiển thị "mô hình DEMO".
 
 Tệp WASM của onnxruntime-web (khoảng 15 MB) nằm trong `dist/assets/` khi build, và trình duyệt chỉ tải khi model URL được chọn là ONNX. Không đặt tệp WASM vào `public/`: ở chế độ `npm run dev`, Vite không cho import tệp nằm trong `public/`, khiến AI không chạy mà không có thông báo lỗi. Nếu chưa có model URL nào đạt ngưỡng chất lượng, manifest ghi `meetsBar: false` và ứng dụng dùng LR.
 
@@ -193,6 +193,18 @@ Mở trang `/bench` (không cần đăng nhập) trên thiết bị cấu hình 
 Chrome không cho trang web tự đọc CPU và RAM của Worker, nên phần này xem bằng Task Manager của trình duyệt (Shift+Esc) trong lúc đo. Khi manifest chưa có model tin nhắn thì các dòng tin nhắn và gửi tin luôn không ở trạng thái `ok`; lúc đó chỉ các dòng URL là số đo có giá trị.
 
 Giá trị p95 kém nhất trên thiết bị yếu được dùng để chốt thời gian chờ tối đa. Số đo ngày 28/11/2026 với model tin nhắn `msg-29bd2d-f60d69`: trên máy thường (12 luồng), bật AI làm mỗi lần gửi chậm thêm p95 khoảng 1,5 ms; khi giả lập CPU chậm 6 lần và mạng Fast 4G trong DevTools, con số này là 52–58 ms (tối đa 62 ms), nạp model lần đầu mất 4,2 giây, không có tác vụ nào chặn luồng chính quá 50 ms. Thời gian chờ được chốt `DEFAULT_AI_TIMEOUT_MS = 500` (ghi ở `labels.yaml`, mục `runtime.timeout_ms`). Model được nạp ở nền ngay khi đăng nhập; tin gửi hoặc nhận trong lúc model chưa nạp xong không phải chờ, kết quả AI của tin đó là "không khả dụng" (không bao giờ là "an toàn"). Báo cáo đo gốc nằm ở `ml/reports/ai_bench_2026-11-28_*.json`.
+
+**Đo lại ngày 01/12/2026 với model `msg-29bd2d-90790e`**, tự động bằng `e2e/bench-run.mjs` (Chrome headless). **Lưu ý phương pháp:** giả lập CPU chậm của Chrome (CDP và DevTools) **không áp dụng cho Web Worker** (đã đo: tỉ lệ chậm 1,0 lần), nên khi model chạy trong Worker thì "CPU chậm 6 lần" thực ra là máy thường. `MODE=main-thread CPU=6` bỏ Worker để model chạy trên luồng chính, khi đó giả lập mới có tác dụng (nạp trong engine chậm khoảng 6,8 lần: 409 ms so với 60 ms); đó là cận trên bi quan cho thiết bị yếu. Kết quả (model mới so với model cũ `msg-29bd2d-f60d69` trong cùng điều kiện):
+
+|                                                     | Máy thường (Worker), mới / cũ           | CPU chậm 6 lần (luồng chính), mới / cũ                           |
+| --------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
+| p95 tệ nhất mỗi lần phân tích                       | 4,1 / 4,0 ms                            | 22,9 / 23,4 ms (tin 4.000 ký tự)                                 |
+| Lần gọi đầu sau khi nạp (tin nhắn)                  | 1,8 / 2,2 ms                            | 11,4 / 10,5 ms                                                   |
+| Chênh lệch p95 khi bật cảnh báo lúc gửi tin (ba ca) | 5,4 / 9,7 / 7,3 ms (cũ 6,4 / 3,4 / 8,5) | 2,0 / 2,3 / 5,3 ms (cũ 1,6 / 2,4 / 4,7)                          |
+| Kích thước model tin nhắn                           | 2,48 / 2,19 MB                          | như cột bên                                                      |
+| Lần phân tích không ra kết quả, tác vụ dài ở Worker | 0, 0                                    | 0 (3 tác vụ dài khi nạp model trên luồng chính, dài nhất 131 ms) |
+
+Model mới và cũ có độ trễ tương đương; file lớn hơn 13%. Con số "52–58 ms" của lần đo 28/11 không tái hiện được bằng phương pháp trên, có thể do điều kiện mạng hoặc cách giả lập lúc đó; chưa tìm nguyên nhân.
 
 ## 6. Kiểm thử
 

@@ -1,11 +1,11 @@
 {
   "schema": "securechat.models/1",
-  "generatedAt": "2026-11-27T17:23:22.583Z",
+  "generatedAt": "2026-12-01T08:43:33.060Z",
   "demo": false,
   "message": {
     "file": "message_model.json",
-    "modelVersion": "msg-29bd2d-f60d69",
-    "bytes": 2189830
+    "modelVersion": "msg-29bd2d-90790e",
+    "bytes": 2482178
   },
   "url": {
     "kind": "lr",

@@ -306,3 +306,21 @@ Nhận xét kèm theo, không đổi kết luận:
 - Cải thiện là có thật so với mốc (recall `val_cross` gấp khoảng 2,2 lần), nhưng còn xa 0,40. Các nguồn cải thiện lần lượt: đặc trưng Việt Nam (+0,036), trọng số PhishVN (+0,033), cây quyết định (+0,056), n-gram ký tự (+0,035).
 - **Validation chéo nguồn có hạn chế đáng nói:** `val_cross` có 2.891 URL phishing nhưng 2.867 URL trong đó thuộc tầng `bronze` (nhãn độ tin cậy thấp); chỉ **24 URL phishing** thuộc tầng gold hoặc silver. Số đo trên 24 mẫu đó (0,42 cho U4 và U5) không đủ để kết luận gì. Recall này vì vậy phản ánh chủ yếu tầng nhãn kém tin cậy, trong khi `test_cross` chỉ dùng gold và silver.
 - Chọn ngưỡng trên chính tập đo hơi lạc quan: số chia đôi (chọn ngưỡng ở một nửa, đo ở nửa kia) lệch dưới 0,02 so với số chính.
+
+### 7.8 Model tin nhắn chính thức của vòng 3 (01/12/2026)
+
+Theo kết luận ở 7.3 và 7.4, model tin nhắn mới là **Nấc 1 (TF-IDF bỏ dấu + hồi quy logistic, cấu hình `configs/message.yaml` không đổi) huấn luyện trên dữ liệu cũ cộng 1.116 tin tổng hợp đợt 1** (đã làm sạch lối tắt, xem trên). Huấn luyện bằng `scripts/train_message_vong3.py` (không đọc tập test nào; không dùng `train-message`; ghi vào `models/artifacts_v3`, không đè model đang dùng); báo cáo `reports/message_v3_train.json`.
+
+| Mục | Giá trị |
+|---|---|
+| Phiên bản | `msg-29bd2d-90790e` (cùng cấu hình `29bd2d`, dữ liệu khác; bản trước `msg-29bd2d-f60d69`) |
+| Dữ liệu huấn luyện | 4.054 tin, 2.271 nhóm (bản trước 2.938 tin) |
+| Ngưỡng | 0,6437, chọn trên validation chung 823 tin với precision mục tiêu 0,95 (precision 0,952, recall 0,931) |
+| Từ vựng, kích thước | 39.872 token, file JSON 2,48 MB (bản trước 2,19 MB) |
+| Khớp Python | model JSON so với sklearn, 837 văn bản: lệch xác suất tối đa 9,0e-9, nhãn trùng 100% |
+| Khớp TypeScript | `tests/ai/real.parity.test.ts` 8/8 qua với model và fixtures mới (`npm run models:sync -- --from ../ml/models/artifacts_v3`) |
+| Độ trễ trong Chrome | tương đương bản trước: p95 tệ nhất 4,1 ms (máy thường, Worker) và 22,9 ms (CPU chậm 6 lần, luồng chính); chi tiết ở `frontend/README.md` mục 5.2 |
+
+Số đo trên validation chung (đã nằm trong phép so quyết định, chỉ để tham khảo): SMS thật precision 0,977, recall 0,930, recall `scam` 0,953, cảnh báo nhầm `benign` 0,052; chat tổng hợp recall `scam` 0,925, cảnh báo nhầm 0,090; nhóm chat mới recall `scam` 0,889.
+
+**Chưa có số đo trên tập test nào cho model này.** Tập test gán tay cũ không được dùng lại (đã xem hai lần, quy tắc dừng); tập test v2 chưa có. Khi test v2 được khóa bằng SHA-256, đo **một lần** model này và model trước (`msg-29bd2d-f60d69`) làm mốc, theo `data/LABELING_GUIDE.md`. Cho đến lúc đó, mọi con số chất lượng của model mới là trên validation và dữ liệu chat tổng hợp (lạc quan hơn chat thật, mục 7.2); số trên test cũ của bản trước (precision 0,951, recall 0,870) **không áp dụng** cho model này.
