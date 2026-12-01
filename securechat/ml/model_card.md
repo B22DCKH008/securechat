@@ -324,3 +324,13 @@ Theo kết luận ở 7.3 và 7.4, model tin nhắn mới là **Nấc 1 (TF-IDF 
 Số đo trên validation chung (đã nằm trong phép so quyết định, chỉ để tham khảo): SMS thật precision 0,977, recall 0,930, recall `scam` 0,953, cảnh báo nhầm `benign` 0,052; chat tổng hợp recall `scam` 0,925, cảnh báo nhầm 0,090; nhóm chat mới recall `scam` 0,889.
 
 **Chưa có số đo trên tập test nào cho model này.** Tập test gán tay cũ không được dùng lại (đã xem hai lần, quy tắc dừng); tập test v2 chưa có. Khi test v2 được khóa bằng SHA-256, đo **một lần** model này và model trước (`msg-29bd2d-f60d69`) làm mốc, theo `data/LABELING_GUIDE.md`. Cho đến lúc đó, mọi con số chất lượng của model mới là trên validation và dữ liệu chat tổng hợp (lạc quan hơn chat thật, mục 7.2); số trên test cũ của bản trước (precision 0,951, recall 0,870) **không áp dụng** cho model này.
+
+### 7.9 Quyết định đưa model URL cải thiện vào ứng dụng dù chưa đạt 0,40 (01/12/2026, SAU khi biết kết quả ở 7.7)
+
+**Đây là thay đổi quyết định sau khi đã xem kết quả.** Tiêu chí ở 7.5 nói: không đạt 0,40 thì giữ model hiện tại. Người thực hiện quyết định ngược lại: đưa cấu hình tốt nhất vào ứng dụng, vì nó cải thiện rõ trên validation (recall chéo nguồn 0,128 lên 0,288) dù chưa đạt mục tiêu. Con số 0,40 là quy ước, không có cơ sở lý thuyết đặc biệt (ghi từ thí nghiệm n-gram ký tự trước đó).
+
+- **Cấu hình được chọn: U5** (LR trên 39 đặc trưng số đã chuẩn hóa, gồm 25 đặc trưng cũ bỏ `has_www` và 14 đặc trưng Việt Nam mới, cộng TF-IDF n-gram ký tự 3 đến 5 với 20.000 đặc trưng; trọng số PhishVN ×20). Lý do chọn: tốt nhất trên validation (0,288; PR-AUC chéo nguồn 0,937). Đánh đổi chấp nhận: file lớn hơn (khoảng 1,2 MB so với 1,6 KB), phải port đặc trưng mới và bộ n-gram sang TypeScript và kiểm tra khớp; bản GBDT 200 cây (0,253) nhẹ hơn nhưng kém hơn.
+- **Điều kiện để đưa vào (đặt trước khi port):** (1) TypeScript khớp Python: đặc trưng số trùng tuyệt đối, điểm lệch không quá 1e-6, quyết định trùng 100% trên toàn bộ URL của `val_in` và `val_cross` cùng các URL biên tự tạo; (2) độ trễ mỗi lần phân tích tăng không quá 5 ms ở p95 (máy thường) so với model URL cũ; (3) file nạp thêm không quá 2 MB.
+- **Ngưỡng:** chọn trên `val_cross` sao cho FPR không quá 1% (như model cũ), không dùng tập test.
+- **`meetsBar` vẫn là `false`** và giao diện vẫn không trình bày model URL như bộ lọc đáng tin: recall chéo nguồn 0,288 nghĩa là vẫn bỏ sót khoảng 71% URL phishing từ nguồn khác.
+- **Hạn chế của số đo (nhắc lại):** validation chéo nguồn có 2.891 URL phishing nhưng chỉ 24 URL thuộc tầng nhãn tin cậy; số đo chủ yếu phản ánh nhãn độ tin cậy thấp. `test_cross` đã bị xem nhiều lần nên không dùng để chọn; có thể báo cáo một lần ở cuối kèm ghi chú đó.
