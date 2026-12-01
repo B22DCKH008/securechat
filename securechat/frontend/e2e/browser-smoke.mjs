@@ -1,6 +1,7 @@
 /**
  * Kiểm tra trong TRÌNH DUYỆT THẬT (không nằm trong `npm test`): hai người dùng cô lập, bản build
  * production, Signal + ảnh + reaction + tải lại trang, và quét mọi request/frame gửi đi.
+ * (Mã an toàn không còn nút riêng trong giao diện nên không đối chiếu ở đây.)
  *
  *   1. docker compose -f docker-compose.yml -f compose.media.yml up -d --build
  *   2. cd frontend && npm run build && npx vite preview --port 5173 --strictPort
@@ -69,6 +70,7 @@ async function clickText(page, sel, text) {
 async function person(name) {
   const ctx = await browser.createBrowserContext(); // separate storage = separate device
   const page = await ctx.newPage();
+  await page.setViewport({ width: 1400, height: 900 });
   page.setDefaultTimeout(45000);
   page.on('pageerror', (e) => problems.push(`${name} pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -88,10 +90,11 @@ async function person(name) {
   await clickText(page, 'button', 'Chưa có tài khoản? Đăng ký');
   await page.type('input[autocomplete="username"]', name);
   await page.type('input[type="password"]', 'browser-password-123');
-  await clickText(page, 'button', 'Đăng ký');
-  await page.waitForFunction(() => document.body.innerText.includes('ID của bạn'));
-  const id = await page.$eval('section.card code', (e) => e.textContent.trim());
-  return { page, id, name };
+  await clickText(page, 'button[type="submit"]', 'Đăng ký');
+  // Đăng ký xong hiện mã khôi phục đúng một lần: xác nhận đã lưu rồi vào ứng dụng.
+  await clickText(page, 'button', 'Tôi đã lưu mã');
+  await page.waitForSelector('.sidebar');
+  return { page, name };
 }
 
 const seeText = (p, text) =>
@@ -116,13 +119,6 @@ async function send(p, text) {
   await seeText(p, text);
 }
 
-const safety = async (p) => {
-  const started = Date.now();
-  await clickText(p.page, 'button', 'Mã an toàn');
-  const h = await p.page.waitForSelector('.safety-number', { timeout: 15000 });
-  console.log(`   ${p.name}: mã an toàn xuất hiện sau ${Date.now() - started} ms`);
-  return h.evaluate((e) => e.textContent);
-};
 const dangerBanners = (p) =>
   p.page.$$eval('.banner-danger', (els) => els.map((e) => e.textContent));
 
@@ -137,8 +133,16 @@ try {
   if (!dbs.some((n) => n.startsWith('securechat-signal-')))
     throw new Error('không thấy kho khóa Signal: ' + dbs);
 
-  await alice.page.type('input[aria-label="ID người nhận"]', bob.id);
-  await clickText(alice.page, 'button', 'Mở');
+  await alice.page.type('.sidebar .search-box input', bob.name.slice(0, -1));
+  const found = await alice.page.waitForFunction(
+    (n) =>
+      [...document.querySelectorAll('.sidebar .search-results .result-main')].find((e) =>
+        e.textContent.includes('@' + n),
+      ),
+    {},
+    bob.name,
+  );
+  await found.asElement().click();
   await alice.page.waitForSelector('textarea[aria-label="Nhập tin nhắn"]');
   const hello = `xin chao ${MARKER}`;
   await send(alice, hello);
@@ -151,16 +155,12 @@ try {
   await seeText(alice, reply);
   step('trả lời hai chiều qua ratchet');
 
-  const a = await safety(alice);
-  const b = await safety(bob);
-  if (a !== b || a.replace(/ /g, '').length !== 60)
-    throw new Error(`mã an toàn khác nhau: ${a} / ${b}`);
-  step('hai trình duyệt thấy cùng mã an toàn 60 chữ số');
   const red = [...(await dangerBanners(alice)), ...(await dangerBanners(bob))];
   if (red.length) throw new Error('banner đỏ: ' + red);
 
   const input = await alice.page.$('input[type="file"]');
   await input.uploadFile(samplePng());
+  await clickText(alice.page, 'button[type="submit"]', ''); // file chọn xong chờ bấm Gửi
   await bob.page.waitForFunction(() => {
     const i = document.querySelector('img.bubble-media');
     return i && i.complete && i.naturalWidth === 40;

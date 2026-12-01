@@ -3308,3 +3308,18 @@ button.danger-btn:hover {
   opacity: 0.55;
   font-weight: 400;
 }
+
+/* Hai lựa chọn khi sao lưu bị tạm dừng: mỗi nút kèm một dòng giải thích */
+.conflict-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+.conflict-options button {
+  width: 100%;
+}
+.conflict-options p {
+  margin: 4px 2px 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

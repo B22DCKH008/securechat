@@ -61,36 +61,38 @@ export function BackupDialog({ backup, onClose }: { backup: BackupService; onClo
           <div className="banner banner-danger" role="alert">
             <strong>Sao lưu đang tạm dừng.</strong> Một thiết bị khác của bạn vừa lưu bản mới hơn
             {status.conflict.remoteAt ? ` (lúc ${fullDateTime(status.conflict.remoteAt)})` : ''}.
-            Máy này đã dừng lại để không ghi đè nhầm.
+            Máy này tạm dừng để không ghi đè nhầm. Bạn muốn làm gì?
           </div>
-          <div className="dialog-actions">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                void confirmDialog({
-                  title: 'Thay bản sao lưu đang có?',
-                  message:
-                    'Bản của máy này sẽ thay thế bản đang lưu. Tin nhắn chỉ có ở thiết bị kia sẽ không còn trong bản sao lưu.',
-                  confirmLabel: 'Thay thế',
-                  danger: true,
-                }).then((ok) => ok && void run(() => backup.resolveConflict('overwrite')));
-              }}
-            >
-              Dùng dữ liệu của máy này
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(() => backup.resolveConflict('stopHere'))}
-            >
-              Không sao lưu ở máy này
-            </button>
+          <div className="conflict-options">
+            <div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  void confirmDialog({
+                    title: 'Lưu bản của máy này?',
+                    message:
+                      'Bản đã lưu trước đó sẽ bị thay. Tin nhắn chỉ có ở thiết bị kia sẽ không còn trong bản sao lưu.',
+                    confirmLabel: 'Lưu bản này',
+                    danger: true,
+                  }).then((ok) => ok && void run(() => backup.resolveConflict('overwrite')));
+                }}
+              >
+                Lưu bản của máy này
+              </button>
+              <p>Dùng tin nhắn trên máy này, thay cho bản đã lưu.</p>
+            </div>
+            <div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void run(() => backup.resolveConflict('stopHere'))}
+              >
+                Giữ bản đã lưu
+              </button>
+              <p>Máy này ngừng sao lưu. Thiết bị kia vẫn sao lưu như cũ.</p>
+            </div>
           </div>
-          <p className="dialog-hint">
-            Chọn &quot;Không sao lưu ở máy này&quot; để giữ nguyên bản đang có; thiết bị kia vẫn
-            tiếp tục sao lưu.
-          </p>
         </>
       ) : enabled ? (
         <>
