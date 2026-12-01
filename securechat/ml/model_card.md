@@ -265,6 +265,22 @@ Quy tắc chốt (đặt trước khi xem chất lượng của bất kỳ biế
 
 **Điều kiện 2, 3, 5 với cấu hình đã chốt (6 tầng, gộp, 64 token), 01/12/2026.** Dung lượng tải 25,4 MB (điều kiện 2: đạt). Nạp lần đầu ở mạng 9 Mbps, RTT 60 ms: 23,6 giây (điều kiện 5: đạt). Độ trễ: máy thường p95 50 ms; máy chậm (luồng chính, CPU chậm 6 lần) p50 265 ms, p95 305 ms; khi Worker tự tải model như trong ứng dụng, CPU chậm 6 lần, luồng chính không có tác vụ dài nào (điều kiện 3: đạt). Ở lần đo mạng chậm, trang đo tải model ở luồng chính để giả lập mạng chắc chắn áp dụng, nên có 1 tác vụ dài 149 ms do cách đo. Còn lại: điều kiện 1 (chất lượng, phép so quyết định sau Bước D) và phần lớp phân loại của điều kiện 4 (khi xuất model).
 
+**Kết quả phép so quyết định Nấc 2 (01/12/2026, `reports/nac_cao_message_nac2_quyet_dinh.json`; cấu hình e5 đã chốt theo tốc độ: 6 tầng, gộp đồ thị, 64 token; cùng dữ liệu "cũ cộng đợt 1" và cùng validation với Bước D).** Mỗi nhánh tự chọn ngưỡng trên validation (precision nhóm rủi ro ≥ 0,95). C của e5 chọn bằng kiểm chứng chéo trên train: 30.
+
+| | Nhóm mới: recall `scam` | Nhóm mới: PR-AUC | Chat tổng hợp: `benign` bị cảnh báo nhầm | SMS thật: PR-AUC | SMS thật: recall `scam` |
+|---|---|---|---|---|---|
+| Nấc 1 (TF-IDF + LR, cộng đợt 1) | 0,889 | 0,967 | 0,090 | 0,9928 | 0,953 |
+| e5 | 0,796 | 0,956 | 0,050 | 0,9712 | 0,858 |
+| Ghép e5 + TF-IDF | 0,907 | 0,982 | 0,065 | 0,9892 | 0,962 |
+
+Đối chiếu tiêu chí (so với Nấc 1):
+- **e5 đơn: không đạt.** (a') giảm 0,093 (cần tăng ≥ 0,03); (b') bootstrap dương chỉ 8% số lần; (c) PR-AUC real giảm 0,0216 (cho phép 0,005) và recall `scam` real giảm 0,094 (cho phép 0,02). Chỉ (d') đạt (cảnh báo nhầm giảm).
+- **Nhánh ghép: không đạt.** (a') tăng 0,019, dưới ngưỡng +0,03; (b') bootstrap dương 67% số lần (cần 90%), khoảng tin cậy 95% của chênh lệch là [-0,042, +0,079]. Đạt (c) (PR-AUC real giảm 0,0036, recall `scam` real tăng 0,009) và (d') (cảnh báo nhầm giảm 0,025, xác suất vượt +0,02 là 0,06).
+
+**Kết luận theo tiêu chí đặt trước: giữ Nấc 1, với dữ liệu huấn luyện "cũ cộng đợt 1".** Không chuyển sang e5 hay nhánh ghép; điều kiện 2 đến 5 của 7.4 không cần xét tiếp cho kết luận này (đã kiểm tra sẵn, đều đạt).
+
+Nhận xét kèm theo (không đổi kết luận, không được dùng để chọn lại): nhánh ghép cải thiện ở chỉ số tổng hợp (PR-AUC chat tổng hợp 0,987 so với 0,974; cảnh báo nhầm 0,065 so với 0,090), tức là chủ yếu giảm cảnh báo nhầm thay vì bắt thêm `scam` ở ngưỡng đã chọn, nhưng chênh lệch ở chỉ số chính nằm trong mức dao động (khoảng tin cậy chứa 0). Đây là hướng đáng thử lại bằng dữ liệu chat thật (test v2) trong công việc sau, và phải ghi tiêu chí mới trước khi thử. Hai model sẽ chạy trong trình duyệt, nên nhánh ghép tốn thêm khoảng 25 MB và độ trễ cộng dồn.
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
