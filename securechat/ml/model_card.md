@@ -221,6 +221,12 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 - Chọn: nếu cả hai đạt thì chọn nhánh có chênh lệch (a') lớn hơn; chênh lệch giữa hai nhánh dưới 0,01 thì chọn e5 đơn (đơn giản hơn). Không nhánh nào đạt thì giữ Nấc 1.
 - Không chạy nhánh ghép trên dữ liệu cũ trước phép so quyết định.
 
+**Kiểm tra trong trình duyệt (01/12/2026, model 12 tầng, tối đa 128 token, int8; chưa xét chất lượng).** Script: `ml/scripts/e5_export_fixtures.py`, `frontend/e2e/e5-parity.mjs`, `frontend/e2e/e5-bench.mjs`.
+- Tách token (`@huggingface/tokenizers` 0.2.0 so với Python `tokenizers`, 3.342 chuỗi): ban đầu lệch 1%, do văn bản ở dạng dấu tách rời (NFD) được hai bộ chuẩn hóa xử lý khác nhau. Chuẩn hóa NFKC trước khi tách token ở cả hai phía: **trùng 100%**.
+- Xác suất: **chưa đạt điều kiện 4.** Nén int8 có dấu (`QInt8`) cho embedding lệch tới 0,046 giữa onnxruntime Python và onnxruntime-web (phép nhân int8 trên CPU x86 có thể tràn số). Nén `QUInt8` giảm lệch embedding còn 0,014 (cosine thấp nhất 0,996) và sát bản gốc fp32 hơn (cosine trung bình 0,989 so với 0,984), nhưng xác suất vẫn lệch tới 0,13 và 1/200 quyết định khác. Nguyên nhân còn lại: nén int8 động tính thang lượng tử của từng phép tính lúc chạy, nên chênh lệch số thực rất nhỏ giữa hai bản cài đặt làm nhiều giá trị lệch một bậc. Hướng xử lý: tính embedding cho huấn luyện và đánh giá bằng chính onnxruntime-web (chạy trong Node), để kết quả đánh giá trùng với lúc chạy trong trình duyệt.
+- Dung lượng tải 36,5 MB; nạp lần đầu ở mạng 9 Mbps, RTT 60 ms: **34 giây** (điều kiện 5: đạt).
+- Tốc độ: máy thường (Worker) p50 61 ms, p95 150 ms. Giả lập CPU chậm 6 lần **không áp được lên Web Worker** qua CDP (đo được tỉ lệ 1,0 lần, Chrome không nhận lệnh cho Worker), nên số đo cho máy chậm lấy từ lần chạy đối chứng trên luồng chính: p50 548 ms, **p95 1.165 ms** (điều kiện 3: **không đạt**).
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.

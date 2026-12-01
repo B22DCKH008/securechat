@@ -175,7 +175,9 @@ class Encoder:
     def encode(self, texts: list[str], batch: int = 32) -> np.ndarray:
         out = []
         for s in range(0, len(texts), batch):
-            enc = self.tok.encode_batch([PREFIX + t for t in texts[s:s + batch]])
+            # NFKC trước khi tách token: văn bản ở dạng dấu tách rời (NFD) làm bộ chuẩn hóa Precompiled của Python và
+            # JavaScript cho kết quả khác nhau; chuẩn hóa trước ở cả hai phía thì trùng.
+            enc = self.tok.encode_batch([PREFIX + unicodedata.normalize("NFKC", t) for t in texts[s:s + batch]])
             L = max(len(e.ids) for e in enc)
             ids = np.full((len(enc), L), 1, dtype=np.int64)  # <pad> = 1
             mask = np.zeros((len(enc), L), dtype=np.int64)
@@ -197,6 +199,8 @@ def main() -> None:
     ap.add_argument("--sample", type=int, default=600, help="số câu mẫu (văn bản train, không nhãn) để kiểm tra")
     ap.add_argument("--vocab-mode", choices=["latin", "vi"], default="vi")
     ap.add_argument("--ascii-top", type=int, default=20000)
+    ap.add_argument("--weight-type", choices=["qint8", "quint8"], default="qint8")
+    ap.add_argument("--reduce-range", action="store_true", help="trọng số 7 bit: tránh tràn số của phép nhân int8 trên CPU x86")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     rep: dict = {"vocab_mode": args.vocab_mode}
@@ -223,7 +227,9 @@ def main() -> None:
 
     from onnxruntime.quantization import QuantType, quantize_dynamic
     t0 = time.time()
-    quantize_dynamic(str(OUT / "model_pruned_fp32.onnx"), str(OUT / "model_int8.onnx"), weight_type=QuantType.QInt8)
+    wt = QuantType.QInt8 if args.weight_type == "qint8" else QuantType.QUInt8
+    quantize_dynamic(str(OUT / "model_pruned_fp32.onnx"), str(OUT / "model_int8.onnx"), weight_type=wt, reduce_range=args.reduce_range)
+    rep["quantization"] = {"weight_type": args.weight_type, "reduce_range": bool(args.reduce_range)}
     sizes = {p.name: round(p.stat().st_size / 1e6, 2) for p in (ORIG / "model.onnx", OUT / "model_pruned_fp32.onnx", OUT / "model_int8.onnx", OUT / "tokenizer.json")}
     rep["sizes_mb"] = sizes
     print("nén int8 xong", sizes, f"{time.time() - t0:.0f}s", flush=True)
