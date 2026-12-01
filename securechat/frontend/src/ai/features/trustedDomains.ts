@@ -29,6 +29,21 @@ export const TRUSTED_DOMAINS: readonly string[] = [
   'vietcombank.com.vn', 'bidv.com.vn', 'techcombank.com', 'mbbank.com.vn', 'vietinbank.vn', 'agribank.com.vn',
   'acb.com.vn', 'vpbank.com.vn', 'tpb.vn', 'momo.vn', 'fpt.vn', 'viettel.vn', 'vnpt.vn', 'mobifone.vn',
   'gov.vn', 'dichvucong.gov.vn', 'ptit.edu.vn', 'hust.edu.vn',
+  // Bổ sung (01/12/2026): nền tảng và công cụ phổ biến
+  'bing.com', 'openai.com', 'anthropic.com', 'mozilla.org', 'python.org', 'nodejs.org', 'npmjs.com', 'spotify.com',
+  'tiktok.com', 'whatsapp.com', 'messenger.com', 'reddit.com', 'pinterest.com',
+  // Bổ sung: báo, truyền hình, tra cứu Việt Nam
+  'vov.vn', 'vtv.vn', 'vietnamplus.vn', 'nhandan.vn', 'laodong.vn', 'tienphong.vn', 'nld.com.vn', 'baomoi.com',
+  'thuvienphapluat.vn', 'topcv.vn', 'vietnamworks.com',
+  // Bổ sung: ngân hàng, ví, thanh toán
+  'sacombank.com.vn', 'hdbank.com.vn', 'vib.com.vn', 'shb.com.vn', 'ocb.com.vn', 'msb.com.vn', 'seabank.com.vn',
+  'scb.com.vn', 'eximbank.com.vn', 'zalopay.vn', 'vnpay.vn', 'viettelmoney.vn',
+  // Bổ sung: nhà mạng, bán lẻ, vận chuyển, hàng không, điện lực
+  'vinaphone.com.vn', 'vietnamobile.com.vn', 'vinfast.vn', 'thegioididong.com', 'dienmayxanh.com', 'cellphones.com.vn',
+  'fptshop.com.vn', 'ghn.vn', 'ghtk.vn', 'vnpost.vn', 'vietjetair.com', 'vietnamairlines.com', 'evn.com.vn',
+  // Bổ sung: cơ quan nhà nước và trường đại học
+  'chinhphu.vn', 'vss.gov.vn', 'gdt.gov.vn', 'moh.gov.vn', 'vnu.edu.vn', 'neu.edu.vn', 'ftu.edu.vn', 'hcmut.edu.vn',
+  'hcmus.edu.vn', 'uit.edu.vn',
 ];
 
 const SET = new Set(TRUSTED_DOMAINS);
