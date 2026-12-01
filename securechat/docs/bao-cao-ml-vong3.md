@@ -5,7 +5,7 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 ## 1. Cách làm để kết quả đáng tin
 
 - **Tiêu chí ghi trước khi chạy.** Điều kiện giữ hay bỏ từng phương án được ghi vào model card và commit trước khi chạy thí nghiệm; mọi sửa đổi sau đó là commit mới kèm lý do. Có một sửa đổi, ghi ngày 01/12/2026 và trước khi có dữ liệu mới (xem mục 3.2).
-- **Chỉ so trên tập validation.** Không dùng tập test cũ (đã xem hai lần ở các vòng trước) để chọn model hay ngưỡng. Tập test v2 chưa có, và người gán nhãn không được xem kết quả hay dữ liệu của vòng này.
+- **Chỉ so trên tập validation.** Không dùng tập test cũ (đã xem hai lần ở các vòng trước) để chọn model hay ngưỡng. Tập test v2 do người khác viết được đo đúng một lần ở cuối (xem mục 7.11 của model card và phần "Kết quả test v2" bên dưới); người gán nhãn không được xem kết quả hay dữ liệu của vòng này.
 - **Ghi mọi cấu hình đã thử, kể cả thất bại**, để không chọn có chọn lọc.
 - **Hạn chế của validation (nêu trước):** không có tin chat thật; phần chat là dữ liệu tổng hợp cùng bộ sinh với dữ liệu huấn luyện mới, nên lạc quan hơn chat thật.
 
@@ -34,7 +34,7 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 5. **Không nới tiêu chí để chọn nhánh ghép dù nó cải thiện một số chỉ số.** Nhánh ghép giảm cảnh báo nhầm (0,090 xuống 0,065) nhưng chênh lệch ở chỉ số chính nằm trong mức dao động. Ghi lại như hướng đáng thử lại với dữ liệu chat thật và tiêu chí mới; chi phí là thêm khoảng 25 MB và độ trễ cộng dồn.
 6. **Đưa model URL cải thiện vào ứng dụng dù chưa đạt 0,40 (quyết định đổi sau khi biết kết quả).** Tiêu chí ban đầu nói không đạt thì giữ model cũ; người thực hiện chọn ngược lại vì cải thiện rõ trên validation (0,128 lên 0,288). Ghi trong model card mục 7.9 trước khi port, kèm điều kiện kiểm tra: khớp TypeScript với Python trên toàn bộ 27.627 URL (đạt), độ trễ tăng không quá 5 ms ở p95 trên máy thường (đạt), file thêm không quá 2 MB (0,96 MB, đạt). Đánh đổi: thêm khoảng 1 MB tải về và mã port phức tạp hơn; `meetsBar` vẫn `false`. Đo trên tập test đúng một lần sau khi chốt: recall chéo nguồn 0,298 (cũ 0,099), cảnh báo nhầm 0,24% (cũ 0,89%); **trong miền thì cảnh báo nhầm tăng từ 0,25% lên 1,06%** (recall 0,604 lên 0,714) vì ngưỡng chọn ở FPR 1% trên tập khác nguồn. Tiêu chí đạt gốc của dự án (recall ≥ 0,90 tại FPR ≤ 1% khác nguồn) vẫn xa.
 7. **Không sinh dữ liệu đợt 2.** Lợi ích giảm dần ở dữ liệu tin nhắn.
-8. **Đưa model tin nhắn mới vào ứng dụng trước khi đo trên test v2.** Model mới có độ trễ tương đương bản cũ và qua mọi kiểm tra kỹ thuật, nhưng chất lượng trên chat thật chưa được đo. Quay lại bản cũ chỉ là đổi lại các tệp model.
+8. **Đưa model tin nhắn mới vào ứng dụng trước khi đo trên test v2.** Model mới có độ trễ tương đương bản cũ và qua mọi kiểm tra kỹ thuật. Sau đó test v2 đã đo (xem "Kết quả test v2"): chưa tách được khỏi bản cũ, nên quyết định này không được xác nhận cũng không bị bác. Quay lại bản cũ chỉ là đổi lại các tệp model.
 
 ## 4. Số đo thực tế của model đang dùng
 
@@ -53,7 +53,7 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 
 ## 5. Điều chưa biết hoặc chưa làm
 
-- **Chưa có số đo trên chat thật.** Mọi số ở mục 4 là trên validation (SMS thật và chat tổng hợp). Số của bản trước trên tập test cũ (precision 0,951, recall 0,870) **không áp dụng** cho model này. Việc đo một lần model mới và model cũ (làm mốc) trên tập test v2 chờ tập này được gán nhãn và khóa SHA-256.
+- **Số đo trên validation lạc quan.** Các số ở mục 4 là trên validation (SMS thật và chat tổng hợp). Trên test v2 recall thấp hơn nhiều (xem "Kết quả test v2"). Số của bản trước trên tập test cũ (precision 0,951, recall 0,870) **không áp dụng** cho model này.
 - **Số đo độ trễ "máy chậm" cũ có thể sai về phương pháp.** Giả lập CPU chậm của Chrome không áp dụng cho Web Worker (đã đo: tỉ lệ chậm 1,0 lần), nên con số "CPU chậm 6 lần" của lần đo 28/11 nhiều khả năng thực ra là máy thường. Con số 52 đến 58 ms cũ không tái hiện được bằng phương pháp mới (thấp hơn nhiều); chưa tìm ra nguyên nhân. Số đo máy chậm mới dùng chế độ bỏ Worker.
 - **`bit.ly` còn lệch trong dữ liệu mới** (nhóm scam nhiều hơn hẳn). Đã kiểm tra mức ảnh hưởng nhưng chưa loại bỏ.
 - **Validation chat chỉ có 6 nhóm scam mới** (108 tin), nên khoảng tin cậy rộng.
@@ -74,3 +74,17 @@ python -X utf8 scripts/train_message_vong3.py                  # model chính th
 ```
 
 Dữ liệu thô và model e5 không nằm trong git (`ml/data/raw`, `ml/models/e5_work`). Gói yêu cầu sinh dữ liệu: `ml/data/SYNTHETIC_REQUEST_V2.md`.
+
+## Kết quả test v2 (đo đúng một lần, 01/12/2026)
+
+Tập 450 tin do người khác viết, khóa SHA-256 trước khi đo; chi tiết ở `ml/model_card.md` mục 7.11.
+
+| | precision | recall rủi ro | recall scam | cảnh báo nhầm tin thường |
+|---|---|---|---|---|
+| Model chính `90790e` | 0,971 | 0,680 | 0,700 | 4,0% |
+| Mốc cũ `f60d69` (chỉ mô tả) | 0,953 | 0,680 | 0,660 | 6,7% |
+| e5 (tham khảo) | 0,992 | 0,437 | 0,493 | 0,7% |
+
+- **e5 không dùng:** recall kém hơn rõ (recall rủi ro −0,24; khoảng tin cậy −0,31 đến −0,18). Khớp kết quả validation.
+- **Model chính so với mốc cũ: chưa kết luận được.** Mọi chênh lệch đều có khoảng tin cậy chứa 0. Dữ liệu mới có thể giúp nhẹ nhưng test v2 không chứng minh được.
+- **Không đạt tiêu chí gốc (precision ≥ 0,90 tại recall ≥ 0,80):** precision tốt (0,971) nhưng recall rủi ro chỉ 0,680. Validation (recall 0,931) đã lạc quan. Không chỉnh ngưỡng theo test v2.

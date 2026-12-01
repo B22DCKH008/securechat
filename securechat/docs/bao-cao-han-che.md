@@ -20,7 +20,7 @@ Phần này liệt kê các hạn chế của SecureChat tại thời điểm n�
 
 **2.1. Cảnh báo chỉ là gợi ý.** Hai mô hình chạy ngay trong trình duyệt, nội dung chat không gửi ra dịch vụ ngoài. Mô hình có thể sai: "không thấy dấu hiệu" không có nghĩa là an toàn. Vì vậy giao diện không bao giờ hiển thị chữ "an toàn"; tin chưa được kiểm tra hoặc kiểm tra lỗi hiển thị dòng "Chưa kiểm tra được tin này".
 
-**2.2. Mô hình tin nhắn còn bỏ sót lừa đảo.** Mô hình tin nhắn (TF-IDF kết hợp hồi quy logistic, ba nhãn: bình thường, spam, lừa đảo) ở bản của vòng 2 đạt precision 0,951 và recall 0,870 cho nhóm rủi ro trên tập test 300 tin, đạt tiêu chí đề ra (precision ≥ 0,90 và recall ≥ 0,80); 16/100 tin lừa đảo bị xếp là bình thường, loại lỗi nặng nhất. **Từ vòng 3, model đang dùng là bản huấn luyện thêm 1.116 tin chat tổng hợp (`msg-29bd2d-90790e`), và con số trên không áp dụng cho bản này:** bản mới chưa được đo trên tập test nào (tập test cũ đã dùng hai lần nên không dùng lại; tập test v2 chưa có), chỉ có số đo trên validation (xem `docs/bao-cao-ml-vong3.md`). Dữ liệu huấn luyện chủ yếu là SMS tiếng Việt, còn tập test là tin chat tự gán nhãn, nên có chênh lệch miền dữ liệu. Mô hình chỉ hỗ trợ tiếng Việt.
+**2.2. Mô hình tin nhắn còn bỏ sót lừa đảo.** Mô hình tin nhắn (TF-IDF kết hợp hồi quy logistic, ba nhãn: bình thường, spam, lừa đảo) ở bản của vòng 2 đạt precision 0,951 và recall 0,870 cho nhóm rủi ro trên tập test 300 tin, đạt tiêu chí đề ra (precision ≥ 0,90 và recall ≥ 0,80); 16/100 tin lừa đảo bị xếp là bình thường, loại lỗi nặng nhất. **Từ vòng 3, model đang dùng là bản huấn luyện thêm 1.116 tin chat tổng hợp (`msg-29bd2d-90790e`), và con số trên không áp dụng cho bản này:** bản mới đo đúng một lần trên tập test v2 (450 tin do người khác viết): **precision 0,971, recall rủi ro 0,680, recall scam 0,700, không đạt tiêu chí recall ≥ 0,80**, và không tách được khỏi bản cũ (cùng recall 0,680; khoảng tin cậy các chênh lệch đều chứa 0). Số trên validation (recall 0,931) lạc quan. Xem `docs/bao-cao-ml-vong3.md` và `ml/model_card.md` mục 7.11. Dữ liệu huấn luyện chủ yếu là SMS tiếng Việt, còn tập test là tin chat tự gán nhãn, nên có chênh lệch miền dữ liệu. Mô hình chỉ hỗ trợ tiếng Việt.
 
 **2.3. Số đo lần 2 không hoàn toàn độc lập.** Tập test gán tay đã được dùng để đánh giá hai lần huấn luyện. Để giữ kết quả đáng tin, nhóm áp dụng các quy tắc: khóa tập test bằng mã SHA-256, không chỉnh mô hình hay ngưỡng theo tập test, chỉ chọn trên tập validation, và không thực hiện vòng huấn luyện thứ ba trên tập test cũ. Dù vậy, vì tập này đã được xem qua một lần, số đo của lần 2 không thể coi là độc lập tuyệt đối. Nâng cấp tiếp theo cần tập test v2 mới (đã có quy cách, đang chờ gán nhãn) và chỉ đo một lần ở cuối.
 
@@ -62,7 +62,7 @@ Phần này liệt kê các hạn chế của SecureChat tại thời điểm n�
 
 | Ưu tiên | Việc | Lý do |
 | --- | --- | --- |
-| Cao | Tập test v2, đo một lần cho mô hình mới | Có số đo độc lập cho mô hình tin nhắn |
+| Cao | ~~Tập test v2, đo một lần cho mô hình mới~~ (đã đo 01/12/2026) → tăng recall trên chat thật: thêm dữ liệu chat thật, sát miền test v2 | Recall rủi ro hiện 0,680 so với mục tiêu 0,80 |
 | Cao | Mô hình URL: tăng dữ liệu Việt Nam, đặc trưng riêng | Mô hình URL hiện chưa đạt tiêu chí |
 | Cao | Chỉ đếm tin sau lúc kết bạn cho luật ngữ cảnh | Đóng lỗ hổng "làm quen trước" |
 | Trung bình | Mã hóa kho dữ liệu cục bộ; chuyển tên gợi nhớ vào bản sao lưu | Giảm lộ dữ liệu khi mất máy hoặc bị XSS |

@@ -373,3 +373,21 @@ Người thực hiện muốn biết trên test v2 giữa model đang dùng (`ms
 **Chuẩn bị đo (01/12/2026, chỉ validation, chưa có test v2).** Nhánh e5 bản cuối huấn luyện bằng `scripts/train_e5_final.py` (cùng dữ liệu train 4.054 tin với `90790e`): C = 30 (chọn bằng kiểm chứng chéo theo nhóm trên train; **nằm đúng biên trên của lưới 0,3 đến 30**, nên có thể còn tốt hơn ở C lớn hơn, nhưng cấu hình đã cố định, không mở rộng lưới sau khi thấy test), ngưỡng 0,7536 chọn trên validation với precision mục tiêu 0,95 (validation: precision 0,950, recall scam 0,846, cảnh báo nhầm tin thường 7,0%). Script đo `scripts/test_v2_once.py`: kiểm SHA-256 của tệp test trước khi đọc, từ chối chạy lần hai, bootstrap theo nhóm 2.000 lần, so cặp e5 với model chính và model chính với mốc cũ. Đã chạy thử mã trên validation (`--smoke`), không đụng test. Điều kiện kích thước, nạp lần đầu và độ trễ của e5 (mục 7.3, 7.4) đã đo ở các mục trước; ứng dụng hiện **chưa có đường nạp e5**, nếu e5 thắng thì cần thêm bước tích hợp.
 
 **Khóa test v2 (01/12/2026, TRƯỚC khi đo).** Tệp `data/raw/messages_handlabeled_v2.csv` (không commit, nằm trong `.gitignore`): 450 tin (150 mỗi nhãn), **SHA-256 `1c15618b053a35877bfaab114afaf0289a23a7e938c7750fe5e0b19d980ce611`**. `test_v2_progress.py` báo đủ chỉ tiêu mục 3 của hướng dẫn gán nhãn. Kiểm tra rò rỉ: 0/450 tin trùng chính xác (sau chuẩn hóa chữ thường và khoảng trắng) với bất kỳ tệp train, validation, test cũ hay dữ liệu tổng hợp nào; 0 tin trùng nội bộ. Đơn vị bootstrap: cặp đối chứng (`pair_id`) tính chung một đơn vị, các tin còn lại mỗi tin một đơn vị. Chỉnh này làm trước khi đo, không phải sau.
+
+### 7.11 Kết quả đo test v2, đúng một lần (01/12/2026; `reports/test_v2_mot_lan.json`)
+
+Tệp khóa SHA-256 `1c15618b…ce611` (450 tin), đo bằng `scripts/test_v2_once.py` theo đúng điều kiện 7.10, không chỉnh gì sau khi xem. Bootstrap 2.000 lần, 420 đơn vị (cặp đối chứng gộp chung).
+
+| Nhánh | precision | recall rủi ro | recall scam | recall spam | cảnh báo nhầm tin thường |
+|---|---|---|---|---|---|
+| **`90790e` (model chính, đang dùng)** | 0,971 (0,947 đến 0,991) | 0,680 (0,626 đến 0,732) | 0,700 (0,625 đến 0,772) | 0,660 | 4,0% (6/150) |
+| `f60d69` (mốc cũ, chỉ mô tả) | 0,953 (0,924 đến 0,979) | 0,680 (0,625 đến 0,734) | 0,660 (0,585 đến 0,743) | 0,700 | 6,7% (10/150) |
+| e5 (tham khảo) | 0,992 (0,976 đến 1,000) | 0,437 (0,378 đến 0,497) | 0,493 (0,409 đến 0,578) | 0,380 | 0,7% (1/150) |
+
+Phép so cặp (khoảng tin cậy 95%):
+- **e5 trừ model chính:** recall scam −0,207 (−0,301 đến −0,114), recall rủi ro −0,243 (−0,310 đến −0,179); precision +0,02 (−0,004 đến +0,049). e5 kém rõ về recall, chỉ nhỉnh về precision và cảnh báo nhầm. Theo quy tắc 7.10 **không đổi sang e5**. Kết luận này khớp với validation (e5 kém ở 8/8 lần chạy).
+- **Model chính trừ mốc cũ (chỉ mô tả):** recall scam +0,040 (−0,008 đến +0,092), recall rủi ro 0,000 (−0,042 đến +0,039), precision +0,018 (−0,010 đến +0,048), cảnh báo nhầm −2,7 điểm phần trăm (−7,2 đến +1,4). **Không có phép nào tách khỏi 0.** Test v2 **không xác nhận** rằng dữ liệu mới giúp; hướng chung nghiêng về tốt hơn nhưng khoảng tin cậy chứa 0. Kết luận đúng: "chưa kết luận được", không phải "tốt hơn".
+
+**So với tiêu chí gốc (precision ≥ 0,90 tại recall ≥ 0,80): model chính không đạt.** Ở ngưỡng đã chốt (0,6437), precision 0,971 nhưng recall rủi ro chỉ 0,680, bỏ sót 96/300 tin rủi ro (90/150 scam bị bắt 105, bỏ sót 45). Mốc cũ cũng không đạt (cùng recall 0,680). Mức recall này thấp hơn số trên validation (0,931) và thấp hơn số của bản vòng 2 trên tập test cũ (0,870), nên **validation lạc quan như đã nghi** (validation có nhiều chat tổng hợp) và test v2 khó hơn (47% tin được gán "hard"). Không chọn lại ngưỡng trên test v2 để "kéo recall lên"; làm vậy là chọn theo test. Muốn đạt 0,80 cần ngưỡng thấp hơn chọn trên dữ liệu khác, hoặc dữ liệu huấn luyện sát với chat thật hơn.
+
+Giới hạn: một người viết test, 450 tin; khoảng tin cậy còn rộng (recall scam ± khoảng 0,07 đến 0,08); mốc cũ và model chính không tách được ở cỡ này (cần chênh từ khoảng 0,05, xem `data/LABELING_GUIDE.md` mục 9).
