@@ -215,6 +215,12 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 
 Đọc kết quả: e5 tốt hơn rõ trên tin chat (cảnh báo nhầm giảm từ 12% xuống 4%, PR-AUC tăng) nhưng kém hơn trên SMS thật (PR-AUC giảm 0,020, vượt mức cho phép 0,005 của (c)). Nếu đây là phép so quyết định thì e5 **không đạt** vì (c). Đây chỉ là thăm dò và không có nhóm mới trong validation nên (a') và (b') không đo được.
 
+**Bổ sung nhánh ghép (01/12/2026, ghi SAU lần thăm dò ở trên và TRƯỚC phép so quyết định).** Ý tưởng này có sau khi xem kết quả thăm dò (e5 mạnh trên chat, TF-IDF mạnh trên SMS thật); báo cáo phải nêu rõ điều đó.
+- Nhánh ghép: trung bình xác suất ba lớp của TF-IDF + LR và e5 + LR (hai model huấn luyện độc lập trên cùng dữ liệu, trọng số 1:1, không chỉnh trọng số theo validation). Ngưỡng chọn trên validation như các nhánh khác.
+- Phép so quyết định (sau Bước D, cùng dữ liệu huấn luyện của phương án tốt nhất ở 7.3): so **e5** và **ghép** với Nấc 1 tốt nhất theo cùng (a'), (b'), (c), (d') và điều kiện 2 đến 5 ở trên (với nhánh ghép, dung lượng và độ trễ tính cho cả hai model).
+- Chọn: nếu cả hai đạt thì chọn nhánh có chênh lệch (a') lớn hơn; chênh lệch giữa hai nhánh dưới 0,01 thì chọn e5 đơn (đơn giản hơn). Không nhánh nào đạt thì giữ Nấc 1.
+- Không chạy nhánh ghép trên dữ liệu cũ trước phép so quyết định.
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.

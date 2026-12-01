@@ -193,9 +193,25 @@ def e5_encoder():
     return _E5["encode"]
 
 
+class Ensemble:
+    """Trung bình xác suất ba lớp của các model con, trọng số bằng nhau (không chỉnh theo validation). Mục 7.4, nhánh ghép."""
+
+    def __init__(self, *models):
+        self.models = models
+
+    def fit(self, texts: list[str], y: np.ndarray, groups: np.ndarray | None = None) -> "Ensemble":
+        for m in self.models:
+            m.fit(texts, y, groups=groups) if isinstance(m, EncoderLR) else m.fit(texts, y)
+        return self
+
+    def proba(self, texts: list[str]) -> np.ndarray:
+        return np.mean([m.proba(texts) for m in self.models], axis=0)
+
+
 ARMS = {
     "tfidf_lr": lambda cfg, seed: TfidfLR(cfg, seed),
     "e5_lr": lambda cfg, seed: EncoderLR(e5_encoder(), seed),
+    "ens_e5_tfidf": lambda cfg, seed: Ensemble(TfidfLR(cfg, seed), EncoderLR(e5_encoder(), seed)),
 }
 
 
@@ -341,7 +357,7 @@ def main() -> None:
             raise SystemExit(f"nhánh {name}: không có bộ dữ liệu {sorted(missing)}")
         tr = train_all[(train_all["new_set"] == "") | (train_all["new_set"].isin(use))]
         m = ARMS[model](cfg, seed)
-        if isinstance(m, EncoderLR):
+        if isinstance(m, (EncoderLR, Ensemble)):
             m.fit(tr["text"].tolist(), tr["label"].to_numpy(), groups=tr["group_id"].to_numpy())
         else:
             m.fit(tr["text"].tolist(), tr["label"].to_numpy())
