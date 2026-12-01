@@ -159,3 +159,45 @@ Khi quá hạn, lỗi hoặc chưa nạp được model, ứng dụng hiện "AI
 - Model tin nhắn lần 1: `msg-29bd2d-50f635` (`reports/message_metrics_run1.json`). Để tái lập: `split.val_synthetic_fraction: 0`, `threshold.target_precision: 0.90`, train pool gồm `messages_vi_sms.csv` và `messages_ai_synthetic_v0.csv`.
 - Đối chiếu Python và TypeScript: LR URL lệch tối đa 9,3e-8 về xác suất và trùng quyết định 100% trên 512 ca (`reports/parity_python.json`); phía TypeScript có test đối chiếu bằng fixtures trong `frontend/tests/ai`.
 - Dữ liệu đầu vào và checksum: `data/SOURCES.md`, mục 2. SHA-256 của tập test gán tay (khóa ngày 27/11/2026): `8fe3ae9327b53ec340e3a9d17737ed73ec3d6b9ade180dee7418f4eb3bb63a75`.
+
+## 7. Vòng 3 (nâng cấp): tiêu chí đặt trước
+
+Mục này được ghi ngày 01/12/2026, **trước khi chạy bất kỳ thí nghiệm nào của vòng 3**. Commit chứa mục này là mốc thời gian. Mọi thay đổi về sau phải là commit mới kèm lý do, không sửa đè.
+
+### 7.1 Phạm vi và quy tắc
+
+- Nâng từng nấc; các nấc chỉ so với nhau trên **validation**. Không dùng tập test nào để chọn model hay ngưỡng: `messages_handlabeled.csv` (khóa SHA-256, đã xem hai lần), `test_in` và `test_cross` của URL (đã bị xem nhiều lần).
+- **Tập test v2 chưa tồn tại** lúc ghi mục này. Người gán nhãn test v2 không được xem kết quả, phân tích lỗi hay dữ liệu huấn luyện mới của vòng này. Khi test v2 được khóa bằng SHA-256, đo **mỗi model đúng một lần**: model được chọn và model đang dùng (`msg-29bd2d-f60d69`, làm mốc). Không chọn lại sau khi xem kết quả.
+- Dữ liệu tổng hợp mới sinh ở phiên làm việc riêng, không chứa nội dung của bất kỳ tập test nào. Kịch bản lấy từ `data/SYNTHETIC_SPEC.md` mục 3, không lấy từ phân tích lỗi trên tập test.
+- Hạt giống 42; mọi cấu hình giữ như `configs/*.yaml` trừ phần đang thử.
+- Ghi lại **mọi** cấu hình đã thử, kể cả cấu hình thất bại, vào `reports/nac_cao_*.json`, để không chọn có chọn lọc.
+
+### 7.2 Hạn chế của validation (nêu trước)
+
+Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng hợp được giữ lại). **Không có tin chat thật nào trong validation**, nên miền chat không được đo trực tiếp. `val_synthetic` chỉ đo gián tiếp khả năng khái quát sang kịch bản chưa thấy của cùng một bộ sinh, và lạc quan hơn chat thật. Vì vậy mọi tiêu chí dưới đây đòi hỏi thêm `val_real` không thoái lui. Nếu người thực hiện viết thêm một tập tin chat thật dùng làm validation (`messages_chatdev.csv`, khác test v2), tập đó phải được khóa SHA-256 trước khi chạy và thay `val_synthetic` làm chỉ số chính với cùng ngưỡng.
+
+### 7.3 Bước D: thêm dữ liệu tổng hợp
+
+- So Nấc 1 (cấu hình hiện tại) huấn luyện trên pool cũ ("cũ") với pool cũ cộng dữ liệu mới ("mới"). Nhóm mới được chia vào train hoặc validation theo băm cố định (20% số nhóm vào validation, như hiện tại). **Các nhóm mới vào validation bị loại khỏi huấn luyện của cả hai model**, nên hai model được đánh giá trên cùng một validation.
+- Chỉ số chính: recall nhóm `scam` trên `val_synthetic` tại ngưỡng chọn trên validation (precision của nhóm rủi ro không dưới 0,95, như hiện tại).
+- **Giữ dữ liệu mới** nếu đồng thời: (a) recall `scam` trên `val_synthetic` tăng từ +0,03 tuyệt đối trở lên so với "cũ"; (b) trong bootstrap ghép cặp theo nhóm (500 lần), chênh lệch dương ở ít nhất 90% số lần; (c) `val_real` không thoái lui: PR-AUC real giảm không quá 0,005 và recall `scam` real giảm không quá 0,02; (d) tỉ lệ tin `benign` bị cảnh báo nhầm trên `val_synthetic` không tăng quá 0,02.
+- Không đạt: giữ pool cũ.
+- **Đợt 2 (có điều kiện):** chỉ sinh thêm dữ liệu đợt 2 nếu đợt 1 được giữ. Khi đó so "cũ", "cũ cộng đợt 1" và "cũ cộng đợt 1 và 2" (đường cong học). Giữ đợt 2 nếu so với "cũ cộng đợt 1" thỏa (a) với ngưỡng +0,02 (thay vì +0,03) và thỏa (b), (c), (d). Không đạt thì dừng ở đợt 1 và không sinh thêm.
+- **Cam kết báo cáo kết quả âm tính:** nếu dữ liệu mới không giúp (không đạt (a)-(d)), báo cáo nêu rõ kết quả đó, không giấu, kèm các giải thích có thể và cách kiểm tra từng giải thích: (1) validation tổng hợp đã bão hòa (kiểm tra bằng hạng mục `val_synthetic` của model cũ đã cao sẵn); (2) mô hình túi n-gram không còn dung lượng để học thêm (kiểm tra bằng đường cong học phẳng); (3) dữ liệu mới thiếu đa dạng (kiểm tra bằng số nhóm và độ trùng cụm mở đầu); (4) lệch miền giữa chat tổng hợp và chat thật, không đo được trên validation (hạn chế ở 7.2). Khi đó giữ pool cũ, ghi rõ lý do vào đoạn hạn chế của báo cáo và không sinh đợt 2.
+
+### 7.4 Tin nhắn Nấc 2 (multilingual-e5-small)
+
+- Bộ mã hóa multilingual-e5-small (ONNX) cộng lớp phân loại hồi quy logistic huấn luyện trên embedding. Dùng đúng dữ liệu huấn luyện của phương án tốt nhất ở 7.3 để so sánh công bằng.
+- **Giữ** nếu thỏa **tất cả**:
+  1. Chất lượng: recall `scam` trên `val_synthetic` tăng từ +0,03 trở lên so với Nấc 1 tốt nhất sau 7.3, đồng thời thỏa (b), (c), (d) của 7.3.
+  2. Kích thước: tổng các tệp tải về không quá 50 MB, mục tiêu khoảng 25 MB (int8, cắt từ vựng chỉ giữ token tiếng Việt). Ước tính trước khi đo: 12 tầng khoảng 21 MB cộng bảng từ vựng khoảng 8 MB. Chọn theo thứ tự: chất lượng trước, rồi mới nhỏ hơn; chỉ bỏ bớt tầng (cấu hình phụ, khoảng 18 MB với 6 tầng) nếu vẫn thỏa điều 1.
+  3. Tốc độ: p95 không quá 500 ms mỗi lần phân tích khi giả lập CPU chậm 6 lần và mạng Fast 4G trên `/bench`; model chạy trong Web Worker và không có tác vụ dài (trên 50 ms) trên luồng chính.
+  4. Khớp Python và TypeScript: bộ tách token bằng TypeScript trùng 100% với Python trên ít nhất 2.000 chuỗi mẫu (có chuỗi không dấu, teencode, emoji); xác suất lệch không quá 1e-3; quyết định trùng 100%.
+  5. Nạp lần đầu (Fast 4G) không quá 45 giây, nạp ở nền và không chặn việc gửi tin (tin đến trước khi nạp xong hiện "chưa kiểm tra được"). Các lần sau dùng bộ nhớ đệm.
+- Không đạt một điều nào, hoặc chênh lệch chất lượng dưới +0,03: giữ Nấc 1 (đơn giản hơn).
+
+### 7.5 URL Nấc 2
+
+- Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
+- **Mục tiêu:** recall không dưới 0,40 tại FPR 1% trên `val_cross`. Ràng buộc: recall `val_in` giảm không quá 0,03; kích thước tệp mục tiêu dưới 1 MB và không quá 5 MB; ưu tiên cây quyết định xuất ra JSON chạy bằng TypeScript để khỏi cần thư viện WebAssembly (14,8 MB, 3,9 MB khi nén); nếu dùng ONNX mà Nấc 2 tin nhắn không được chọn thì báo thêm chi phí này. Khớp Python và TypeScript: xác suất lệch không quá 1e-4.
+- Không đạt: giữ model hiện tại (`meetsBar=false`) và ghi lại kết quả các cấu hình đã thử. `test_cross` chỉ báo cáo một lần ở cuối, kèm ghi chú đã bị xem nhiều lần trước đó.
