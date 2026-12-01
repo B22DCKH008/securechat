@@ -206,6 +206,15 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 
 **Chuẩn bị và thăm dò (01/12/2026, ghi trước khi chạy).** Bộ mã hóa được chuẩn bị bằng `scripts/e5_prepare.py`: cắt từ vựng theo tiếng Việt (giữ token có chữ tiếng Việt có dấu, ký hiệu và emoji; phần ASCII chỉ giữ token dùng cho âm tiết tiếng Việt không dấu, token xuất hiện trong một nửa văn bản train, 20.000 token ASCII phổ biến nhất và token một ký tự), rồi nén int8. Từ vựng còn 33.759 token; dung lượng 35,05 MB (model) cộng 1,45 MB (bộ tách token), dưới trần 50 MB; cosine embedding với bản gốc trung bình 0,984. Hệ số C của lớp phân loại chọn bằng kiểm chứng chéo 5 phần theo nhóm **chỉ trên tập train**. Trước Bước D, chạy **một lần thăm dò** e5 so với TF-IDF trên dữ liệu cũ (`--tag thamdo_e5_du_lieu_cu`) chỉ để biết có đáng làm tiếp phần chạy trong trình duyệt hay không; lần này **không** phải phép so quyết định của mục này (phép so quyết định dùng dữ liệu của phương án tốt nhất ở 7.3 và các nhóm mới của validation).
 
+**Kết quả thăm dò (01/12/2026, dữ liệu cũ, chỉ validation; `reports/nac_cao_message_thamdo_e5_du_lieu_cu.json`).** Mỗi nhánh tự chọn ngưỡng trên validation (precision nhóm rủi ro ≥ 0,95). C của e5 chọn bằng kiểm chứng chéo trên train: 10.
+
+| | Chat tổng hợp: recall `scam` (53 tin) | Chat tổng hợp: `benign` bị cảnh báo nhầm (91 tin) | Chat tổng hợp: PR-AUC | SMS thật: recall `scam` (106) | SMS thật: cảnh báo nhầm (115) | SMS thật: PR-AUC |
+|---|---|---|---|---|---|---|
+| TF-IDF + LR (đang dùng) | 0,981 | 0,121 | 0,967 | 0,953 | 0,061 | 0,993 |
+| e5 + LR | 0,943 | **0,044** | **0,982** | 0,915 | 0,113 | 0,974 |
+
+Đọc kết quả: e5 tốt hơn rõ trên tin chat (cảnh báo nhầm giảm từ 12% xuống 4%, PR-AUC tăng) nhưng kém hơn trên SMS thật (PR-AUC giảm 0,020, vượt mức cho phép 0,005 của (c)). Nếu đây là phép so quyết định thì e5 **không đạt** vì (c). Đây chỉ là thăm dò và không có nhóm mới trong validation nên (a') và (b') không đo được.
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
