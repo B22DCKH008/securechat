@@ -21,6 +21,9 @@ const ORT_DIR = resolve('node_modules/onnxruntime-web/dist');
 const TOK_FILE = resolve('node_modules/@huggingface/tokenizers/dist/tokenizers.min.mjs');
 const PORT = Number(process.env.PORT ?? 5199);
 const N_TEXTS = 100;
+const MODEL = process.env.E5_MODEL ?? 'model_int8.onnx'; // biến thể: model_int8_L12_fused.onnx, model_int8_L6_fused.onnx...
+const MAXLEN = Number(process.env.E5_MAXLEN ?? 128);
+const QUICK = process.env.BENCH_QUICK === '1'; // chỉ đo máy thường + đối chứng CPU 6x trên luồng chính
 
 // Câu mẫu đo độ trễ: lấy từ mẫu đối chiếu (văn bản train + chuỗi tự tạo), trải đều độ dài.
 const fx = JSON.parse(readFileSync(join(E5_DIR, 'parity_fixtures.json'), 'utf8'));
@@ -41,7 +44,7 @@ export async function init(tj, tc, bytes) {
 }
 export async function embed(text) {
   let ids = tok.encode('query: ' + text.normalize('NFKC')).ids;
-  if (ids.length > 128) ids = [...ids.slice(0, 127), 2];
+  if (ids.length > __MAXLEN__) ids = [...ids.slice(0, __MAXLEN__ - 1), 2];
   const L = ids.length;
   const feeds = { input_ids: new ort.Tensor('int64', big(ids), [1, L]), attention_mask: new ort.Tensor('int64', big(ids.map(() => 1)), [1, L]) };
   if (session.inputNames.includes('token_type_ids')) feeds.token_type_ids = new ort.Tensor('int64', big(ids.map(() => 0)), [1, L]);
@@ -60,6 +63,8 @@ export async function measure(texts) {
   return { firstCallMs, lat, lens };
 }`;
 
+const CORE_SRC = CORE.replaceAll('__MAXLEN__', String(MAXLEN));
+
 const WORKER = `
 import { init, measure } from '/core.mjs';
 self.onmessage = async (ev) => {
@@ -76,6 +81,7 @@ self.onmessage = async (ev) => {
 // (chỉ để đối chứng xem giả lập CPU chậm có áp dụng cho Worker không).
 const PAGE = `<!doctype html><meta charset="utf-8"><title>e5 bench</title><body>
 <script type="module">
+  window.MODEL = new URLSearchParams(location.search).get('m');
   let longTasks = 0, longest = 0;
   new PerformanceObserver((l) => { for (const e of l.getEntries()) { longTasks++; longest = Math.max(longest, e.duration); } })
     .observe({ type: 'longtask', buffered: true });
@@ -84,7 +90,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>e5 bench</title><body>
     const [tj, tc, bytes] = await Promise.all([
       fetch('/e5/tokenizer.json').then((r) => r.arrayBuffer()),
       fetch('/e5/tokenizer_config.json').then((r) => r.arrayBuffer()),
-      fetch('/e5/model_int8.onnx').then((r) => r.arrayBuffer()),
+      fetch('/e5/' + window.MODEL).then((r) => r.arrayBuffer()),
     ]);
     const downloadMs = performance.now() - t0;
     longTasks = 0; longest = 0;
@@ -112,7 +118,7 @@ const server = createServer((req, res) => {
   try {
     if (url === '/') return send(PAGE, 'text/html; charset=utf-8');
     if (url === '/worker.mjs') return send(WORKER, 'text/javascript');
-    if (url === '/core.mjs') return send(CORE, 'text/javascript');
+    if (url === '/core.mjs') return send(CORE_SRC, 'text/javascript');
     if (url === '/tok/tokenizers.min.mjs') return send(readFileSync(TOK_FILE), 'text/javascript');
     const [dir, base] = url.startsWith('/ort/') ? [ORT_DIR, url.slice(5)] : url.startsWith('/e5/') ? [E5_DIR, url.slice(4)] : [null, null];
     if (dir && base && !base.includes('..')) return send(readFileSync(join(dir, base)), TYPES[extname(base)] ?? 'application/octet-stream');
@@ -124,7 +130,7 @@ const BASE = `http://localhost:${PORT}/`;
 
 const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor((q / 100) * s.length))]; };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
-const sizeMb = ['model_int8.onnx', 'tokenizer.json', 'tokenizer_config.json'].reduce((s, f) => s + statSync(join(E5_DIR, f)).size, 0) / 1e6;
+const sizeMb = [MODEL, 'tokenizer.json', 'tokenizer_config.json'].reduce((s, f) => s + statSync(join(E5_DIR, f)).size, 0) / 1e6;
 
 async function run(label, { cpu, net, mode = 'worker' }) {
   const ctx = await browser.createBrowserContext();
@@ -139,7 +145,7 @@ async function run(label, { cpu, net, mode = 'worker' }) {
   page.on('workercreated', (w) => {
     if (cpu > 1) workerThrottled.push(w.client.send('Emulation.setCPUThrottlingRate', { rate: cpu }).then(() => true, () => false));
   });
-  await page.goto(BASE);
+  await page.goto(BASE + '?m=' + encodeURIComponent(MODEL));
   if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   const r = await page.evaluate((t, m) => window.runBench(t, m), texts, mode);
   r.workerThrottled = (await Promise.all(workerThrottled)).every(Boolean) && workerThrottled.length > 0;
@@ -157,9 +163,9 @@ async function run(label, { cpu, net, mode = 'worker' }) {
 }
 
 try {
-  console.log(`tổng dung lượng tải: ${sizeMb.toFixed(1)} MB; ${N_TEXTS} câu đo`);
+  console.log(`model ${MODEL}, tối đa ${MAXLEN} token; tổng dung lượng tải: ${sizeMb.toFixed(1)} MB; ${N_TEXTS} câu đo`);
   const fast = await run('máy thường', { cpu: 1, net: false });
-  const slow = await run('CPU chậm 6 lần + mạng 9 Mbps', { cpu: 6, net: true });
+  const slow = QUICK ? { ...fast, loadSec: NaN, mainThreadLongTasks: 0 } : await run('CPU chậm 6 lần + mạng 9 Mbps', { cpu: 6, net: true });
   const slowMain = await run('đối chứng: CPU chậm 6 lần, chạy trên luồng chính', { cpu: 6, net: false, mode: 'main' });
   const ratio = slow.p50Ms / Math.max(fast.p50Ms, 1);
   console.log(`tỉ lệ chậm đi (Worker, CPU 6x so với thường): ${ratio.toFixed(1)}x; luồng chính đối chứng p95 ${slowMain.p95Ms} ms`);

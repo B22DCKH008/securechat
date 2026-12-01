@@ -227,6 +227,18 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 - Dung lượng tải 36,5 MB; nạp lần đầu ở mạng 9 Mbps, RTT 60 ms: **34 giây** (điều kiện 5: đạt).
 - Tốc độ: máy thường (Worker) p50 61 ms, p95 150 ms. Giả lập CPU chậm 6 lần **không áp được lên Web Worker** qua CDP (đo được tỉ lệ 1,0 lần, Chrome không nhận lệnh cho Worker), nên số đo cho máy chậm lấy từ lần chạy đối chứng trên luồng chính: p50 548 ms, **p95 1.165 ms** (điều kiện 3: **không đạt**).
 
+**Tăng tốc và chốt cấu hình e5 THEO TỐC ĐỘ, trước khi xem chất lượng (01/12/2026).** Biến thể tạo bằng `scripts/e5_variants.py` (gộp đồ thị: EmbedLayerNormalization, Attention, BiasGelu, SkipLayerNormalization; giữ N tầng đầu là cấu hình phụ đã cho phép ở điều 2). Đo bằng `frontend/e2e/e5-bench.mjs`, 100 câu; máy chậm = chạy trên luồng chính với CPU chậm 6 lần (vì giả lập không áp lên Worker).
+
+| Biến thể (int8 QUInt8) | Tải về | p95 máy thường | p95 máy chậm |
+|---|---|---|---|
+| 12 tầng, chưa gộp, tối đa 128 token | 36,5 MB | 150 ms | 1.165 ms |
+| 12 tầng, đã gộp, 128 token | 36,2 MB | 121 ms | 919 ms |
+| 12 tầng, đã gộp, 64 token | 36,2 MB | 66 ms | 479 ms |
+| 6 tầng, đã gộp, 128 token | 25,4 MB | 59 ms | 455 ms |
+| 6 tầng, đã gộp, 64 token | 25,4 MB | 33 ms | 259 ms |
+
+Quy tắc chốt (đặt trước khi xem chất lượng của bất kỳ biến thể nào): chọn biến thể có p95 máy chậm dưới 400 ms (biên 20% so với 500 ms, vì máy thật khác nhau); nếu có nhiều biến thể thỏa thì chọn biến thể nhiều tầng hơn, rồi nhiều token hơn. Kết quả: **e5 cho phép so quyết định = 6 tầng, đã gộp, tối đa 64 token** (nhánh ghép dùng đúng e5 này). Các biến thể khác không được đánh giá chất lượng. Đánh đổi đã biết trước: bỏ 6 tầng cuối và cắt tin dài ở 64 token có thể làm giảm chất lượng; phép so quyết định sẽ cho biết.
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
