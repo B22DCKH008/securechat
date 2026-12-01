@@ -24,7 +24,7 @@ Backend chạy bằng docker-compose ở thư mục gốc của kho (xem `backen
 
 | Lệnh                                     | Chức năng                                                                                                 |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `npm test`                               | Chạy test (315 test trong 34 file, ngày 30/11/2026; test trên model thật tự bỏ qua khi chưa có `ai-real`) |
+| `npm test`                               | Chạy test (402 test trong 44 file, ngày 01/12/2026; test trên model thật tự bỏ qua khi chưa có `ai-real`) |
 | `npm run test:e2e`                       | Kiểm thử với backend thật (cần `E2E_BASE_A`, `E2E_BASE_B`; xem `e2e/live.e2e.ts`)                         |
 | `npm run typecheck`                      | `tsc --noEmit` ở chế độ strict                                                                            |
 | `npm run build`                          | Kiểm tra kiểu và build bản production vào `dist/`                                                         |
@@ -40,7 +40,10 @@ Biến môi trường (tệp `.env`, không bắt buộc): `VITE_API_URL`, `VITE
 - Logo "chìa khóa trò chuyện" (`components/ui/Logo.tsx`, `public/logo.svg` làm biểu tượng tab). Màu cam của logo chỉ dùng trong logo; cảnh báo thật dùng đỏ (lừa đảo, link xấu) và vàng (spam).
 - Tên hiển thị theo thứ tự: **tên gợi nhớ** (người dùng tự đặt, nút bút chì ở phòng chat, `features/contacts/nicknames.ts`) > **tên đăng nhập** (backend trả trong `memberUsernames`) > 8 ký tự đầu của ID. Tên gợi nhớ lưu theo từng tài khoản trên server (`GET/PUT /v1/nicknames`) và đệm trong `localStorage`; **server đọc được** (không mã hóa đầu-cuối), đây là đánh đổi đã chấp nhận. Đăng xuất thường không xóa; "Đăng xuất và xóa dữ liệu trên máy này" thì xóa bản đệm. Bản sao lưu mã hóa cũng chứa tên gợi nhớ.
 - Ảnh đại diện: người dùng tải ảnh lên ở menu tài khoản, trình duyệt cắt thành hình vuông nhỏ (JPEG/PNG/WebP, tối đa 256 KB) rồi gửi lên server (`features/contacts/avatars.ts`). Ảnh là dữ liệu hồ sơ công khai, không mã hóa đầu-cuối. Chưa có ảnh thì dùng chữ đầu của tên, màu cố định theo ID.
-- Bố cục hai cột kiểu ứng dụng chat: danh sách hội thoại bên trái, phòng chat bên phải; bong bóng có giờ và dấu tick, vạch ngăn theo ngày. Tin đến từ người khác ở nhóm hiện tên người gửi.
+- Bố cục hai cột kiểu ứng dụng chat: phòng chat và danh sách hội thoại; bong bóng có giờ và dấu tick, vạch ngăn theo ngày. Cột danh sách **mặc định nằm bên phải**, đổi sang bên trái ở menu tài khoản, mục "Vị trí danh sách chat" (`app/settings.ts`, `listSide`; màn hình hẹp thì chỉ một cột). Tên cạnh logo là "SecureChat". Tin đến từ người khác ở nhóm hiện tên người gửi.
+- Đầu danh sách chat có hai khối cùng kiểu khung bo tròn: **"Bật sao lưu"** (chỉ hiện khi chưa bật; xung đột thì hiện "Sao lưu đang tạm dừng") và **"Chế độ cảnh báo"** (chữ sáng màu khi bật). Biểu tượng nhóm mở **danh sách nhóm** (`components/chat/GroupsPanel.tsx`) có nút "Tạo nhóm mới". Nhóm khác chat cá nhân: avatar hình vuông bo góc và biểu tượng nhóm trước tên.
+- Menu "⋯" ở từng tin: **Sao chép** (chỉ tin chữ; hiện dòng "Đã sao chép"), **Ghim tin**, **Xóa ở phía tôi**. Ở từng đoạn chat: ghim lên đầu, xóa vào thùng rác (mục 3.6). Mọi hộp xác nhận dùng một hộp thoại chung (`components/ui/confirm.tsx`), không dùng `confirm()` của trình duyệt.
+- **Nguyên tắc câu chữ:** văn bản người dùng thấy dùng lời thường ngày, tránh thuật ngữ. Ví dụ: "Người này vừa đổi thiết bị" thay cho "mã an toàn đã thay đổi"; "mật khẩu sao lưu" thay cho "cụm mật khẩu"; "Lấy lại tin nhắn cũ" thay cho "khôi phục khóa". Trang `/bench` là trang kỹ thuật nên vẫn dùng thuật ngữ.
 - Hình nền khung chat (menu tài khoản, mục "Hình nền khung chat"): Mặc định, Bầu trời sao, Đáy biển, Hoàng hôn, Bình minh, Đồng cỏ. Chỉ dùng CSS (gradient và SVG nhúng sẵn), không tải ảnh ngoài; lựa chọn lưu trong `localStorage` (`app/settings.ts`).
 - Cảnh báo trên tin: tin của mình có một dòng nhỏ mờ ngoài bong bóng ("Có thông tin nhạy cảm", "Người nhận có thể thấy cảnh báo"); tin nhận có dải đỏ hoặc vàng trong bong bóng khi người dùng bật "Chế độ cảnh báo".
 - Cảm xúc: nút mặt cười hiện cạnh bong bóng khi rê chuột; emoji đã thả nằm ở góc trên phải, tối đa 3 loại kèm số tổng, rê chuột để xem đủ (`components/chat/Reactions.tsx`).
@@ -57,12 +60,12 @@ src/
   main.tsx, app/         App và định tuyến, services.ts (singleton api/analyzer), session.ts (gom dịch vụ theo người dùng), settings.ts
   pages/                 LoginPage, ChatListPage, ChatRoomPage, BenchPage (/bench)
   components/
-    chat/                MessageList, MessageBubble (trạng thái gửi), Composer (kiểm tra AI trước khi gửi), Reactions, MediaAttachment, MediaGallery
-    group/               CreateGroupDialog, GroupPanel (thành viên, duyệt thành viên mới), UserPicker
+    chat/                MessageList, MessageBubble (trạng thái gửi, menu "⋯"), Composer (kiểm tra AI trước khi gửi), Reactions, MediaAttachment, MediaGallery, PinnedBar (tin ghim), TrashPanel (thùng rác), GroupsPanel (danh sách nhóm)
+    group/               CreateGroupDialog, GroupPanel (thành viên, duyệt thành viên mới, ảnh nhóm), UserPicker
     contacts/            FriendsPanel, UserSearch
     backup/              BackupDialog (bật/tắt/xử lý xung đột sao lưu), RestoreBackupDialog
     warnings/            RiskBanner (tin nhận), SentRiskNote (tin mình gửi), SendWarningDialog, KeyStateBanner (khóa ở nơi khác), E2eeBanner, AiStatus, riskText (nội dung cảnh báo)
-    ui/                  Logo, Icon (icon nét), AccountMenu (giao diện, đổi mật khẩu, mã khôi phục, đăng xuất), peer (tên hiển thị, màu ảnh đại diện)
+    ui/                  Logo, Icon (icon nét), Avatar (ảnh người dùng, ảnh nhóm), AccountMenu (giao diện, vị trí danh sách, đổi mật khẩu, mã khôi phục, đăng xuất), ActionMenu (menu "⋯"), confirm (hộp xác nhận chung), NicknameDialog, peer (tên hiển thị, màu ảnh đại diện)
     account/             ChangePasswordDialog, RecoveryCodeDialog, RecoveryCodeNotice, RecoverForm (quên mật khẩu), PasswordField, Modal
   features/
     auth/                authStore (zustand), validation (khớp ràng buộc của backend), account (mã khôi phục, thông báo lỗi)
@@ -75,12 +78,13 @@ src/
   storage/               types, memory, indexedDb (idb), index (openStorage)
   ai/
     contract.ts          Giao diện chung với ml/ (ba nhãn: benign, scam, spam)
+    context/             Luật cảnh báo theo ngữ cảnh người gửi (`rules.json` dùng chung với Python, `context.ts`)
     features/            text.ts, url.ts, pyCompat.ts: bản TypeScript của featurizer Python, phải khớp từng bit
     runtime/             messageModel, urlModel, modelLoader, engine, worker (và Engine), analyzer, manifest
     rules/sensitive.ts   Luật regex: thẻ (Luhn), CCCD, OTP, mật khẩu, số tài khoản, khóa riêng
     risk.ts              Gộp luật, model tin nhắn và model URL thành kết quả cho một tin
     bench/               runBench, runOnOff (p50, p95, p99, nạp lần đầu, bật/tắt AI) và mẫu đo
-  lib/                   emitter, serialQueue, base64, uuid, dates, image (cắt ảnh đại diện), clipboard
+  lib/                   emitter, serialQueue, base64, uuid, dates, image (cắt ảnh đại diện và ảnh nhóm), clipboard, trash (thùng rác)
 public/models/           Model và manifest (được commit)
 tests/fixtures/ai-demo/  Fixtures từ model demo, để test chạy được khi chưa huấn luyện
 tests/fixtures/ai-real/  Fixtures từ model thật (do models:sync tạo)
@@ -114,15 +118,31 @@ Backend mã hóa theo từng cặp: gửi một tin vào nhóm là gửi một b
 - **Thêm thành viên:** thành viên nào cũng thêm được. Chủ nhóm chọn chế độ **"Tự động"** (người được thêm vào nhóm ngay) hoặc **"Chủ nhóm duyệt"** (người thành viên thêm thì thành yêu cầu chờ; chủ nhóm Duyệt hoặc Từ chối). Chủ nhóm thêm luôn vào ngay. Nhóm tạo mới mặc định "Tự động".
 - Người đang chờ duyệt **chưa là thành viên**: không đọc được lịch sử và không nhận bản mã nào.
 - Tên nhóm không bắt buộc: chưa đặt thì hiện tên các thành viên. Nhóm tạo được cả từ một chat 1:1.
+- **Ảnh nhóm:** chủ nhóm đổi hoặc xóa ở "Thông tin nhóm" (`GroupPanel`); thành viên thường không thấy nút. Trình duyệt cắt ảnh vuông nhỏ (≤ 256 KB) rồi gửi `PUT /v1/conversations/{id}/avatar`; ảnh lấy bằng `GET` (ETag, 204 khi chưa có) và dùng chung bộ nhớ đệm với ảnh đại diện (khóa `g:<id>` trong `features/contacts/avatars.ts`). Đổi ảnh phát tin hệ thống `avatar_changed` để máy khác tải lại. Ảnh nhóm là dữ liệu công khai trong nhóm, **không mã hóa đầu-cuối**.
+- Khi "Thông tin nhóm" đang mở, các lần tải lại danh sách thành viên và yêu cầu duyệt được gộp (tối đa một lần mỗi 1,5 giây) để không vượt giới hạn 20 yêu cầu mỗi giây của server.
 
 ### 3.5. Sao lưu, khóa và khôi phục
 
 Signal dùng ratchet nên mỗi tin chỉ mở được bằng đúng bộ khóa của trình duyệt đã nhận nó. Mất IndexedDB (đổi trình duyệt hoặc địa chỉ, ví dụ `localhost:5173` sang `5174`; xóa dữ liệu; "Đăng xuất và xóa dữ liệu") là mất khả năng đọc lịch sử.
 
-- **Sao lưu (`features/backup/`):** khóa Signal, lịch sử chat và tên gợi nhớ được nén (gzip) và mã hóa AES-256-GCM bằng khóa sinh từ cụm mật khẩu (PBKDF2-SHA256, 600.000 vòng) **trên máy**, rồi tải lên `PUT /v1/backup`. Server chỉ giữ bản mã và không biết cụm mật khẩu. Cụm mật khẩu tối thiểu 8 ký tự, không có cách lấy lại nếu quên. Tự sao lưu khoảng 3 giây sau mỗi thay đổi; khi mở trình duyệt mới app hỏi cụm mật khẩu để khôi phục.
+- **Sao lưu (`features/backup/`):** khóa Signal, lịch sử chat và tên gợi nhớ được nén (gzip) và mã hóa AES-256-GCM bằng khóa sinh từ mật khẩu sao lưu (PBKDF2-SHA256, 600.000 vòng) **trên máy**, rồi tải lên `PUT /v1/backup`. Server chỉ giữ bản mã và không biết mật khẩu. Mật khẩu tối thiểu 8 ký tự, không có cách lấy lại nếu quên. Tự sao lưu khoảng 3 giây sau mỗi thay đổi; khi mở trình duyệt mới app hiện hộp "Lấy lại tin nhắn cũ" để nhập mật khẩu.
 - **Header bản sao lưu** nằm trong dữ liệu xác thực của AES-GCM. Số vòng PBKDF2 đọc từ header chỉ được nhận trong khoảng 100.000 đến 10.000.000 (tránh treo trình duyệt vì header bị sửa).
-- **Xung đột:** server từ chối ghi bản không mới hơn (`409 backup_stale`). Nếu bản mới hơn do chính bản cài đặt này ghi (tab khác cùng trình duyệt, nhận ra bằng `installId` trong header) thì ghi đè; nếu do trình duyệt hoặc máy khác ghi thì **dừng tự sao lưu** và hỏi người dùng "Ghi đè bằng dữ liệu máy này" hoặc "Tắt sao lưu trên máy này" (giữ bản trên server).
-- **Khóa đang ở nơi khác:** đăng nhập cùng tài khoản ở trình duyệt khác mà không khôi phục thì nơi đó đăng ký khóa mới lên server, máy còn lại hiện dải đỏ (`KeyStateBanner`). Nút **"Dùng tài khoản trên máy này"** đăng ký lại khóa của máy này (có hộp xác nhận); tin đã mã hóa cho khóa ở nơi kia vẫn chỉ đọc được ở nơi kia, và người chat cùng thấy mã an toàn đổi.
+- **Xung đột:** server từ chối ghi bản không mới hơn (`409 backup_stale`). Nếu bản mới hơn do chính bản cài đặt này ghi (tab khác cùng trình duyệt, nhận ra bằng `installId` trong header) thì ghi đè; nếu do trình duyệt hoặc máy khác ghi thì **dừng tự sao lưu** và hỏi người dùng "Lưu bản của máy này" (thay bản đã lưu) hoặc "Giữ bản đã lưu" (máy này ngừng sao lưu, giữ bản trên server).
+- **Khóa đang ở nơi khác:** đăng nhập cùng tài khoản ở trình duyệt khác mà không khôi phục thì nơi đó đăng ký khóa mới lên server, máy còn lại hiện dải đỏ (`KeyStateBanner`). Nút **"Dùng tài khoản trên máy này"** đăng ký lại khóa của máy này (có hộp xác nhận); tin đã nhận ở nơi kia vẫn chỉ đọc được ở nơi kia, và người chat cùng thấy thông báo "vừa đổi thiết bị" (có nút "Đúng rồi, nhận tin mới" sau khi họ đối chiếu số qua kênh khác).
+
+### 3.6. Ghim, xóa, thùng rác
+
+Tất cả chỉ ở **phía mình**, lưu trong IndexedDB và đi theo bản sao lưu; không gửi gì lên server và không ảnh hưởng người kia.
+
+- **Ghim đoạn chat** (tối đa `MAX_PINNED_CHATS = 5`): lên đầu danh sách. **Ghim tin** (tối đa `MAX_PINNED_MESSAGES = 3` mỗi hội thoại): hiện ở `PinnedBar`, bấm để nhảy tới tin.
+- **Xóa tin ở phía tôi:** tin được đánh dấu xóa (giữ "bia mộ" để tin đó không bị nhận lại khi đồng bộ), không còn hiện.
+- **Xóa đoạn chat:** chuyển vào **Thùng rác** (`TrashPanel`), tự xóa vĩnh viễn sau `TRASH_DAYS = 2` ngày, khôi phục được trước hạn. Có tin mới trong đoạn chat đã xóa thì đoạn chat hiện lại.
+
+### 3.7. Cảnh báo theo ngữ cảnh người gửi
+
+Lớp này chỉ **nâng** cảnh báo, chạy cho tin nhận trong chat 1:1 (`ai/context/`). Luật nằm ở `rules.json`, dùng chung với Python (có fixtures đối chiếu): tin nhắc đến tiền hoặc mã (OTP, chuyển khoản, mật khẩu…) **và** một trong: người gửi chưa là bạn; đã là bạn nhưng mới nhắn dưới 20 tin; người gửi vừa đổi khóa trong 7 ngày. Giao diện chỉ hiện một dấu nhỏ cạnh bong bóng, bấm vào mới mở câu giải thích đầy đủ.
+
+Số tin được đếm cả hai chiều và cả trước lúc kết bạn. Luật được đặt **trước** khi đo trên tập test v2 và không đổi sau khi đã đo (`ml/CONTEXT_RULES.md`); hạn chế này nêu ở mục 7.
 
 ## 4. Các ràng buộc cần giữ
 
@@ -132,9 +152,13 @@ Vi phạm các ràng buộc sau được xem là lỗi.
 - `seq` phải liền mạch theo từng hội thoại; khi thiếu thì đồng bộ, không bỏ qua. Cursor chỉ tiến theo các tin đã xử lý (với backend, `nextCursor` là `seq` cuối của trang).
 - Refresh token xoay vòng và chỉ dùng một lần; dùng lại sẽ thu hồi cả phiên. Vì vậy `TokenManager` chạy refresh theo kiểu single-flight, thay token nguyên tử, và chỉ thử lại đúng một lần khi nhận 401.
 - Trạng thái receipt đơn điệu (`sent`, `delivered`, `read`), và `receiptSeq` có cursor riêng.
-- Khi AI lỗi, quá hạn hoặc bị tắt thì `status` khác `ok`, và với tin nhận giao diện hiện dòng xám "Chưa kiểm tra được tin này" (`UNCHECKED_TEXT` trong `riskText.ts`). Giao diện không bao giờ hiển thị "an toàn".
+- Khi AI lỗi, quá hạn hoặc bị tắt thì `status` khác `ok`, và với tin nhận giao diện hiện dòng xám "Chưa kiểm tra được tin này" (`UNCHECKED_TEXT` trong `riskText.ts`). Giao diện không bao giờ hiển thị "an toàn". Cụ thể:
+  - Tin nhận được ghi sẵn trạng thái "chưa xét" (`pendingAt`) cho tới khi AI trả kết quả; chờ 3 giây (`PENDING_GRACE_MS`) mà chưa xong thì mới hiện dòng xám (tránh nháy). Phân tích lỗi thì ghi rõ `unknown`, không để trống.
+  - Dòng xám luôn hiện kèm cảnh báo khác khi model lỗi (`unchecked`), và có thêm "Một số liên kết chưa được kiểm tra" khi tin có hơn 5 liên kết (`skippedUrls`).
+  - Hai dòng xám này chữ nhỏ và mờ hơn cảnh báo thật.
 - Với người dùng, giao diện gọi tính năng này là "chế độ cảnh báo", không dùng chữ "AI": "Chế độ cảnh báo đang bật", "Đang chuẩn bị chế độ cảnh báo…" khi đang nạp model, "Chế độ cảnh báo tạm không hoạt động" khi lỗi, "Chế độ cảnh báo đang tắt" khi người dùng tắt (`components/warnings/AiStatus.tsx`). Trang `/bench` vẫn gọi là AI vì là trang kỹ thuật.
 - Chỉ lưu và ghi log loại dữ liệu nhạy cảm phát hiện được, không lưu giá trị.
+- Lúc khởi động không bắn yêu cầu trùng, vì server giới hạn 20 yêu cầu mỗi giây cho mỗi người dùng: `refreshConversations` gộp các lần gọi chồng nhau và dùng lại kết quả vừa tải (3 giây), việc công bố khóa gộp lần gọi chồng nhau, và gợi ý `resync` của server ngay sau khi kết nối không kích hoạt thêm lượt `POST /v1/sync` (lượt đồng bộ lúc kết nối đã bao phủ). Hội thoại mà server trả 403 cho trạng thái trực tuyến (mình vừa bị xóa khỏi nhóm) thì không bị hỏi lại, và danh sách hội thoại được tải lại để nhóm đó thành "đã rời".
 
 ## 5. Model AI
 
@@ -174,14 +198,14 @@ Giá trị p95 kém nhất trên thiết bị yếu được dùng để chốt 
 
 `npm test` chạy toàn bộ bộ kiểm thử bằng Vitest, và `npm run typecheck` kiểm tra kiểu ở chế độ strict. Các kiểm thử của lớp transport dùng WebSocket và `fetch` giả lập nên không cần backend.
 
-### 6.1. Kết quả ngày 30/11/2026
+### 6.1. Kết quả (độ bao phủ và Lighthouse đo ngày 30/11/2026; test và kịch bản Chrome chạy lại ngày 01/12/2026)
 
-| Hạng mục                               | Kết quả                                                                                                                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kiểm tra kiểu (`tsc --noEmit`, strict) | Sạch                                                                                                                                                                     |
-| Test đơn vị (Vitest)                   | 315/315 qua, 34 file                                                                                                                                                     |
-| Độ bao phủ (v8)                        | Dòng 60,9% (2.160/3.548), câu lệnh 58,3%, nhánh 50,2%, hàm 51,1%                                                                                                         |
-| Kịch bản Chrome headless               | `group-smoke`, `backup-smoke`, `relogin-smoke` ALL OK. `browser-smoke`, `social-smoke`, `inbox-smoke` chưa chạy lại ngày 30/11 (`social-smoke` qua ở lần kiểm tra trước) |
+| Hạng mục                               | Kết quả                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kiểm tra kiểu (`tsc --noEmit`, strict) | Sạch                                                                                                                                                                                                                                                                                                                                                  |
+| Test đơn vị (Vitest)                   | 402/402 qua, 44 file                                                                                                                                                                                                                                                                                                                                  |
+| Độ bao phủ (v8)                        | Dòng 60,9% (2.160/3.548), câu lệnh 58,3%, nhánh 50,2%, hàm 51,1%                                                                                                                                                                                                                                                                                      |
+| Kịch bản Chrome headless               | ALL OK ngày 01/12: `group-smoke` (gồm bước đổi ảnh nhóm), `backup-smoke`, `relogin-smoke`, `social-smoke`, `inbox-smoke`, `browser-smoke` (bản build; đã cập nhật theo giao diện hiện tại). `startup-requests` đo số yêu cầu lúc khởi động. Lưu ý: `group-smoke` từng có 1 lần lỗi không giải thích được ở bước "B rời nhóm" (sau đó 14 lần liền qua) |
 
 Độ bao phủ theo thư mục (tỷ lệ dòng): `crypto` 91,7%, `components/account` 93,0%, `ai` 80,4%, `components/warnings` 76,8%, `storage` 74,1%, `transport` 72,0%, `components/ui` 66,7%, `features` 60,1%, `components/chat` 58,0%, `lib` 53,6%, `components/group` 46,2%, `components/contacts` 23,0%, `app` 16,0%, `pages` 0%, `components/backup` 0%. Lớp mã hóa, AI và truyền tin được kiểm thử kỹ nhất. Các trang (`pages/`) và hộp thoại sao lưu không có test đơn vị mà được kiểm bằng kịch bản Chrome (`backup-smoke` đi qua hộp thoại sao lưu và khôi phục). Phần giao diện bạn bè và tìm người ít có test đơn vị nhất (kịch bản `social-smoke` kiểm bù).
 
@@ -192,6 +216,10 @@ Cách đo độ bao phủ (công cụ không nằm trong `package.json`): `npm i
 ```bash
 APP_URL=http://localhost:5173 CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" node e2e/group-smoke.mjs
 ```
+
+`browser-smoke` chạy trên bản build (`npm run build` rồi `npx vite preview`) và chỉ dùng được ở cổng 5173 hoặc 5174, vì kho file chỉ cho hai origin này (`S3_CORS_ORIGINS`).
+
+**Đếm yêu cầu lúc khởi động** (`e2e/startup-requests.mjs`): server giới hạn 20 yêu cầu mỗi giây cho mỗi người dùng, nên kịch bản này đăng ký hai người, nhắn vài tin rồi tải lại trang và đếm các yêu cầu `/v1` trong 4 giây đầu. Nó báo lỗi nếu có phản hồi lỗi hoặc vượt `MAX_PER_SECOND` (mặc định 14) yêu cầu trong một giây; ngưỡng này dành cho **bản build** (`VITE_PORT=5175 npx vite preview`, rồi `APP_URL=http://localhost:5175`). Bản dev chạy mỗi hiệu ứng hai lần nên cao hơn (khoảng 15). Số đo ngày 01/12 với một cuộc trò chuyện: bản build **9 yêu cầu** (trước khi gộp yêu cầu trùng là 13), dev 15 (trước là 24).
 
 ### 6.2. Bản build và Lighthouse
 
@@ -219,6 +247,10 @@ Lighthouse 12.8.2 đo **trang đăng nhập** của bản build (`vite preview`)
 7. Tin do chính người dùng gửi từ thiết bị khác không đọc lại được, vì mỗi tin chỉ có một ciphertext cho người nhận; ứng dụng hiển thị nội dung thay thế.
 8. Lịch sử cũ trên server (`GET .../messages?before_seq`) không dùng để dựng lại hội thoại, vì Signal không giải mã lại được tin đã qua ratchet. Lịch sử chỉ có từ dữ liệu cục bộ hoặc từ bản sao lưu mã hóa; mất cả hai là mất lịch sử đã giải mã.
 9. Ứng dụng chỉ hỗ trợ tiếng Việt và ba nhãn (nhãn phishing được gộp vào scam). Nhóm tối đa 32 thành viên vì mã hóa từng cặp (không có Sender Keys). Mã an toàn trong nhóm mới hiện cho người đầu tiên có khóa mới.
-10. **Đánh đổi đã chấp nhận:** (a) tên gợi nhớ lưu bản rõ trên server; (b) tìm người cho phép từ khóa chỉ 1 ký tự nên ai đã đăng nhập cũng có thể liệt kê gần hết danh bạ, mỗi lần tối đa 50 kết quả; tìm theo từ khóa ở giữa tên không dùng được chỉ mục; (c) cụm mật khẩu sao lưu chỉ cần 8 ký tự, và vì bản sao lưu nằm trên server nên cụm ngắn có thể bị dò ngoại tuyến, nên nên dùng cụm dài.
-11. Lời mời kết bạn và trạng thái online được hỏi lại định kỳ (15 giây và 8 giây), chưa đẩy theo thời gian thực. Chưa hỗ trợ nhiều thiết bị cùng lúc cho một tài khoản.
+10. **Đánh đổi đã chấp nhận:** (a) tên gợi nhớ lưu bản rõ trên server; (b) tìm người cho phép từ khóa chỉ 1 ký tự nên ai đã đăng nhập cũng có thể liệt kê gần hết danh bạ, mỗi lần tối đa 50 kết quả; tìm theo từ khóa ở giữa tên không dùng được chỉ mục; (c) mật khẩu sao lưu chỉ cần 8 ký tự, và vì bản sao lưu nằm trên server nên mật khẩu ngắn có thể bị dò ngoại tuyến, nên nên dùng mật khẩu dài; (d) ảnh nhóm không mã hóa đầu-cuối.
+11. Lời mời kết bạn và trạng thái online được hỏi lại định kỳ (15 giây và 8 giây), chưa đẩy theo thời gian thực. Chưa hỗ trợ nhiều thiết bị cùng lúc cho một tài khoản. Trạng thái online hỏi từng cuộc trò chuyện một yêu cầu mỗi 8 giây (danh sách chat và phòng chat đang mở hỏi riêng nhau), nên người có nhiều cuộc trò chuyện sẽ sát giới hạn 20 yêu cầu mỗi giây lúc khởi động; cách sửa gọn là một endpoint gộp ở backend.
 12. `listMessages` đọc toàn bộ hội thoại vào RAM. Cách này đủ cho đồ án; hội thoại rất lớn cần phân trang theo chỉ mục.
+13. **Ảnh nhóm và ảnh đại diện** lưu ở server, không mã hóa đầu-cuối (đã chấp nhận, như tên gợi nhớ).
+14. **Luật ngữ cảnh có lỗ hổng "làm quen trước":** kẻ lừa đảo nhắn đủ 20 tin vô hại (số tin đếm cả hai chiều và cả trước lúc kết bạn) rồi mới xin tiền thì dấu ngữ cảnh không hiện. Hướng cải thiện (chỉ đếm tin người đó gửi sau lúc kết bạn) chưa làm vì sẽ đổi định nghĩa trong luật đã đặt trước khi đo trên tập test v2.
+15. Tin nhận trước khi có cơ chế "chưa xét" (hoặc vừa khôi phục từ bản sao lưu cũ) không có kết quả AI nên không hiện dòng "Chưa kiểm tra được".
+16. Xóa và ghim chỉ ở phía mình; thùng rác dựa vào đồng hồ của máy nên đổi giờ máy sẽ làm lệch hạn 2 ngày.
