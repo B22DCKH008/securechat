@@ -1,6 +1,6 @@
 # Ngưỡng, chỉ tiêu và lý do chọn (kèm kiểm tra độ nhạy)
 
-Ghi ngày 01/12/2026. Mục đích: khi bị hỏi "vì sao con số này", biết **nó từ đâu ra**, **bảo vệ được đến đâu** và **nếu đổi thì kết luận có đổi không**.
+Ghi ngày 01/12/2026. Mục đích: với mỗi con số, biết **nó từ đâu ra**, **bảo vệ được đến đâu** và **nếu đổi thì kết luận có đổi không**.
 
 ## 0. Đọc trước: các con số này có căn cứ gì?
 
@@ -111,29 +111,6 @@ Recall `val_cross` theo FPR cho phép (mốc cũ so với bản đã chọn):
 - **`test_cross` URL** đã bị xem nhiều lần ở các vòng trước nên số trên đó không phải ước lượng độc lập.
 - Số hạt giống ở 4.3 ít.
 
-## 6. Hỏi đáp để bảo vệ
-
-**"Vì sao precision ≥ 0,90 và recall ≥ 0,80?"**
-Đây là quy ước của nhóm, đặt trước khi xem kết quả, không có căn cứ lý thuyết. Ý nghĩa với người dùng: tối đa khoảng 1 trong 10 cảnh báo là nhầm, và bắt được ít nhất 4 trong 5 tin lừa đảo. Em đã thử đổi mục tiêu precision từ 0,90 đến 0,98: recall validation còn trên 0,82 ở mọi mức, nên kết luận không phụ thuộc vào đúng con số này. Nhưng validation lạc quan nên số thật phải đo ở test v2.
-
-**"Vì sao dùng target_precision 0,95 chứ không phải 0,90?"**
-Lần đầu dùng 0,90: validation đạt đúng 0,902 nhưng test chỉ 0,782, tức validation lạc quan khoảng 0,12. Nâng lên 0,95 để có biên an toàn, vì recall còn dư. Đây là số rút từ một lần đo thất bại, không phải chọn ngẫu nhiên.
-
-**"Vì sao FPR ≤ 1% cho URL và recall ≥ 0,90?"**
-Cũng là quy ước đặt trước. 1% nghĩa là cứ 100 link hợp lệ có tối đa 1 link bị cảnh báo nhầm; link rất thường gặp nên nhầm nhiều thì người dùng bỏ qua. Recall 0,90 cố ý đặt cao để chỉ gọi là "bộ lọc" khi bắt được gần hết. Model hiện không đạt (0,288 trên validation, 0,298 trên test một lần) và em ghi `meetsBar = false`, giao diện không trình bày nó như bộ lọc đáng tin. Nếu nới FPR lên 2% thì recall là 0,395; ngay ở FPR 10% cũng chỉ 0,70, nên bar 0,90 cần dữ liệu tốt hơn, không phải chỉnh con số.
-
-**"Vì sao 0,40 và +0,03 và 90% bootstrap?"**
-Là tiêu chí đặt trước cho thí nghiệm vòng 3, nhóm quyết định. +0,03 là mức nhỏ nhưng vượt nhiễu: em thử +0,01 đến +0,05 đều cho kết quả giống nhau (10/10 cách chia); chỉ khi đòi +0,10 trở lên mới thay đổi. 0,40 cho URL không đạt, nhưng em vẫn đưa model vào theo quyết định có ghi lại, và đo trên test đúng một lần (recall 0,298, cảnh báo nhầm 0,24%).
-
-**"Sao e5-small không dùng, nó đang là mô hình mạnh?"**
-Em thử và loại theo tiêu chí đặt trước. e5 đơn kém TF-IDF ở mọi cách chia dữ liệu (0/8 lần chạy đạt). Nhánh ghép dao động quanh 0 (2/5 và 0/3 đạt), tức không có bằng chứng ổn định là có lợi, và phải trả thêm khoảng 25 MB. Kết luận có thể đổi nếu dữ liệu thay đổi.
-
-**"Dữ liệu tổng hợp có làm kết quả ảo không?"**
-Có thể, và em nói rõ: validation chat có phần tổng hợp nên lạc quan, em tách số đo theo nguồn (tin thật và tổng hợp) khi báo cáo và chỉ coi test v2 do người khác viết là ước lượng đáng tin cho model mới.
-
-**"Sao không chỉnh ngưỡng theo test cho tốt?"**
-Vì khi đó test không còn là thông tin độc lập. Tập test khóa bằng SHA-256, ngưỡng chọn trên validation, model mới đo đúng một lần trên test v2.
-
-## 7. Cách cập nhật tài liệu này
+## 6. Cách cập nhật tài liệu này
 
 Mỗi lần huấn luyện lại hoặc đổi tiêu chí, ghi một dòng vào `ml/model_card.md` (theo thứ tự thời gian), cập nhật bảng ở đây, và nếu có thể chạy lại `scripts/sensitivity_vong3.py`. Không sửa tiêu chí đã đặt trước sau khi xem kết quả; nếu cần đổi thì ghi là vòng mới.
