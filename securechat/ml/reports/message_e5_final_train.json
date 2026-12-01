@@ -1,0 +1,39 @@
+{
+  "C": 30.0,
+  "cv_pr_auc": {
+    "0.3": 0.9381274080384037,
+    "1.0": 0.9529299153965172,
+    "3.0": 0.9596701903776672,
+    "10.0": 0.9632938751447682,
+    "30.0": 0.9640053040192317
+  },
+  "threshold": {
+    "threshold": 0.7535809633749345,
+    "reached": true,
+    "val_precision": 0.9501133786848073,
+    "val_recall": 0.8231827111984283
+  },
+  "validation": {
+    "all": {
+      "n": 823,
+      "precision": 0.9501133786848073,
+      "scam_recall": 0.846441947565543,
+      "benign_fpr": 0.07006369426751592
+    },
+    "real": {
+      "n": 386,
+      "precision": 0.9506172839506173,
+      "scam_recall": 0.8584905660377359,
+      "benign_fpr": 0.10434782608695652
+    },
+    "synthetic": {
+      "n": 437,
+      "precision": 0.9494949494949495,
+      "scam_recall": 0.8385093167701864,
+      "benign_fpr": 0.05025125628140704
+    }
+  },
+  "train_rows": 4054,
+  "validation_rows": 823,
+  "note": "Chỉ validation; không đọc tập test. Nhánh tham khảo cho test v2 (model_card.md mục 7.10)."
+}
