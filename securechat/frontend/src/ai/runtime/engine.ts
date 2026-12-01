@@ -4,6 +4,7 @@
  *  - WorkerEngine: chạy trong Web Worker để không làm đứng giao diện (xem worker.ts).
  */
 import type { MessageLabel, UrlLabel } from '../contract';
+import { isTrustedUrl } from '../features/trustedDomains';
 import { loadModels, type LoadOptions, type LoadedModels } from './modelLoader';
 
 export interface EngineMessageResult {
@@ -77,6 +78,10 @@ export class LocalEngine implements InferenceEngine {
   async analyzeUrl(url: string): Promise<EngineUrlResult> {
     const m = this.models?.url;
     if (!m) throw new ModelNotLoadedError('model URL chưa nạp');
+    // Link https tới tên miền nổi tiếng: bỏ qua model (nó cảnh báo nhầm link có đường dẫn). Xem trustedDomains.ts.
+    if (isTrustedUrl(url)) {
+      return { label: 'benign', confidence: 1, score: 0, modelVersion: `${m.modelVersion}+trusted` };
+    }
     const p = await m.predict(url);
     return {
       label: p.label,
