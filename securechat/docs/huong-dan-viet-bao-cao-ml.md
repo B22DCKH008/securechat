@@ -15,6 +15,8 @@ Dành cho người viết báo cáo, không cần đọc mã. Ngày 01/12/2026. 
 
 Hình vẽ có sẵn ở `ml/reports/figures/` (6 hình: thành phần dữ liệu, ma trận nhầm lẫn, đường precision-recall, phân bố điểm, đánh đổi theo ngưỡng).
 
+**Lưu ý về hình:** ba hình ma trận nhầm lẫn, đường precision-recall và phân bố điểm (cùng bảng `message_test_predictions.csv`, `message_error_analysis.md`) sinh ngày 30/11 từ model **vòng 2** (`f60d69`, ngưỡng 0,6199) trên tập test cũ 300 tin. Chúng **không** phải của model hiện tại trên test v2, nên không đặt cạnh số ở mục 3 như cùng một phép đo. Nếu dùng, phải ghi rõ "model vòng 2, tập test cũ". Hai hình còn lại (thành phần dữ liệu, đánh đổi theo ngưỡng trên validation) cần kiểm lại trước khi dùng. Hình cho test v2 là `test_v2_confusion_risky.png` (cảnh báo hay không, ba model) và `test_v2_so_sanh_ci.png` (số đo kèm khoảng tin cậy 95%), vẽ bằng `scripts/make_test_v2_figures.py` chỉ từ `reports/test_v2_mot_lan.json`, không đọc tập test. Không có ma trận 3 nhãn, đường PR hay phân bố điểm cho test v2 vì file đó không lưu điểm từng tin.
+
 ## 2. Hệ thống làm gì (viết được)
 
 - Hai model chạy **ngay trong trình duyệt của người nhận**, nội dung chat không gửi ra dịch vụ ngoài. Khóa riêng, nội dung gốc không rời máy.
