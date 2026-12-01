@@ -399,6 +399,38 @@ describe('đồng bộ', () => {
     await settle();
     expect(api.sync).toHaveBeenCalled();
   });
+
+  it('resync ngay sau khi kết nối đã được lượt đồng bộ lúc kết nối bao phủ: không sync thêm', async () => {
+    const { ws, api } = await started();
+    ws.fire('open'); // onConnected: một lượt sync
+    ws.fire('resync'); // server luôn gửi gợi ý này ngay sau khi kết nối
+    await settle();
+    expect(api.sync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('gộp yêu cầu tải danh sách hội thoại', () => {
+  it('nhiều nơi cùng hỏi lúc khởi động (maxAgeMs > 0) chỉ tạo một yêu cầu', async () => {
+    const { svc, api } = await started();
+    api.listConversations.mockClear();
+    await Promise.all([
+      svc.refreshConversations(3000),
+      svc.refreshConversations(3000),
+      svc.refreshConversations(3000),
+    ]);
+    expect(api.listConversations).toHaveBeenCalledTimes(1);
+    await svc.refreshConversations(3000); // vừa tải xong: dùng lại
+    expect(api.listConversations).toHaveBeenCalledTimes(1);
+  });
+
+  it('gọi bắt buộc (mặc định) luôn tải lại sau lượt đang chạy, không dùng kết quả cũ', async () => {
+    const { svc, api } = await started();
+    api.listConversations.mockClear();
+    const first = svc.refreshConversations(3000);
+    const forced = svc.refreshConversations();
+    await Promise.all([first, forced]);
+    expect(api.listConversations).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('AI trên tin nhận', () => {

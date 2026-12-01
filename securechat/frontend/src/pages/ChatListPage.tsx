@@ -137,7 +137,8 @@ export function ChatListPage({ session }: { session: Session }) {
   );
 
   useEffect(() => {
-    void session.chat.refreshConversations().catch(() => undefined);
+    // Lúc khởi động ChatService vừa tải danh sách: dùng lại thay vì hỏi server thêm lần nữa.
+    void session.chat.refreshConversations(3000).catch(() => undefined);
   }, [session]);
 
   const me = session.user.userId;

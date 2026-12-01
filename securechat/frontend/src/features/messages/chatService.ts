@@ -100,6 +100,10 @@ export const MAX_PINNED_MESSAGES = 3;
 /** Đoạn chat trong thùng rác tự xóa vĩnh viễn (ở phía mình) sau chừng này ngày. */
 export const TRASH_DAYS = 2;
 export const TRASH_MS = TRASH_DAYS * 24 * 3600 * 1000;
+/** Dùng lại danh sách hội thoại vừa tải trong chừng này ms (khởi động: đồng bộ, màn danh sách cùng hỏi). */
+const CONV_REFRESH_REUSE_MS = 3000;
+/** Gợi ý "resync" của server đến trong chừng này ms sau lượt đồng bộ lúc kết nối thì đã được bao phủ. */
+const CONNECT_SYNC_COVERS_MS = 2000;
 const TRASH_SWEEP_MS = 30 * 60 * 1000;
 
 export class ChatService extends Emitter<Events> {
@@ -108,6 +112,9 @@ export class ChatService extends Emitter<Events> {
   /** Receipt đến trước khi biết messageId của tin mình gửi (accepted chưa về). */
   private readonly orphanReceipts = new Map<string, 'delivered' | 'read'>();
   private syncing: Promise<void> | null = null;
+  private convRefresh: Promise<Conversation[]> | null = null;
+  private convRefreshedAt = 0;
+  private connectSyncAt = 0;
   private syncAgain = false;
   private started = false;
   private convCache = new Map<string, Conversation>();
@@ -151,6 +158,9 @@ export class ChatService extends Emitter<Events> {
           .catch((e) => this.fail('ws.receipt', e));
       }),
       this.d.ws.on('resync', () => {
+        // Server luôn nhắn "resync" ngay sau khi kết nối; lượt đồng bộ của onConnected (bắt đầu SAU lúc
+        // server gửi gợi ý đó) đã bao phủ nên bỏ qua, tránh gọi /v1/sync hai lần lúc khởi động.
+        if (Date.now() - this.connectSyncAt < CONNECT_SYNC_COVERS_MS) return;
         void this.syncAll().catch((e) => this.fail('resync', e));
       }),
     );
@@ -168,6 +178,7 @@ export class ChatService extends Emitter<Events> {
   }
 
   private async onConnected(): Promise<void> {
+    this.connectSyncAt = Date.now();
     try {
       await this.syncAll();
       await this.retryPending();
@@ -184,7 +195,32 @@ export class ChatService extends Emitter<Events> {
     return this.d.storage.listConversations();
   }
 
-  async refreshConversations(): Promise<Conversation[]> {
+  /**
+   * Tải danh sách hội thoại từ server. Các lần gọi chồng nhau được gộp thành một yêu cầu; `maxAgeMs` > 0
+   * cho phép dùng lại kết quả vừa tải (lúc khởi động có ba nơi cùng hỏi). Gọi với `maxAgeMs = 0` (mặc
+   * định) luôn đảm bảo dữ liệu mới hơn lúc gọi: nếu đang có lượt tải dở thì chờ xong rồi tải lại.
+   */
+  async refreshConversations(maxAgeMs = 0): Promise<Conversation[]> {
+    if (maxAgeMs > 0) {
+      if (this.convRefresh) return this.convRefresh;
+      if (Date.now() - this.convRefreshedAt < maxAgeMs) return [...this.convCache.values()];
+    } else if (this.convRefresh) {
+      await this.convRefresh.catch(() => undefined); // lượt đang chạy có thể đã bắt đầu trước thay đổi
+      if (this.convRefresh) return this.convRefresh; // người khác đã bắt đầu lượt mới sau khi ta chờ
+    }
+    const run = this.loadConversations()
+      .then((list) => {
+        this.convRefreshedAt = Date.now();
+        return list;
+      })
+      .finally(() => {
+        if (this.convRefresh === run) this.convRefresh = null;
+      });
+    this.convRefresh = run;
+    return run;
+  }
+
+  private async loadConversations(): Promise<Conversation[]> {
     const list = await this.d.api.listConversations();
     const seen = new Set<string>();
     for (const c of list) {
@@ -1272,7 +1308,7 @@ export class ChatService extends Emitter<Events> {
   }
 
   private async syncOnce(): Promise<void> {
-    await this.refreshConversations(); // phát hiện hội thoại mới do người khác mở
+    await this.refreshConversations(CONV_REFRESH_REUSE_MS); // phát hiện hội thoại mới do người khác mở
     const limit = this.d.syncLimit ?? 100;
     for (let round = 0; round < 1000; round++) {
       const cursors = await this.d.storage.allCursors();
