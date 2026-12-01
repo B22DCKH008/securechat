@@ -201,3 +201,23 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
 - **Mục tiêu:** recall không dưới 0,40 tại FPR 1% trên `val_cross`. Ràng buộc: recall `val_in` giảm không quá 0,03; kích thước tệp mục tiêu dưới 1 MB và không quá 5 MB; ưu tiên cây quyết định xuất ra JSON chạy bằng TypeScript để khỏi cần thư viện WebAssembly (14,8 MB, 3,9 MB khi nén); nếu dùng ONNX mà Nấc 2 tin nhắn không được chọn thì báo thêm chi phí này. Khớp Python và TypeScript: xác suất lệch không quá 1e-4.
 - Không đạt: giữ model hiện tại (`meetsBar=false`) và ghi lại kết quả các cấu hình đã thử. `test_cross` chỉ báo cáo một lần ở cuối, kèm ghi chú đã bị xem nhiều lần trước đó.
+
+### 7.7 Kết quả URL Nấc 2 (01/12/2026, chỉ trên validation)
+
+Chạy `scripts/url_nac2_experiment.py` (cấu hình đã commit trước khi chạy, `4c1c830`); kết quả đầy đủ ở `reports/nac_cao_url.json`. Không đọc tập test nào, không xuất model, không đổi model đang dùng. Đã dùng 5 trong tối đa 6 cấu hình; U6 không chạy vì U4 chưa đạt 0,30 (điều kiện đặt trước).
+
+| Cấu hình | Recall `val_cross` tại FPR 1% | Recall `val_in` | Ghi chú |
+|---|---|---|---|
+| B0 (mốc): LR, 26 đặc trưng cũ | 0,128 | 0,690 | khớp với model đang dùng |
+| U1: LR + đặc trưng Việt Nam, trọng số PhishVN ×1 | 0,164 | 0,700 | tác dụng riêng của đặc trưng mới |
+| U2: như U1, ×5 | 0,180 | 0,697 | |
+| U3: như U1, ×20 | 0,197 | 0,676 | trọng số tốt nhất trong U1 đến U3 |
+| U4: GBDT 200 cây, độ sâu 4, ×20 | 0,253 | 0,721 | khoảng 300 KB JSON (ước tính) |
+| U5: LR + đặc trưng mới + n-gram ký tự 20.000, ×20 | **0,288** | 0,707 | khoảng 1,2 MB JSON (ước tính) |
+
+**Kết luận: không cấu hình nào đạt mục tiêu 0,40** (tốt nhất U5 đạt 0,288). Theo tiêu chí đặt trước, giữ model đang dùng và `meetsBar=false`. Không cấu hình nào vi phạm ràng buộc `val_in` (giảm không quá 0,03).
+
+Nhận xét kèm theo, không đổi kết luận:
+- Cải thiện là có thật so với mốc (recall `val_cross` gấp khoảng 2,2 lần), nhưng còn xa 0,40. Các nguồn cải thiện lần lượt: đặc trưng Việt Nam (+0,036), trọng số PhishVN (+0,033), cây quyết định (+0,056), n-gram ký tự (+0,035).
+- **Validation chéo nguồn có hạn chế đáng nói:** `val_cross` có 2.891 URL phishing nhưng 2.867 URL trong đó thuộc tầng `bronze` (nhãn độ tin cậy thấp); chỉ **24 URL phishing** thuộc tầng gold hoặc silver. Số đo trên 24 mẫu đó (0,42 cho U4 và U5) không đủ để kết luận gì. Recall này vì vậy phản ánh chủ yếu tầng nhãn kém tin cậy, trong khi `test_cross` chỉ dùng gold và silver.
+- Chọn ngưỡng trên chính tập đo hơi lạc quan: số chia đôi (chọn ngưỡng ở một nửa, đo ở nửa kia) lệch dưới 0,02 so với số chính.
