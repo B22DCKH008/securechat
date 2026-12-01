@@ -116,7 +116,12 @@ def main() -> None:
     df = df.reset_index(drop=True)
     lab = df["label"].to_numpy()
     y = df["label"].isin(risky).astype(int).to_numpy()
-    groups = df["group"].to_numpy() if "group" in df and (df["group"] != "").any() else np.arange(len(df))
+    if "pair_id" in df and (df["pair_id"] != "").any():  # cặp đối chứng cùng một đơn vị bootstrap
+        groups = np.where(df["pair_id"] != "", "p:" + df["pair_id"], "r:" + df.index.astype(str)).astype(object)
+    elif "group" in df and (df["group"] != "").any():
+        groups = df["group"].to_numpy()
+    else:
+        groups = np.arange(len(df))
     sc = scores(df, risky)
     flags = {k: s >= thr for k, (s, thr) in sc.items()}
     res = {**meta, "n": int(len(df)), "labels": {k: int(v) for k, v in pd.Series(lab).value_counts().items()},
