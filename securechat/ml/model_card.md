@@ -239,6 +239,8 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 
 Quy tắc chốt (đặt trước khi xem chất lượng của bất kỳ biến thể nào): chọn biến thể có p95 máy chậm dưới 400 ms (biên 20% so với 500 ms, vì máy thật khác nhau); nếu có nhiều biến thể thỏa thì chọn biến thể nhiều tầng hơn, rồi nhiều token hơn. Kết quả: **e5 cho phép so quyết định = 6 tầng, đã gộp, tối đa 64 token** (nhánh ghép dùng đúng e5 này). Các biến thể khác không được đánh giá chất lượng. Đánh đổi đã biết trước: bỏ 6 tầng cuối và cắt tin dài ở 64 token có thể làm giảm chất lượng; phép so quyết định sẽ cho biết.
 
+**Khớp Python và trình duyệt (điều kiện 4), 01/12/2026.** Embedding dùng để huấn luyện và đánh giá e5 được tính bằng **onnxruntime-web và @huggingface/tokenizers chạy trong Node** (`frontend/e2e/e5-core.mjs`, `e5-embed.mjs`), cùng mã và cùng tệp WebAssembly với trình duyệt; khung đo Python gọi qua tiến trình con, có bộ nhớ đệm. Đối chiếu Chrome và Node trên 200 câu với cấu hình đã chốt (6 tầng, gộp, 64 token): **200/200 câu trùng từng bit** (`BENCH_PARITY=1 node e2e/e5-bench.mjs`). Bộ tách token trùng Python 100% (sau NFKC). Phần còn lại của điều kiện 4 (lớp phân loại tính bằng TypeScript so với Python, lệch không quá 1e-3) kiểm khi xuất model nếu e5 được chọn. Lưu ý: lần thăm dò ở trên dùng onnxruntime Python, 12 tầng, 128 token; phép so quyết định dùng bộ mã hóa này.
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.

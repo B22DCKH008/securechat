@@ -170,24 +170,47 @@ class EncoderLR:
 
 
 _E5 = {}
+# Cấu hình e5 cho phép so quyết định, chốt theo tốc độ trước khi xem chất lượng (model_card.md mục 7.4).
+E5_MODEL = "model_int8_L6_fused.onnx"
+E5_MAXLEN = 64
 
 
 def e5_encoder():
-    """Bộ mã hóa e5-small đã cắt từ vựng và nén int8 (scripts/e5_prepare.py), có bộ nhớ đệm theo văn bản."""
+    """Embedding e5 tính bằng onnxruntime-web + @huggingface/tokenizers trong NODE (frontend/e2e/e5-embed.mjs): cùng mã, cùng
+    WebAssembly với trình duyệt (đã kiểm: trùng từng bit với Chrome). Không dùng onnxruntime của Python, vì nén int8 động cho
+    kết quả khác giữa bản C++ và bản WebAssembly. Có bộ nhớ đệm trên đĩa theo SHA-1 của văn bản."""
     if "encode" not in _E5:
-        import importlib.util
-        sp = importlib.util.spec_from_file_location("e5_prepare", ROOT / "scripts" / "e5_prepare.py")
-        mod = importlib.util.module_from_spec(sp)
-        sp.loader.exec_module(mod)
-        out = ROOT / "models" / "e5_work" / "out"
-        enc = mod.Encoder(out / "model_int8.onnx", out / "tokenizer.json", threads=4)
+        import hashlib as _h
+        import subprocess
+        import tempfile
+        out_dir = ROOT / "models" / "e5_work" / "out"
+        script = ROOT.parent / "frontend" / "e2e" / "e5-embed.mjs"
+        cache_path = ROOT / "models" / "e5_work" / "cache" / f"{E5_MODEL}_{E5_MAXLEN}.npz"
         cache: dict[str, np.ndarray] = {}
+        if cache_path.exists():
+            z = np.load(cache_path)
+            cache = dict(zip(z["keys"].tolist(), z["vecs"]))
+
+        def key(t: str) -> str:
+            return _h.sha1(t.encode("utf-8")).hexdigest()
 
         def encode(texts: list[str]) -> np.ndarray:
-            missing = [t for t in dict.fromkeys(texts) if t not in cache]
+            missing = [t for t in dict.fromkeys(texts) if key(t) not in cache]
             if missing:
-                cache.update(zip(missing, enc.encode(missing)))
-            return np.vstack([cache[t] for t in texts])
+                with tempfile.TemporaryDirectory() as tmp:
+                    fin, fout = Path(tmp) / "in.json", Path(tmp) / "out.f32"
+                    fin.write_text(json.dumps(missing, ensure_ascii=False), encoding="utf-8")
+                    r = subprocess.run(["node", str(script), "--dir", str(out_dir), "--model", E5_MODEL, "--maxlen", str(E5_MAXLEN),
+                                        "--in", str(fin), "--out", str(fout)], capture_output=True, text=True, encoding="utf-8")
+                    if r.returncode != 0:
+                        raise RuntimeError(f"e5-embed.mjs lỗi: {r.stderr[-2000:]}")
+                    n, d = map(int, r.stdout.strip().split()[-2:])
+                    vecs = np.fromfile(fout, dtype="<f4").reshape(n, d)
+                for t, v in zip(missing, vecs):
+                    cache[key(t)] = v
+                cache_path.parent.mkdir(parents=True, exist_ok=True)
+                np.savez(cache_path, keys=np.array(list(cache.keys())), vecs=np.stack(list(cache.values())))
+            return np.vstack([cache[key(t)] for t in texts]).astype(np.float64)
 
         _E5["encode"] = encode
     return _E5["encode"]

@@ -15,6 +15,7 @@ import { createServer } from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { coreSource, createNodeE5 } from './e5-core.mjs';
 
 const E5_DIR = resolve(process.env.E5_DIR ?? '../ml/models/e5_work/out');
 const ORT_DIR = resolve('node_modules/onnxruntime-web/dist');
@@ -30,40 +31,8 @@ const fx = JSON.parse(readFileSync(join(E5_DIR, 'parity_fixtures.json'), 'utf8')
 const pool = fx.tokenizer_cases.map((c) => c.text).filter((t) => t.trim().length > 0);
 const texts = Array.from({ length: N_TEXTS }, (_, i) => pool[Math.floor((i * pool.length) / N_TEXTS)]);
 
-// Lõi dùng chung cho Worker và luồng chính (đối chứng): chuẩn hóa NFKC + tách token + ONNX + mean pooling.
-const CORE = `
-import * as ort from '/ort/ort.wasm.min.mjs';
-import { Tokenizer } from '/tok/tokenizers.min.mjs';
-let tok, session;
-const big = (a) => BigInt64Array.from(a, (x) => BigInt(x));
-export async function init(tj, tc, bytes) {
-  ort.env.wasm.numThreads = 1;
-  ort.env.wasm.wasmPaths = '/ort/';
-  tok = new Tokenizer(tj, tc);
-  session = await ort.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ['wasm'] });
-}
-export async function embed(text) {
-  let ids = tok.encode('query: ' + text.normalize('NFKC')).ids;
-  if (ids.length > __MAXLEN__) ids = [...ids.slice(0, __MAXLEN__ - 1), 2];
-  const L = ids.length;
-  const feeds = { input_ids: new ort.Tensor('int64', big(ids), [1, L]), attention_mask: new ort.Tensor('int64', big(ids.map(() => 1)), [1, L]) };
-  if (session.inputNames.includes('token_type_ids')) feeds.token_type_ids = new ort.Tensor('int64', big(ids.map(() => 0)), [1, L]);
-  const h = (await session.run(feeds))[session.outputNames[0]].data;
-  const d = h.length / L, v = new Float32Array(d);
-  for (let t = 0; t < L; t++) for (let j = 0; j < d; j++) v[j] += h[t * d + j] / L;
-  return L;
-}
-export async function measure(texts) {
-  const t1 = performance.now();
-  await embed(texts[0]);
-  const firstCallMs = performance.now() - t1;
-  for (let i = 0; i < 3; i++) await embed(texts[i]);
-  const lat = [], lens = [];
-  for (const t of texts) { const s = performance.now(); lens.push(await embed(t)); lat.push(performance.now() - s); }
-  return { firstCallMs, lat, lens };
-}`;
+const CORE_SRC = coreSource(MAXLEN); // cùng mã với Node (e2e/e5-core.mjs)
 
-const CORE_SRC = CORE.replaceAll('__MAXLEN__', String(MAXLEN));
 
 const WORKER = `
 import { init, measure } from '/core.mjs';
@@ -85,6 +54,16 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>e5 bench</title><body>
   let longTasks = 0, longest = 0;
   new PerformanceObserver((l) => { for (const e of l.getEntries()) { longTasks++; longest = Math.max(longest, e.duration); } })
     .observe({ type: 'longtask', buffered: true });
+  window.embedAllMain = async (texts) => {
+    const [tj, tc, bytes] = await Promise.all([
+      fetch('/e5/tokenizer.json').then((r) => r.json()),
+      fetch('/e5/tokenizer_config.json').then((r) => r.json()),
+      fetch('/e5/' + window.MODEL).then((r) => r.arrayBuffer()),
+    ]);
+    const core = await import('/core.mjs');
+    await core.init(tj, tc, bytes);
+    return core.embedAll(texts);
+  };
   window.runBench = async (texts, mode) => {
     const t0 = performance.now();
     const [tj, tc, bytes] = await Promise.all([
@@ -162,7 +141,33 @@ async function run(label, { cpu, net, mode = 'worker' }) {
   return out;
 }
 
+async function parity() {
+  // Đối chiếu: embedding trong Chrome so với Node (cùng lõi), trên 200 câu của mẫu đối chiếu.
+  const pt = fx.embedding_cases.map((c) => c.text);
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(600_000);
+  await page.goto(BASE + '?m=' + encodeURIComponent(MODEL));
+  const chrome = await page.evaluate((t) => window.embedAllMain(t), pt);
+  await ctx.close();
+  const node = await createNodeE5({ dir: E5_DIR, model: MODEL, maxlen: MAXLEN });
+  let maxDiff = 0, identical = 0;
+  for (let i = 0; i < pt.length; i++) {
+    const v = (await node.embed(pt[i])).v;
+    let same = true;
+    for (let j = 0; j < v.length; j++) { const d = Math.abs(v[j] - chrome[i][j]); maxDiff = Math.max(maxDiff, d); if (d !== 0) same = false; }
+    if (same) identical++;
+  }
+  console.log(`đối chiếu Chrome và Node: ${identical}/${pt.length} câu trùng từng bit; lệch tối đa ${maxDiff.toExponential(2)}`);
+  return maxDiff;
+}
+
 try {
+  if (process.env.BENCH_PARITY === '1') {
+    const d = await parity();
+    console.log(d <= 1e-6 ? 'E5_BROWSER_PARITY_PASS' : 'E5_BROWSER_PARITY_FAIL');
+    process.exitCode = d <= 1e-6 ? 0 : 1;
+  } else {
   console.log(`model ${MODEL}, tối đa ${MAXLEN} token; tổng dung lượng tải: ${sizeMb.toFixed(1)} MB; ${N_TEXTS} câu đo`);
   const fast = await run('máy thường', { cpu: 1, net: false });
   const slow = QUICK ? { ...fast, loadSec: NaN, mainThreadLongTasks: 0 } : await run('CPU chậm 6 lần + mạng 9 Mbps', { cpu: 6, net: true });
@@ -176,6 +181,7 @@ try {
   console.log(`điều kiện 3 (p95 ≤ 500 ms ở CPU 6x, không tác vụ dài trên luồng chính): ${ok3 ? 'ĐẠT' : 'KHÔNG ĐẠT'}`);
   console.log(`điều kiện 5 (nạp lần đầu ≤ 45 s ở mạng 9 Mbps): ${ok5 ? 'ĐẠT' : 'KHÔNG ĐẠT'}`);
   console.log(ok3 && ok5 ? 'E5_BENCH_PASS' : 'E5_BENCH_FAIL');
+  }
 } finally {
   await browser.close();
   server.close();
