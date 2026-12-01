@@ -358,3 +358,14 @@ Số đo trên validation: recall chéo nguồn 0,288 tại FPR 0,96% (ngưỡng
 | `test_in`: tỉ lệ cảnh báo nhầm | 0,25% | **1,06%** (tăng khoảng 4 lần) |
 
 Số của model cũ lấy từ mục 3 của tài liệu này. **Đánh đổi cần nêu:** ngưỡng được chọn ở FPR 1% trên `val_cross` (khác nguồn), nên trong miền (`test_in`) model mới bắt nhiều hơn (0,604 lên 0,714) nhưng cảnh báo nhầm tăng từ 0,25% lên 1,06%; trên URL khác nguồn thì ngược lại, cảnh báo nhầm giảm (0,89% xuống 0,24%) và recall tăng gấp ba. Tiêu chí đạt của dự án cho model URL là recall không thấp hơn 0,90 tại FPR không quá 1% trên `test_cross` (mục 3): vẫn **xa** (0,298), còn mục tiêu trung gian 0,40 của vòng 3 cũng chưa đạt. Kết luận: cải thiện trên tập test **khớp với validation** (0,298 so với 0,288 chéo nguồn) và là khoảng ba lần so với bản cũ; vẫn **dưới mục tiêu 0,40**, nên `meetsBar` giữ `false`: model vẫn bỏ sót khoảng 70% URL phishing từ nguồn khác và giao diện không trình bày nó như bộ lọc đáng tin.
+
+### 7.10 Đo trên test v2: model Nấc 1 và nhánh tham khảo e5 (01/12/2026, ĐẶT TRƯỚC khi có test v2)
+
+Người thực hiện muốn biết trên test v2 giữa model đang dùng (`msg-29bd2d-90790e`, TF-IDF + LR Nấc 1) và e5 cái nào tốt hơn. Để đo mà không thành chọn theo test, đặt trước các điều kiện sau:
+
+- **Ba nhánh, mỗi nhánh đo đúng một lần:** (1) `msg-29bd2d-90790e` là model chính; (2) `msg-29bd2d-f60d69` là mốc cũ; (3) e5 là nhánh tham khảo.
+- **Cấu hình e5 cố định:** 6 tầng, gộp đồ thị, 64 token, int8, lớp phân loại LR huấn luyện trên **đúng dữ liệu train của model 90790e**, ngưỡng chọn trên validation với cùng mục tiêu precision 0,95. Không thử cấu hình khác sau khi thấy test v2.
+- **Quy tắc quyết định:** ứng dụng chỉ đổi sang e5 nếu e5 vượt model chính trên test v2 một cách rõ (khoảng tin cậy bootstrap theo nhóm của hiệu recall scam không chứa 0 **và** precision không thấp hơn) **và** đạt điều kiện kích thước, nạp lần đầu và độ trễ ở mục 7.3. Nếu không thì giữ model chính. Số của e5 chỉ báo cáo thêm, không dùng để chọn lại cấu hình.
+- **Đọc kết quả có tính đến nhiều phép so sánh:** hai phép so (chính với mốc, e5 với chính); chênh nhỏ hơn khoảng tin cậy thì ghi "chưa kết luận được", không ghi "tốt hơn".
+- Người viết test v2 không được xem kết quả thí nghiệm, phân tích lỗi hay dữ liệu mới; tập test khóa bằng SHA-256 trước khi đo.
+- Kết quả validation của e5 trước đó (kém hơn Nấc 1 ở 8/8 lần chạy, `reports/nhay_vong3.json`) vẫn đúng và không đổi; test v2 là phép kiểm tra độc lập trên dữ liệu người khác viết.
