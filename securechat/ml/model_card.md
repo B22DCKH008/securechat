@@ -241,6 +241,8 @@ Quy tắc chốt (đặt trước khi xem chất lượng của bất kỳ biế
 
 **Khớp Python và trình duyệt (điều kiện 4), 01/12/2026.** Embedding dùng để huấn luyện và đánh giá e5 được tính bằng **onnxruntime-web và @huggingface/tokenizers chạy trong Node** (`frontend/e2e/e5-core.mjs`, `e5-embed.mjs`), cùng mã và cùng tệp WebAssembly với trình duyệt; khung đo Python gọi qua tiến trình con, có bộ nhớ đệm. Đối chiếu Chrome và Node trên 200 câu với cấu hình đã chốt (6 tầng, gộp, 64 token): **200/200 câu trùng từng bit** (`BENCH_PARITY=1 node e2e/e5-bench.mjs`). Bộ tách token trùng Python 100% (sau NFKC). Phần còn lại của điều kiện 4 (lớp phân loại tính bằng TypeScript so với Python, lệch không quá 1e-3) kiểm khi xuất model nếu e5 được chọn. Lưu ý: lần thăm dò ở trên dùng onnxruntime Python, 12 tầng, 128 token; phép so quyết định dùng bộ mã hóa này.
 
+**Điều kiện 2, 3, 5 với cấu hình đã chốt (6 tầng, gộp, 64 token), 01/12/2026.** Dung lượng tải 25,4 MB (điều kiện 2: đạt). Nạp lần đầu ở mạng 9 Mbps, RTT 60 ms: 23,6 giây (điều kiện 5: đạt). Độ trễ: máy thường p95 50 ms; máy chậm (luồng chính, CPU chậm 6 lần) p50 265 ms, p95 305 ms; khi Worker tự tải model như trong ứng dụng, CPU chậm 6 lần, luồng chính không có tác vụ dài nào (điều kiện 3: đạt). Ở lần đo mạng chậm, trang đo tải model ở luồng chính để giả lập mạng chắc chắn áp dụng, nên có 1 tác vụ dài 149 ms do cách đo. Còn lại: điều kiện 1 (chất lượng, phép so quyết định sau Bước D) và phần lớp phân loại của điều kiện 4 (khi xuất model).
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.

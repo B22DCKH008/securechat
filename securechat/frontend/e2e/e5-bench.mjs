@@ -40,7 +40,11 @@ self.onmessage = async (ev) => {
   try {
     const t0 = performance.now();
     const dec = new TextDecoder();
-    await init(JSON.parse(dec.decode(ev.data.tj)), JSON.parse(dec.decode(ev.data.tc)), ev.data.bytes);
+    let { tj, tc, bytes } = ev.data;
+    if (ev.data.fetchSelf) {  // như ứng dụng thật: Worker tự tải model, luồng chính không đụng tới dữ liệu
+      [tj, tc, bytes] = await Promise.all(['tokenizer.json', 'tokenizer_config.json', ev.data.model].map((f) => fetch('/e5/' + f).then((r) => r.arrayBuffer())));
+    }
+    await init(JSON.parse(dec.decode(tj)), JSON.parse(dec.decode(tc)), bytes);
     const initMs = performance.now() - t0;
     self.postMessage({ initMs, ...(await measure(ev.data.texts)) });
   } catch (e) { self.postMessage({ error: String((e && e.stack) || e) }); }
@@ -65,6 +69,16 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>e5 bench</title><body>
     return core.embedAll(texts);
   };
   window.runBench = async (texts, mode) => {
+    if (mode === 'worker-fetch') {
+      longTasks = 0; longest = 0;
+      const r = await new Promise((ok, fail) => {
+        const w = new Worker('/worker.mjs', { type: 'module' });
+        w.onmessage = (e) => ok(e.data);
+        w.onerror = (e) => fail(e.message || 'worker error');
+        w.postMessage({ texts, fetchSelf: true, model: window.MODEL });
+      });
+      return { downloadMs: 0, ...r, mainThreadLongTasks: longTasks, mainThreadLongestMs: longest };
+    }
     const t0 = performance.now();
     const [tj, tc, bytes] = await Promise.all([
       fetch('/e5/tokenizer.json').then((r) => r.arrayBuffer()),
@@ -176,7 +190,10 @@ try {
   console.log(`tỉ lệ chậm đi (Worker, CPU 6x so với thường): ${ratio.toFixed(1)}x; luồng chính đối chứng p95 ${slowMain.p95Ms} ms`);
   if (ratio < 2) console.log('CẢNH BÁO: giả lập CPU chậm có vẻ không áp dụng cho Worker: dùng số đối chứng trên luồng chính cho điều kiện 3.');
   const p95ForCriterion = ratio < 2 ? slowMain.p95Ms : slow.p95Ms;
-  const ok3 = p95ForCriterion <= 500 && slow.mainThreadLongTasks === 0 && fast.mainThreadLongTasks === 0;
+  // Tác vụ dài trên luồng chính: đo ở lần Worker tự tải model (như ứng dụng), CPU chậm 6 lần. Ở lần đo mạng chậm, trang đo tự tải
+  // ở luồng chính để giả lập mạng chắc chắn áp dụng, nên tác vụ dài ở lần đó là do cách đo, không phải do model.
+  const appLike = await run('như ứng dụng: Worker tự tải, CPU chậm 6 lần', { cpu: 6, net: false, mode: 'worker-fetch' });
+  const ok3 = p95ForCriterion <= 500 && appLike.mainThreadLongTasks === 0 && fast.mainThreadLongTasks === 0;
   const ok5 = slow.loadSec <= 45;
   console.log(`điều kiện 3 (p95 ≤ 500 ms ở CPU 6x, không tác vụ dài trên luồng chính): ${ok3 ? 'ĐẠT' : 'KHÔNG ĐẠT'}`);
   console.log(`điều kiện 5 (nạp lần đầu ≤ 45 s ở mạng 9 Mbps): ${ok5 ? 'ĐẠT' : 'KHÔNG ĐẠT'}`);
