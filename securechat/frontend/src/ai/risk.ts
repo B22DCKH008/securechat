@@ -17,6 +17,10 @@ export interface RiskAssessment {
   message: MessageAnalysis;
   urls: UrlAnalysis[];
   sensitive: SensitiveFinding[];
+  /** true khi có phần chưa kiểm tra được (model lỗi/quá hạn/chưa nạp), dù level là 'warn'. */
+  incomplete: boolean;
+  /** Số URL vượt giới hạn `maxUrls` nên không được phân tích. */
+  skippedUrls: number;
 }
 
 export interface AssessOptions {
@@ -32,7 +36,8 @@ export async function assessRisk(
   { outgoing, maxUrls = 5 }: AssessOptions,
 ): Promise<RiskAssessment> {
   const sensitive = outgoing ? checkSensitive(text) : [];
-  const urlList = extractUrls(text).slice(0, maxUrls);
+  const allUrls = extractUrls(text);
+  const urlList = allUrls.slice(0, maxUrls);
   const [message, urls] = await Promise.all([
     analyzer.analyzeMessage(text),
     Promise.all(urlList.map((u) => analyzer.analyzeUrl(u))),
@@ -44,5 +49,12 @@ export async function assessRisk(
     urls.some((u) => u.status === 'ok' && u.label === 'malicious');
   const unknown = message.status !== 'ok' || urls.some((u) => u.status !== 'ok');
 
-  return { level: warn ? 'warn' : unknown ? 'unknown' : 'none', message, urls, sensitive };
+  return {
+    level: warn ? 'warn' : unknown ? 'unknown' : 'none',
+    message,
+    urls,
+    sensitive,
+    incomplete: unknown,
+    skippedUrls: allUrls.length - urlList.length,
+  };
 }

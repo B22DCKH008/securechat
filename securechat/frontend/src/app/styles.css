@@ -3301,3 +3301,10 @@ button.danger-btn:hover {
   pointer-events: none;
   z-index: 5;
 }
+
+/* Dòng "chưa kiểm tra được" / "liên kết chưa được kiểm tra": nhỏ và mờ hơn cảnh báo thật */
+.bubble > .risk-notes .risk-info {
+  font-size: 0.62rem;
+  opacity: 0.55;
+  font-weight: 400;
+}

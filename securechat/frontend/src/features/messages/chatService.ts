@@ -794,6 +794,8 @@ export class ChatService extends Emitter<Events> {
         }
         const next: LocalMessage = { ...m, text, status: 'received', error: undefined };
         delete next.sealed;
+        // Mặc định "chưa xét" cho tới khi AI ghi kết quả: tin chưa xét không được trông như đã quét sạch.
+        if (analyzableText(text) !== null) next.risk = { level: 'unknown', pendingAt: Date.now() };
         await this.d.storage.putMessage(next);
         await this.d.crypto.confirmDecrypted?.(peer, bytes);
         if (!isReaction(text)) void this.sendReceipt(m.messageId!, 'delivered');
@@ -1033,6 +1035,8 @@ export class ChatService extends Emitter<Events> {
         ? { sealed: { ciphertext: m.ciphertext, protocolMeta: m.protocolMeta ?? {} } }
         : {}),
     };
+    if (text !== null && analyzableText(text) !== null)
+      local.risk = { level: 'unknown', pendingAt: Date.now() };
     await this.d.storage.putMessage(local);
     await this.unhide(m.conversationId);
     // Chỉ sau khi plaintext đã được lưu bền mới bỏ bản dự phòng trong mô-đun mã hóa.
@@ -1128,6 +1132,16 @@ export class ChatService extends Emitter<Events> {
       });
     } catch (e) {
       this.fail('ai', e);
+      // Phân tích lỗi: ghi rõ "chưa kiểm tra được" (bỏ mốc chờ) thay vì để trống như đã quét sạch.
+      await this.queue
+        .run(conversationId, async () => {
+          const cur = await this.d.storage.getMessage(id);
+          if (!cur || cur.risk?.pendingAt === undefined) return;
+          cur.risk = { ...cur.risk, level: 'unknown', pendingAt: undefined };
+          await this.d.storage.putMessage(cur);
+          this.emit('changed', { conversationId });
+        })
+        .catch(() => undefined);
     }
   }
 

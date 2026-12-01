@@ -64,6 +64,8 @@ export function toStoredRisk(r: RiskAssessment): StoredRisk {
     label: r.message.status === 'ok' ? r.message.label : undefined,
     badUrls: bad.length ? bad : undefined,
     modelVersion: r.message.status === 'ok' ? r.message.modelVersion : undefined,
+    unchecked: r.incomplete || undefined,
+    skippedUrls: r.skippedUrls || undefined,
   };
 }
 

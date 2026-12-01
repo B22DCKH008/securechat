@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LINKS_SKIPPED_TEXT,
+  PENDING_GRACE_MS,
   SENT_FLAGGED_TEXT,
   SENT_SENSITIVE_TEXT,
   UNCHECKED_TEXT,
@@ -15,6 +17,8 @@ const base = (over: Partial<RiskAssessment>): RiskAssessment => ({
   message: { status: 'ok', label: 'benign', confidence: 0.9, modelVersion: 'v', latencyMs: 1 },
   urls: [],
   sensitive: [],
+  incomplete: false,
+  skippedUrls: 0,
   ...over,
 });
 
@@ -42,11 +46,31 @@ describe('notesForStored (tin nhận)', () => {
     expect(n[0]!.text).toBe('Tin có chứa mật khẩu — đừng chia sẻ lại cho ai.');
     expect(n[0]!.text).not.toMatch(/lừa đảo/);
   });
-  it('tin đến chứa OTP => cảnh báo đỏ, kể cả khi model không chạy', () => {
+  it('tin đến chứa OTP => cảnh báo đỏ, kể cả khi model không chạy; dòng xám đứng sau', () => {
     const n = notesForStored({ level: 'unknown' }, 'otp 123456');
-    expect(n).toHaveLength(1);
+    expect(n).toHaveLength(2);
     expect(n[0]!.kind).toBe('danger');
     expect(n[0]!.text).toMatch(/OTP/);
+    expect(n[1]).toEqual({ kind: 'info', text: UNCHECKED_TEXT });
+  });
+  it('đã có cảnh báo khác mà model lỗi: vẫn có dòng "chưa kiểm tra được"', () => {
+    const n = notesForStored({
+      level: 'warn',
+      context: ['unknown_sender_request'],
+      unchecked: true,
+    });
+    expect(n.map((x) => x.text)).toContain(UNCHECKED_TEXT);
+  });
+  it('tin vừa đến chưa xét xong: chờ 3 giây rồi mới báo chưa kiểm tra được', () => {
+    const r = { level: 'unknown' as const, pendingAt: 1000 };
+    expect(notesForStored(r, 'xin chào', 1500)).toEqual([]);
+    expect(notesForStored(r, 'xin chào', 1000 + PENDING_GRACE_MS + 1)).toEqual([
+      { kind: 'info', text: UNCHECKED_TEXT },
+    ]);
+  });
+  it('tin có hơn 5 liên kết: báo một số liên kết chưa được kiểm tra', () => {
+    const n = notesForStored({ level: 'none', skippedUrls: 1 });
+    expect(n).toEqual([{ kind: 'info', text: LINKS_SKIPPED_TEXT }]);
   });
 });
 

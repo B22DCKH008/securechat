@@ -453,8 +453,12 @@ describe('AI trên tin nhận', () => {
     svc.on('error', errors);
     ws.fire('message', wsMessage(1));
     await settle();
-    expect((await storage.listMessages(CONV))[0]!.text).toBe('tin 1');
+    const m = (await storage.listMessages(CONV))[0]!;
+    expect(m.text).toBe('tin 1');
     expect(errors).toHaveBeenCalled();
+    // Lỗi phân tích: ghi rõ "chưa kiểm tra được", không để trống như tin đã quét sạch.
+    expect(m.risk).toMatchObject({ level: 'unknown' });
+    expect(m.risk?.pendingAt).toBeUndefined();
   });
 });
 
