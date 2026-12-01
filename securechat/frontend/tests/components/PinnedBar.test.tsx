@@ -56,13 +56,45 @@ describe('menu trên từng tin', () => {
   };
   const open = () => fireEvent.click(screen.getByRole('button', { name: 'Tùy chọn tin nhắn' }));
 
-  it('không truyền hàm xử lý thì không có menu', () => {
+  it('không truyền hàm xử lý thì menu chỉ có Sao chép (tin chữ)', () => {
     render(
       <ul>
         <MessageBubble m={base} />
       </ul>,
     );
-    expect(screen.queryByRole('button', { name: 'Tùy chọn tin nhắn' })).toBeNull();
+    open();
+    expect(screen.getByRole('menuitem', { name: 'Sao chép' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Ghim tin|Xóa/ })).toBeNull();
+  });
+
+  it('Sao chép đưa đúng nội dung tin vào bộ nhớ tạm', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    render(
+      <ul>
+        <MessageBubble m={base} />
+      </ul>,
+    );
+    open();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sao chép' }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(base.text));
+    expect(await screen.findByText('Đã sao chép')).toBeTruthy();
+  });
+
+  it('tin không đọc được thì không có mục Sao chép', () => {
+    render(
+      <ul>
+        <MessageBubble
+          m={{ ...base, text: null, status: 'undecryptable', error: 'lỗi' }}
+          onDelete={() => {}}
+        />
+      </ul>,
+    );
+    open();
+    expect(screen.queryByRole('menuitem', { name: 'Sao chép' })).toBeNull();
   });
 
   it('Ghim tin và Xóa ở phía tôi gọi đúng hàm với id của tin', () => {

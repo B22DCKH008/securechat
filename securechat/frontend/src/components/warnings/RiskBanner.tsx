@@ -1,7 +1,14 @@
+import { useEffect, useState } from 'react';
 import { useSettings } from '../../app/settings';
 import type { StoredRisk } from '../../storage';
 import { Icon } from '../ui/Icon';
-import { CONTEXT_TEXT, notesForSent, notesForStored, type RiskNote } from './riskText';
+import {
+  CONTEXT_TEXT,
+  PENDING_GRACE_MS,
+  notesForSent,
+  notesForStored,
+  type RiskNote,
+} from './riskText';
 
 /**
  * Tin của mình: MỘT dòng chữ nhỏ, mờ, nằm NGOÀI bong bóng (ngay dưới), các ý nối bằng " · ".
@@ -29,6 +36,16 @@ export function SentRiskNote({ risk, text }: { risk?: StoredRisk; text?: string 
  */
 export function useReceivedNotes(risk?: StoredRisk, text?: string | null) {
   const enabled = useSettings((s) => s.aiEnabled);
+  // Tin vừa đến: sau PENDING_GRACE_MS mà vẫn chưa xét xong thì vẽ lại để hiện "chưa kiểm tra được".
+  const [, tick] = useState(0);
+  const pendingAt = risk?.pendingAt;
+  useEffect(() => {
+    if (pendingAt === undefined) return;
+    const left = PENDING_GRACE_MS - (Date.now() - pendingAt);
+    if (left <= 0) return;
+    const t = setTimeout(() => tick((n) => n + 1), left + 20);
+    return () => clearTimeout(t);
+  }, [pendingAt]);
   const notes = enabled ? notesForStored(risk, text) : [];
   const contextTexts = new Set((risk?.context ?? []).map((f) => CONTEXT_TEXT[f]));
   return {

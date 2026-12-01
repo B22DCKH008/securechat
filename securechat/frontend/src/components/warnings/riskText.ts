@@ -20,6 +20,9 @@ const LABEL_VI: Record<string, string> = {
 
 /** Không nhắc "AI" (người dùng chỉ thấy "Chế độ cảnh báo") và không bao giờ nói "an toàn". */
 export const UNCHECKED_TEXT = 'Chưa kiểm tra được tin này';
+export const LINKS_SKIPPED_TEXT = 'Một số liên kết chưa được kiểm tra';
+/** Tin vừa đến: chờ chừng này ms cho AI xét xong rồi mới báo "chưa kiểm tra được" (tránh nháy dòng chữ). */
+export const PENDING_GRACE_MS = 3000;
 
 /** Câu cảnh báo cho từng cờ ngữ cảnh người gửi (ai/context/context.ts). */
 export const CONTEXT_TEXT: Record<string, string> = {
@@ -35,7 +38,11 @@ export const CONTEXT_TEXT: Record<string, string> = {
  * Cho tin ĐÃ nhận: kết quả model đã lưu (StoredRisk) + luật dữ liệu nhạy cảm chạy lại trên chữ
  * (regex, rẻ; nên cả tin cũ nhận lúc chưa có luật này cũng được cảnh báo).
  */
-export function notesForStored(r: StoredRisk | undefined, text?: string | null): RiskNote[] {
+export function notesForStored(
+  r: StoredRisk | undefined,
+  text?: string | null,
+  now: number = Date.now(),
+): RiskNote[] {
   const notes: RiskNote[] = [];
   for (const f of r?.context ?? []) {
     if (CONTEXT_TEXT[f]) notes.push({ kind: 'danger', text: CONTEXT_TEXT[f] });
@@ -60,9 +67,12 @@ export function notesForStored(r: StoredRisk | undefined, text?: string | null):
       kind: 'danger',
       text: 'Có liên kết đáng ngờ — đừng bấm nếu chưa chắc chắn.',
     });
-  if (r.level === 'unknown' && notes.length === 0) {
+  // Các dòng xám đứng SAU cảnh báo thật; luôn hiện khi có phần chưa kiểm tra, kể cả đã có cảnh báo khác.
+  const waiting = r.pendingAt !== undefined && now - r.pendingAt < PENDING_GRACE_MS;
+  if ((r.level === 'unknown' || r.unchecked) && !waiting) {
     notes.push({ kind: 'info', text: UNCHECKED_TEXT });
   }
+  if (r.skippedUrls) notes.push({ kind: 'info', text: LINKS_SKIPPED_TEXT });
   return notes;
 }
 

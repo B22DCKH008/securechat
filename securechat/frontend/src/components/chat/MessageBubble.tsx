@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { analyzableText, parseContent, type ReactionOp } from '../../features/messages/content';
 import type { ReactionSummary } from '../../features/messages/timeline';
 import type { LocalMessage, MessageStatus } from '../../storage';
@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import { ActionMenu } from '../ui/ActionMenu';
 import { avatarClass } from '../ui/peer';
 import { clockTime, fullDateTime } from '../../lib/dates';
+import { copyText } from '../../lib/clipboard';
 
 const STATUS_VI: Partial<Record<MessageStatus, string>> = {
   sending: 'Đang gửi…',
@@ -79,6 +80,16 @@ export function MessageBubble({
     m.text === null ? null : analyzableText(m.text),
   );
   const [riskOpen, setRiskOpen] = useState(false);
+  // Chỉ tin chữ mới sao chép được (tin file/ảnh và tin chưa đọc được thì không).
+  const parsed = m.text !== null ? parseContent(m.text) : null;
+  const copyable = parsed?.type === 'text' ? parsed.text : null;
+  // Dòng nhỏ "Đã sao chép" hiện 1,5 giây sau khi bấm.
+  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
   // Tin đang bị giữ vì khóa của người gửi đổi: thử lại vô ích cho đến khi bấm "tin cậy khóa mới".
   const held = !mine && m.status === 'undecryptable' && /Mã an toàn.*thay đổi/.test(m.error ?? '');
   // Tin mã hóa cho một bộ khóa khác của chính mình: bộ khóa trước khi xóa dữ liệu, hoặc bộ khóa của
@@ -90,6 +101,11 @@ export function MessageBubble({
   return (
     <li id={`msg-${m.id}`} className={`bubble-row ${mine ? 'mine' : 'theirs'}`}>
       <div className="bubble-stack">
+        {copied && (
+          <span className="copied-tip" role="status">
+            {copied === 'ok' ? 'Đã sao chép' : 'Không sao chép được'}
+          </span>
+        )}
         <div className={`bubble ${m.status === 'undecryptable' ? 'bubble-broken' : ''}`}>
           <div className="bubble-content">
             {senderName && (
@@ -121,11 +137,21 @@ export function MessageBubble({
             onToggle={() => setRiskOpen((v) => !v)}
           />
         )}
-        {(onTogglePin || onDelete) && (
+        {(onTogglePin || onDelete || copyable !== null) && (
           <ActionMenu
             className="msg-action"
             label="Tùy chọn tin nhắn"
             items={[
+              ...(copyable !== null
+                ? [
+                    {
+                      label: 'Sao chép',
+                      icon: 'copy' as const,
+                      onSelect: () =>
+                        void copyText(copyable).then((ok) => setCopied(ok ? 'ok' : 'fail')),
+                    },
+                  ]
+                : []),
               ...(onTogglePin && m.text !== null
                 ? [
                     {

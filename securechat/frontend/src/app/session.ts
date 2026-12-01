@@ -113,12 +113,24 @@ export async function startSession(
     keys.state = next;
     for (const l of keyListeners) l(next);
   };
-  const publish = async () => {
-    try {
-      await publishOnce();
-    } catch (e) {
-      console.warn('[session] không công bố được khóa:', (e as Error).message);
-    }
+  // Gộp các lần công bố chồng nhau, và (maxAgeMs > 0) bỏ qua nếu vừa công bố xong: lúc khởi động
+  // `await publish()` và sự kiện ws "open" đến sát nhau, mỗi lần là một yêu cầu /v1/keys/status.
+  let publishing: Promise<void> | null = null;
+  let publishedAt = 0;
+  const publish = (maxAgeMs = 0): Promise<void> => {
+    if (publishing) return publishing;
+    if (maxAgeMs > 0 && Date.now() - publishedAt < maxAgeMs) return Promise.resolve();
+    publishing = (async () => {
+      try {
+        await publishOnce();
+        publishedAt = Date.now();
+      } catch (e) {
+        console.warn('[session] không công bố được khóa:', (e as Error).message);
+      } finally {
+        publishing = null;
+      }
+    })();
+    return publishing;
   };
   await publish();
 
@@ -155,7 +167,7 @@ export async function startSession(
   });
   const offOpen = ws.on('open', () => {
     crypto.recheckIdentities?.();
-    void publish(); // bổ sung prekey đã bị người khác dùng
+    void publish(10_000); // bổ sung prekey đã bị người khác dùng (vừa công bố xong thì bỏ qua)
   });
   const refill = setInterval(() => void publish(), 10 * 60_000);
   await chat.start();

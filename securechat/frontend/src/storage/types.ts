@@ -21,6 +21,12 @@ export interface StoredRisk {
   modelVersion?: string;
   /** Cờ ngữ cảnh người gửi (xem ai/context/context.ts): người chưa quen nhắn lần đầu, người vừa đổi khóa... */
   context?: string[];
+  /** Có phần chưa kiểm tra được (model lỗi/quá hạn/chưa nạp) dù đã có cảnh báo khác. */
+  unchecked?: boolean;
+  /** Số liên kết vượt giới hạn nên không được kiểm tra. */
+  skippedUrls?: number;
+  /** Tin vừa đến, AI chưa xét xong (mốc thời gian, ms). Có mốc này thì chưa vội báo "chưa kiểm tra". */
+  pendingAt?: number;
 }
 
 export interface LocalMessage {

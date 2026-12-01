@@ -183,6 +183,29 @@ describe('assessRisk', () => {
       'none',
     );
   });
+  it('hơn 5 liên kết: link thừa không được kiểm tra và được báo lại', async () => {
+    const text = 'a.top b.top c.top d.top e.top f.top'
+      .split(' ')
+      .map((d) => `https://${d}/x`)
+      .join(' ');
+    const r = await assessRisk(analyzerWith({}), text, { outgoing: false });
+    expect(r.urls).toHaveLength(5);
+    expect(r.skippedUrls).toBe(1);
+  });
+  it('model lỗi nhưng đã có cảnh báo khác: incomplete vẫn true', async () => {
+    const r = await assessRisk(
+      analyzerWith({
+        analyzeUrl: async () => okUrl('malicious'),
+        analyzeMessage: async () => {
+          throw new ModelNotLoadedError('x');
+        },
+      }),
+      'vào https://a.top/x',
+      { outgoing: false },
+    );
+    expect(r.level).toBe('warn');
+    expect(r.incomplete).toBe(true);
+  });
   it('nhãn scam => warn', async () => {
     const r = await assessRisk(analyzerWith({ analyzeMessage: async () => okMsg('scam') }), 'x', {
       outgoing: false,

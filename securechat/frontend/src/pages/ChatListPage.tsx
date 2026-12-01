@@ -74,6 +74,8 @@ export function ChatListPage({ session }: { session: Session }) {
   const online = useOnlinePeers(
     api,
     convs.filter((c) => !c.left).map((c) => c.id),
+    // Bị xóa khỏi nhóm mà chưa kịp biết: tải lại danh sách để nhóm được đánh dấu "đã rời".
+    () => void session.chat.refreshConversations().catch(() => undefined),
   );
   const summaries = useConversationSummaries(
     session.chat,
@@ -137,7 +139,8 @@ export function ChatListPage({ session }: { session: Session }) {
   );
 
   useEffect(() => {
-    void session.chat.refreshConversations().catch(() => undefined);
+    // Lúc khởi động ChatService vừa tải danh sách: dùng lại thay vì hỏi server thêm lần nữa.
+    void session.chat.refreshConversations(3000).catch(() => undefined);
   }, [session]);
 
   const me = session.user.userId;
