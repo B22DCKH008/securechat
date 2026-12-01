@@ -185,6 +185,14 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 - **Đợt 2 (có điều kiện):** chỉ sinh thêm dữ liệu đợt 2 nếu đợt 1 được giữ. Khi đó so "cũ", "cũ cộng đợt 1" và "cũ cộng đợt 1 và 2" (đường cong học). Giữ đợt 2 nếu so với "cũ cộng đợt 1" thỏa (a) với ngưỡng +0,02 (thay vì +0,03) và thỏa (b), (c), (d). Không đạt thì dừng ở đợt 1 và không sinh thêm.
 - **Cam kết báo cáo kết quả âm tính:** nếu dữ liệu mới không giúp (không đạt (a)-(d)), báo cáo nêu rõ kết quả đó, không giấu, kèm các giải thích có thể và cách kiểm tra từng giải thích: (1) validation tổng hợp đã bão hòa (kiểm tra bằng hạng mục `val_synthetic` của model cũ đã cao sẵn); (2) mô hình túi n-gram không còn dung lượng để học thêm (kiểm tra bằng đường cong học phẳng); (3) dữ liệu mới thiếu đa dạng (kiểm tra bằng số nhóm và độ trùng cụm mở đầu); (4) lệch miền giữa chat tổng hợp và chat thật, không đo được trên validation (hạn chế ở 7.2). Khi đó giữ pool cũ, ghi rõ lý do vào đoạn hạn chế của báo cáo và không sinh đợt 2.
 
+**Sửa đổi ngày 01/12/2026, trước khi có dữ liệu mới (thay cho (a), (b), (d) ở trên; (c) giữ nguyên).** Lý do: chạy thử khung đo (`scripts/message_vong3_eval.py`, chế độ kiểm tra bằng dữ liệu cũ) cho thấy phần tổng hợp của validation hiện có đã bão hòa: recall `scam` 0,981 trên 53 tin, nên (a) không thể đạt trên phần này (trần +0,019) và mọi cải thiện bị pha loãng. Đồng thời, chỉ bỏ 8 nhóm khỏi train đã làm tỉ lệ cảnh báo nhầm dao động 0,022, tức ngưỡng của (d) nằm trong mức dao động ngẫu nhiên. Chưa có kết quả nào trên dữ liệu mới khi sửa.
+
+- (a') Recall `scam` đo **chỉ trên các nhóm mới rơi vào validation** (nhóm tổng hợp mới, không nhánh nào được huấn luyện trên chúng) tăng từ +0,03 trở lên. Đây là phép đo khả năng khái quát sang kịch bản chưa thấy, đúng thứ dữ liệu mới cần cải thiện.
+- (b') Bootstrap ghép cặp theo nhóm (500 lần) trên cùng các nhóm mới đó: chênh lệch dương ở ít nhất 90% số lần.
+- (d') Tỉ lệ `benign` bị cảnh báo nhầm trên toàn bộ phần tổng hợp: **chỉ loại** khi bootstrap ghép cặp theo nhóm cho thấy mức tăng vượt 0,02 ở ít nhất 90% số lần (có bằng chứng rõ), thay vì so một con số.
+- Đợt 2 dùng cùng cách đo, ngưỡng +0,02 cho (a').
+- Hạn chế không đổi: nhóm mới cùng một bộ sinh dữ liệu với dữ liệu huấn luyện mới nên vẫn lạc quan hơn chat thật (mục 7.2).
+
 ### 7.4 Tin nhắn Nấc 2 (multilingual-e5-small)
 
 - Bộ mã hóa multilingual-e5-small (ONNX) cộng lớp phân loại hồi quy logistic huấn luyện trên embedding. Dùng đúng dữ liệu huấn luyện của phương án tốt nhất ở 7.3 để so sánh công bằng.

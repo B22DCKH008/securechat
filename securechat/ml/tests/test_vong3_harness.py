@@ -79,11 +79,36 @@ def test_bootstrap_ghep_cap():
     assert better["mean"] == 1 and better["p_positive"] == 1
 
 
-def test_verdict_dung_tieu_chi():
-    base = {"synthetic": {"scam_recall": 0.80, "benign_fpr": 0.10}, "real": {"pr_auc": 0.99, "scam_recall": 0.95}}
-    good = {"synthetic": {"scam_recall": 0.84, "benign_fpr": 0.11}, "real": {"pr_auc": 0.988, "scam_recall": 0.94}}
-    crit = {"min_delta": 0.03, "p_positive": 0.9, "pr_auc_real_drop": 0.005, "scam_real_drop": 0.02, "fpr_increase": 0.02}
-    v = vong3.verdict(base, good, {"p_positive": 0.95}, crit)
+CRIT = {"min_delta": 0.03, "p_positive": 0.9, "pr_auc_real_drop": 0.005, "scam_real_drop": 0.02, "fpr_increase": 0.02}
+BASE = {"synthetic": {"scam_recall": 0.98, "benign_fpr": 0.10}, "synthetic_new": {"scam_recall": 0.70, "scam_n": 100},
+        "real": {"pr_auc": 0.99, "scam_recall": 0.95}}
+
+
+def test_verdict_ban_sua_do_tren_nhom_moi():
+    good = {"synthetic": {"scam_recall": 0.98, "benign_fpr": 0.13}, "synthetic_new": {"scam_recall": 0.75, "scam_n": 100},
+            "real": {"pr_auc": 0.988, "scam_recall": 0.94}}
+    # phần tổng hợp chung đứng yên (bão hòa) nhưng nhóm mới tăng +0,05 => đạt (a'); FPR tăng 0,03 nhưng bootstrap chưa chắc => đạt (d')
+    v = vong3.verdict(BASE, good, {"p_positive": 0.95}, {"p_exceed": 0.5}, CRIT)
+    assert v["a_scam_recall_gain_new"] and v["b_bootstrap_new"] and v["c_real_no_regression"] and v["d_fpr_no_clear_increase"]
     assert v["ALL_PASS"]
+    # FPR tăng rõ (>0,02 ở 95% số lần bootstrap) => loại
+    assert not vong3.verdict(BASE, good, {"p_positive": 0.95}, {"p_exceed": 0.95}, CRIT)["ALL_PASS"]
     bad_real = {**good, "real": {"pr_auc": 0.98, "scam_recall": 0.95}}
-    assert not vong3.verdict(base, bad_real, {"p_positive": 0.95}, crit)["c_real_no_regression"]
+    assert not vong3.verdict(BASE, bad_real, {"p_positive": 0.95}, {"p_exceed": 0.0}, CRIT)["c_real_no_regression"]
+
+
+def test_verdict_khong_co_nhom_moi_thi_khong_dat():
+    none_new = {**BASE, "synthetic_new": {"scam_recall": float("nan"), "scam_n": 0}}
+    v = vong3.verdict(none_new, none_new, {"p_positive": 0.0}, {"p_exceed": 0.0}, CRIT)
+    assert not v["has_new_val_groups"] and not v["ALL_PASS"]
+
+
+def test_bootstrap_ty_le_vuot_nguong():
+    g = np.repeat(np.arange(20), 5)
+    mask = np.ones(100, dtype=bool)
+    a = np.zeros(100, dtype=bool)
+    b = np.zeros(100, dtype=bool); b[::10] = True  # tăng 0,10 ở mọi nhóm
+    r = vong3.paired_bootstrap_scam(a, b, g, mask, 200, 0, exceed=0.02)
+    assert r["p_exceed"] == 1.0
+    empty = vong3.paired_bootstrap_scam(a[:0], b[:0], g[:0], mask[:0], 50, 0, exceed=0.02)
+    assert empty["n_boot"] == 0 and empty["p_exceed"] == 0.0

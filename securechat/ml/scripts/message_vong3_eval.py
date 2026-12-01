@@ -18,11 +18,12 @@ CÁCH CHIA (đúng mục 7.3):
 NHÁNH (arm): `--arm TÊN=MÔ_HÌNH:BỘ1,BỘ2` với MÔ_HÌNH là một khóa trong ARMS (hiện có `tfidf_lr`: cấu hình của model đang dùng), BỘ là tên
 các bộ dữ liệu mới (`--new-set TÊN=đường_dẫn_hoặc_glob`). Nhánh đầu tiên là mốc để so; mọi nhánh sau được so với mốc.
 
-CHỈ SỐ (mục 7.3), ngưỡng của MỖI nhánh chọn trên toàn bộ validation chung với precision của nhóm rủi ro >= 0,95:
-  (a) recall `scam` trên val_synthetic tăng >= `--min-delta` (mặc định 0,03)
-  (b) bootstrap ghép cặp theo nhóm (500 lần) cho chênh lệch dương ở >= `--p-positive` (mặc định 0,90) số lần
-  (c) val_real không thoái lui: PR-AUC real giảm <= 0,005 và recall `scam` real giảm <= 0,02
-  (d) tỉ lệ `benign` bị cảnh báo nhầm trên val_synthetic không tăng quá 0,02
+CHỈ SỐ (mục 7.3, bản sửa ngày 01/12/2026), ngưỡng của MỖI nhánh chọn trên toàn bộ validation chung với precision của nhóm
+rủi ro >= 0,95:
+  (a') recall `scam` CHỈ trên các nhóm mới rơi vào validation tăng >= `--min-delta` (mặc định 0,03)
+  (b') bootstrap ghép cặp theo nhóm (500 lần) trên cùng các nhóm mới: chênh lệch dương ở >= `--p-positive` (mặc định 0,90) số lần
+  (c)  val_real không thoái lui: PR-AUC real giảm <= 0,005 và recall `scam` real giảm <= 0,02
+  (d') cảnh báo nhầm `benign` trên toàn bộ phần tổng hợp: chỉ loại khi bootstrap cho thấy mức tăng > 0,02 ở >= 90% số lần
 
 Chạy từ ml/ với .venv đang bật, ví dụ (Bước D, sau khi có dữ liệu mới):
   python -X utf8 scripts/message_vong3_eval.py --tag buoc_d \\
@@ -165,8 +166,10 @@ def arm_metrics(P: np.ndarray, val: pd.DataFrame, target_precision: float, risky
     th = threshold_for_precision(y, s, target_precision)
     flag = s >= th["threshold"]
     out = {"threshold": th["threshold"], "threshold_reached": bool(th["reached"]), "val_precision": th["val_precision"], "val_recall": th["val_recall"]}
-    for src in ("real", "synthetic"):
-        m = (val["source"] == src).to_numpy()
+    is_new = (val["new_set"] != "").to_numpy()
+    for src, m in (("real", (val["source"] == "real").to_numpy()),
+                   ("synthetic", (val["source"] == "synthetic").to_numpy()),
+                   ("synthetic_new", (val["source"] == "synthetic").to_numpy() & is_new)):
         scam = m & (val["label"] == "scam").to_numpy()
         ben = m & (val["label"] == "benign").to_numpy()
         ysrc = y[m]
@@ -181,13 +184,15 @@ def arm_metrics(P: np.ndarray, val: pd.DataFrame, target_precision: float, risky
 
 
 def paired_bootstrap_scam(flag_a: np.ndarray, flag_b: np.ndarray, groups: np.ndarray, is_scam: np.ndarray,
-                          n: int, seed: int) -> dict:
-    """Chênh lệch recall `scam` (B trừ A) khi lấy mẫu lại THEO NHÓM; hai nhánh dùng chung các mẫu nên là phép so ghép cặp."""
+                          n: int, seed: int, exceed: float | None = None) -> dict:
+    """Chênh lệch tỉ lệ cờ (B trừ A) trên các dòng của mặt nạ `is_scam` (dùng được cho mặt nạ bất kỳ, vd. dòng benign để đo
+    cảnh báo nhầm) khi lấy mẫu lại THEO NHÓM; hai nhánh dùng chung các mẫu nên là phép so ghép cặp.
+    `exceed`: nếu có, trả thêm `p_exceed` = tỉ lệ số lần chênh lệch lớn hơn `exceed`."""
     rng = np.random.default_rng(seed)
     ug = np.unique(groups)
     idx_by_g = [np.where(groups == g)[0] for g in ug]
     deltas = []
-    for _ in range(n):
+    for _ in range(n if len(ug) else 0):  # không có nhóm nào: trả kết quả rỗng thay vì lỗi
         pick = rng.integers(0, len(ug), len(ug))
         rows = np.concatenate([idx_by_g[i] for i in pick])
         sc = rows[is_scam[rows]]
@@ -195,22 +200,30 @@ def paired_bootstrap_scam(flag_a: np.ndarray, flag_b: np.ndarray, groups: np.nda
             continue
         deltas.append(flag_b[sc].mean() - flag_a[sc].mean())
     d = np.array(deltas)
-    return {"n_boot": int(len(d)), "mean": float(d.mean()), "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))],
-            "p_positive": float((d > 0).mean()), "n_groups": int(len(ug))}
+    if len(d) == 0:
+        out = {"n_boot": 0, "mean": float("nan"), "ci95": [float("nan"), float("nan")], "p_positive": 0.0, "n_groups": int(len(ug))}
+    else:
+        out = {"n_boot": int(len(d)), "mean": float(d.mean()), "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))],
+               "p_positive": float((d > 0).mean()), "n_groups": int(len(ug))}
+    if exceed is not None:
+        out["p_exceed"] = float((d > exceed).mean()) if len(d) else 0.0
+    return out
 
 
-def verdict(base: dict, cand: dict, boot: dict, crit: dict) -> dict:
-    d_scam = cand["synthetic"]["scam_recall"] - base["synthetic"]["scam_recall"]
+def verdict(base: dict, cand: dict, boot_new: dict, boot_fpr: dict, crit: dict) -> dict:
+    """Tiêu chí bản sửa 01/12/2026: (a')(b') trên nhóm mới của validation, (c) như cũ, (d') theo bootstrap."""
+    has_new = cand["synthetic_new"]["scam_n"] > 0
+    d_scam_new = (cand["synthetic_new"]["scam_recall"] - base["synthetic_new"]["scam_recall"]) if has_new else float("nan")
     d_pr_real = cand["real"]["pr_auc"] - base["real"]["pr_auc"]
     d_scam_real = cand["real"]["scam_recall"] - base["real"]["scam_recall"]
     d_fpr = cand["synthetic"]["benign_fpr"] - base["synthetic"]["benign_fpr"]
-    a = d_scam >= crit["min_delta"]
-    b = boot["p_positive"] >= crit["p_positive"]
-    c = (d_pr_real >= -crit["pr_auc_real_drop"]) and (d_scam_real >= -crit["scam_real_drop"])
-    d = d_fpr <= crit["fpr_increase"]
-    return {"delta_scam_recall_synthetic": d_scam, "delta_pr_auc_real": d_pr_real, "delta_scam_recall_real": d_scam_real,
-            "delta_benign_fpr_synthetic": d_fpr, "a_scam_recall_gain": bool(a), "b_bootstrap": bool(b),
-            "c_real_no_regression": bool(c), "d_fpr_ok": bool(d), "ALL_PASS": bool(a and b and c and d)}
+    a = bool(has_new and d_scam_new >= crit["min_delta"])
+    b = bool(has_new and boot_new["p_positive"] >= crit["p_positive"])
+    c = bool((d_pr_real >= -crit["pr_auc_real_drop"]) and (d_scam_real >= -crit["scam_real_drop"]))
+    d = bool(boot_fpr.get("p_exceed", 0.0) < crit["p_positive"])
+    return {"delta_scam_recall_synthetic_new": d_scam_new, "delta_pr_auc_real": d_pr_real, "delta_scam_recall_real": d_scam_real,
+            "delta_benign_fpr_synthetic": d_fpr, "has_new_val_groups": bool(has_new), "a_scam_recall_gain_new": a,
+            "b_bootstrap_new": b, "c_real_no_regression": c, "d_fpr_no_clear_increase": d, "ALL_PASS": bool(a and b and c and d)}
 
 
 # ---------------------------------------------------------------- chạy
@@ -298,18 +311,29 @@ def main() -> None:
     base = names[0]
     comparisons = {}
     is_scam = (val["label"] == "scam").to_numpy()
+    is_benign = (val["label"] == "benign").to_numpy()
+    new_mask = synth_mask & (val["new_set"] != "").to_numpy()
+    if not new_mask.any():
+        print("CẢNH BÁO: không có nhóm mới nào trong validation, nên (a') và (b') không đo được (tính là KHÔNG ĐẠT).", flush=True)
+    groups_all = val["group_id"].to_numpy()
     for other in names[1:]:
-        boot = paired_bootstrap_scam(flags[base][synth_mask], flags[other][synth_mask], val.loc[synth_mask, "group_id"].to_numpy(),
-                                     is_scam[synth_mask], args.n_boot, seed)
-        comparisons[f"{other}_vs_{base}"] = {"bootstrap_scam_recall_synthetic": boot, "criteria": verdict(results[base], results[other], boot, crit)}
-        v = comparisons[f"{other}_vs_{base}"]["criteria"]
-        print(f"{other} so với {base}: Δscam-recall(synthetic) {v['delta_scam_recall_synthetic']:+.3f} (bootstrap P>0 = {boot['p_positive']:.2f}); "
-              f"Δ PR-AUC real {v['delta_pr_auc_real']:+.4f}; Δ scam-recall real {v['delta_scam_recall_real']:+.3f}; Δ FPR synthetic {v['delta_benign_fpr_synthetic']:+.3f}"
-              f"  -> a={v['a_scam_recall_gain']} b={v['b_bootstrap']} c={v['c_real_no_regression']} d={v['d_fpr_ok']}  ĐẠT TẤT CẢ: {v['ALL_PASS']}", flush=True)
+        boot_new = paired_bootstrap_scam(flags[base][new_mask], flags[other][new_mask], groups_all[new_mask], is_scam[new_mask],
+                                         args.n_boot, seed)
+        boot_fpr = paired_bootstrap_scam(flags[base][synth_mask], flags[other][synth_mask], groups_all[synth_mask], is_benign[synth_mask],
+                                         args.n_boot, seed, exceed=args.fpr_increase)
+        v = verdict(results[base], results[other], boot_new, boot_fpr, crit)
+        comparisons[f"{other}_vs_{base}"] = {"bootstrap_scam_recall_synthetic_new": boot_new, "bootstrap_benign_fpr_synthetic": boot_fpr, "criteria": v}
+        print(f"{other} so với {base}: Δscam-recall(nhóm mới) {v['delta_scam_recall_synthetic_new']:+.3f} (bootstrap P>0 = {boot_new['p_positive']:.2f}); "
+              f"Δ PR-AUC real {v['delta_pr_auc_real']:+.4f}; Δ scam-recall real {v['delta_scam_recall_real']:+.3f}; "
+              f"Δ FPR synthetic {v['delta_benign_fpr_synthetic']:+.3f} (P>{args.fpr_increase} = {boot_fpr.get('p_exceed', 0.0):.2f})"
+              f"  -> a'={v['a_scam_recall_gain_new']} b'={v['b_bootstrap_new']} c={v['c_real_no_regression']} d'={v['d_fpr_no_clear_increase']}  "
+              f"ĐẠT TẤT CẢ: {v['ALL_PASS']}", flush=True)
 
     out = {"generated_at": datetime.now().isoformat(timespec="seconds"), "tag": args.tag,
-           "note": "Chỉ validation; không đọc tập test. Tiêu chí: model_card.md mục 7.3 và 7.4.",
-           "criteria": crit, "split_stats": stats, "validation": {"n": int(len(val)), "synthetic_groups": int(val.loc[synth_mask, "group_id"].nunique())},
+           "note": "Chỉ validation; không đọc tập test. Tiêu chí: model_card.md mục 7.3 (bản sửa 01/12/2026) và 7.4.",
+           "criteria": crit, "split_stats": stats,
+           "validation": {"n": int(len(val)), "synthetic_groups": int(val.loc[synth_mask, "group_id"].nunique()),
+                          "new_rows": int(new_mask.sum()), "new_groups": int(val.loc[new_mask, "group_id"].nunique())},
            "arms": results, "comparisons": comparisons}
     dest = ROOT / "reports" / f"nac_cao_message_{args.tag}.json"
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
