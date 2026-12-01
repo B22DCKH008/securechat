@@ -200,6 +200,21 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
 
 Xử lý bằng `scripts/clean_synthetic_v2.py` (xác định, không dùng nhãn, không đọc tập test; bản gốc ở `data/raw/v2_goc/`, báo cáo `reports/clean_synthetic_v2.json`): bỏ `-demo` khỏi tên miền (đổi đuôi luân phiên .vn, .com.vn, .com, .net, .org; giữ nguyên edu.vn), thay số tài khoản lặp bằng số giả ngẫu nhiên cùng khuôn. Đã sửa 170 tin; nhãn và nhóm không đổi. **Không xử lý `bit.ly`** (tín hiệu có thật ngoài đời) nhưng ghi là hạn chế: nhóm scam mới có nhiều `bit.ly` hơn hẳn spam và benign, nên cải thiện trên chat tổng hợp có thể một phần do cue này. Tin quảng cáo cũng còn một cue tự nhiên khác là thẻ `[QC]`.
 
+**Kết quả Bước D (01/12/2026, `reports/nac_cao_message_buoc_d.json`; tiêu chí bản sửa).** Validation chung 823 tin: SMS thật 386, chat tổng hợp 437, trong đó **14 nhóm mới** (252 tin, 108 scam) mà cả hai nhánh chưa từng thấy. Nhánh "cũ": train 2.938 tin; nhánh "mới": cũ cộng 1.116 tin mới ở phía train (4.054 tin).
+
+| | Nhóm mới: recall `scam` (108 tin) | Nhóm mới: cảnh báo nhầm `benign` | SMS thật: PR-AUC | SMS thật: recall `scam` |
+|---|---|---|---|---|
+| Cũ | 0,722 | 0,083 | 0,9932 | 0,953 |
+| Mới (cộng đợt 1) | **0,889** | 0,093 | 0,9928 | 0,953 |
+
+Đối chiếu tiêu chí: (a') tăng +0,167 (cần ≥ +0,03): đạt; (b') bootstrap theo nhóm dương 100% số lần, khoảng tin cậy 95% của chênh lệch là [+0,11, +0,23]: đạt; (c) PR-AUC real giảm 0,0004 (cho phép 0,005), recall `scam` real không đổi: đạt; (d') cảnh báo nhầm trên toàn bộ chat tổng hợp không đổi (0,090), xác suất vượt +0,02 theo bootstrap là 0,16 (< 0,90): đạt. **Kết luận: giữ dữ liệu đợt 1.**
+
+Phân tích sau khi xem kết quả (không phải tiêu chí, ghi rõ để báo cáo trung thực), `scripts/buoc_d_diagnostic.py` và `reports/nac_cao_message_buoc_d_chan_doan*.json`:
+- **Không phải do `bit.ly`:** bỏ mọi link rút gọn khỏi toàn bộ dữ liệu (train và validation, cả hai nhánh) rồi huấn luyện lại, recall `scam` trên nhóm mới vẫn tăng 0,722 lên 0,870 (+0,148). Cả 6 nhóm scam mới trong validation đều tăng hoặc giữ nguyên.
+- **Đường cong học:** cũ 0,722; cộng một nửa dữ liệu đợt 1 (576 tin): 0,843 (+0,121); cộng toàn bộ (1.116 tin): 0,889 (+0,046 so với nửa). Lợi ích còn nhưng giảm dần: nửa sau chỉ mang lại khoảng 38% mức tăng của nửa đầu. Với tiêu chí đợt 2 (+0,02 so với cộng đợt 1), một đợt thêm cùng cỡ ở mức biên.
+- **Hạn chế không đổi (mục 7.2):** nhóm mới do cùng một bộ sinh với dữ liệu huấn luyện mới (cả hai là tin chat tổng hợp cùng phong cách), nên mô hình "mới" chắc chắn quen phong cách này hơn mô hình "cũ"; mức tăng này **không chứng minh** cải thiện trên chat thật. SMS thật không đổi (không thoái lui). Số đo trên chat thật chỉ có ở test v2.
+- Chỉ có 6 nhóm scam mới trong validation (108 tin): khoảng tin cậy rộng.
+
 ### 7.4 Tin nhắn Nấc 2 (multilingual-e5-small)
 
 - Bộ mã hóa multilingual-e5-small (ONNX) cộng lớp phân loại hồi quy logistic huấn luyện trên embedding. Dùng đúng dữ liệu huấn luyện của phương án tốt nhất ở 7.3 để so sánh công bằng.

@@ -1,0 +1,212 @@
+{
+  "generated_at": "2026-12-01T15:35:12",
+  "tag": "chan_doan_duong_cong_hoc",
+  "note": "Chỉ validation; không đọc tập test. Tiêu chí: model_card.md mục 7.3 (bản sửa 01/12/2026) và 7.4.",
+  "criteria": {
+    "min_delta": 0.03,
+    "p_positive": 0.9,
+    "pr_auc_real_drop": 0.005,
+    "scam_real_drop": 0.02,
+    "fpr_increase": 0.02
+  },
+  "split_stats": {
+    "rows_in": 4877,
+    "old_rows_in": 3509,
+    "old_rows_kept": 3509,
+    "new_rows_dropped_dup_or_conflict": 0,
+    "dedupe": {
+      "input": 4877,
+      "kept": 4877,
+      "conflicting_labels_dropped": 0
+    },
+    "new_rows_dropped_bridging_old_train_and_val": 0,
+    "old_only_groups_spanning_both_sides": 1
+  },
+  "validation": {
+    "n": 823,
+    "synthetic_groups": 86,
+    "new_rows": 252,
+    "new_groups": 14
+  },
+  "arms": {
+    "cu": {
+      "threshold": 0.6947930593665569,
+      "threshold_reached": true,
+      "val_precision": 0.9507494646680942,
+      "val_recall": 0.8722986247544204,
+      "real": {
+        "n": 386,
+        "pr_auc": 0.9932252654410025,
+        "scam_recall": 0.9528301886792453,
+        "benign_fpr": 0.043478260869565216,
+        "scam_n": 106,
+        "benign_n": 115
+      },
+      "synthetic": {
+        "n": 437,
+        "pr_auc": 0.9473580749422394,
+        "scam_recall": 0.8074534161490683,
+        "benign_fpr": 0.09045226130653267,
+        "scam_n": 161,
+        "benign_n": 199
+      },
+      "synthetic_new": {
+        "n": 252,
+        "pr_auc": 0.9353848997836514,
+        "scam_recall": 0.7222222222222222,
+        "benign_fpr": 0.08333333333333333,
+        "scam_n": 108,
+        "benign_n": 108
+      },
+      "model": "tfidf_lr",
+      "new_sets_used": [],
+      "train_rows": 2938,
+      "train_groups": 2210
+    },
+    "nua": {
+      "threshold": 0.6598214855619782,
+      "threshold_reached": true,
+      "val_precision": 0.9504132231404959,
+      "val_recall": 0.9037328094302554,
+      "real": {
+        "n": 386,
+        "pr_auc": 0.9932997472118077,
+        "scam_recall": 0.9528301886792453,
+        "benign_fpr": 0.05217391304347826,
+        "scam_n": 106,
+        "benign_n": 115
+      },
+      "synthetic": {
+        "n": 437,
+        "pr_auc": 0.968254170139032,
+        "scam_recall": 0.8819875776397516,
+        "benign_fpr": 0.09045226130653267,
+        "scam_n": 161,
+        "benign_n": 199
+      },
+      "synthetic_new": {
+        "n": 252,
+        "pr_auc": 0.965167878894158,
+        "scam_recall": 0.8425925925925926,
+        "benign_fpr": 0.09259259259259259,
+        "scam_n": 108,
+        "benign_n": 108
+      },
+      "model": "tfidf_lr",
+      "new_sets_used": [
+        "wA"
+      ],
+      "train_rows": 3514,
+      "train_groups": 2242
+    },
+    "du": {
+      "threshold": 0.6436968351716242,
+      "threshold_reached": true,
+      "val_precision": 0.9518072289156626,
+      "val_recall": 0.931237721021611,
+      "real": {
+        "n": 386,
+        "pr_auc": 0.9928358683519866,
+        "scam_recall": 0.9528301886792453,
+        "benign_fpr": 0.05217391304347826,
+        "scam_n": 106,
+        "benign_n": 115
+      },
+      "synthetic": {
+        "n": 437,
+        "pr_auc": 0.9739351676158228,
+        "scam_recall": 0.9254658385093167,
+        "benign_fpr": 0.09045226130653267,
+        "scam_n": 161,
+        "benign_n": 199
+      },
+      "synthetic_new": {
+        "n": 252,
+        "pr_auc": 0.9671831234029564,
+        "scam_recall": 0.8888888888888888,
+        "benign_fpr": 0.09259259259259259,
+        "scam_n": 108,
+        "benign_n": 108
+      },
+      "model": "tfidf_lr",
+      "new_sets_used": [
+        "wA",
+        "wB"
+      ],
+      "train_rows": 4054,
+      "train_groups": 2271
+    }
+  },
+  "comparisons": {
+    "nua_vs_cu": {
+      "bootstrap_scam_recall_synthetic_new": {
+        "n_boot": 500,
+        "mean": 0.11840906685906685,
+        "ci95": [
+          0.07038690476190473,
+          0.18518518518518517
+        ],
+        "p_positive": 1.0,
+        "n_groups": 14
+      },
+      "bootstrap_benign_fpr_synthetic": {
+        "n_boot": 500,
+        "mean": 0.0006198462599677766,
+        "ci95": [
+          -0.027987782592805304,
+          0.03280618388234281
+        ],
+        "p_positive": 0.408,
+        "n_groups": 86,
+        "p_exceed": 0.106
+      },
+      "criteria": {
+        "delta_scam_recall_synthetic_new": 0.12037037037037035,
+        "delta_pr_auc_real": 7.448177080515705e-05,
+        "delta_scam_recall_real": 0.0,
+        "delta_benign_fpr_synthetic": 0.0,
+        "has_new_val_groups": true,
+        "a_scam_recall_gain_new": true,
+        "b_bootstrap_new": true,
+        "c_real_no_regression": true,
+        "d_fpr_no_clear_increase": true,
+        "ALL_PASS": true
+      }
+    },
+    "du_vs_cu": {
+      "bootstrap_scam_recall_synthetic_new": {
+        "n_boot": 500,
+        "mean": 0.16482653920153922,
+        "ci95": [
+          0.10317460317460325,
+          0.2222222222222222
+        ],
+        "p_positive": 1.0,
+        "n_groups": 14
+      },
+      "bootstrap_benign_fpr_synthetic": {
+        "n_boot": 500,
+        "mean": 0.0008347895360763902,
+        "ci95": [
+          -0.039522973368451855,
+          0.04807359307359305
+        ],
+        "p_positive": 0.44,
+        "n_groups": 86,
+        "p_exceed": 0.166
+      },
+      "criteria": {
+        "delta_scam_recall_synthetic_new": 0.16666666666666663,
+        "delta_pr_auc_real": -0.0003893970890159748,
+        "delta_scam_recall_real": 0.0,
+        "delta_benign_fpr_synthetic": 0.0,
+        "has_new_val_groups": true,
+        "a_scam_recall_gain_new": true,
+        "b_bootstrap_new": true,
+        "c_real_no_regression": true,
+        "d_fpr_no_clear_increase": true,
+        "ALL_PASS": true
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+[
+  {
+    "label": "gốc (như Bước D)",
+    "new_val_rows": 252,
+    "new_val_groups": 14,
+    "cu_scam_recall_new": 0.7222222222222222,
+    "moi_scam_recall_new": 0.8888888888888888,
+    "cu_benign_fpr_new": 0.08333333333333333,
+    "moi_benign_fpr_new": 0.09259259259259259,
+    "real_pr_auc_cu": 0.9932252654410025,
+    "real_pr_auc_moi": 0.9928358683519866,
+    "scam_groups_in_new_val": [
+      {
+        "group": "scam_chat_bhxh_hoantien_15",
+        "n": 18,
+        "cu": 0.7222222222222222,
+        "moi": 1.0,
+        "has_shortener": 2
+      },
+      {
+        "group": "scam_chat_dienluc_nuoc_11",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.8888888888888888,
+        "has_shortener": 2
+      },
+      {
+        "group": "scam_chat_job_chotdon_16",
+        "n": 18,
+        "cu": 0.9444444444444444,
+        "moi": 1.0,
+        "has_shortener": 1
+      },
+      {
+        "group": "scam_chat_lanhdao_chuyentien_26",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.8333333333333334,
+        "has_shortener": 1
+      },
+      {
+        "group": "scam_chat_qr_nhantien_40",
+        "n": 18,
+        "cu": 0.6111111111111112,
+        "moi": 0.7222222222222222,
+        "has_shortener": 1
+      },
+      {
+        "group": "scam_chat_shipper_phi_21",
+        "n": 18,
+        "cu": 0.7222222222222222,
+        "moi": 0.8888888888888888,
+        "has_shortener": 2
+      }
+    ]
+  },
+  {
+    "label": "đã xóa mọi link rút gọn khỏi tất cả dữ liệu",
+    "new_val_rows": 252,
+    "new_val_groups": 14,
+    "cu_scam_recall_new": 0.7222222222222222,
+    "moi_scam_recall_new": 0.8703703703703703,
+    "cu_benign_fpr_new": 0.10185185185185185,
+    "moi_benign_fpr_new": 0.10185185185185185,
+    "real_pr_auc_cu": 0.9930054038220872,
+    "real_pr_auc_moi": 0.9928643956442087,
+    "scam_groups_in_new_val": [
+      {
+        "group": "scam_chat_bhxh_hoantien_15",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.9444444444444444,
+        "has_shortener": 0
+      },
+      {
+        "group": "scam_chat_dienluc_nuoc_11",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.8888888888888888,
+        "has_shortener": 0
+      },
+      {
+        "group": "scam_chat_job_chotdon_16",
+        "n": 18,
+        "cu": 1.0,
+        "moi": 1.0,
+        "has_shortener": 0
+      },
+      {
+        "group": "scam_chat_lanhdao_chuyentien_26",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.8333333333333334,
+        "has_shortener": 0
+      },
+      {
+        "group": "scam_chat_qr_nhantien_40",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.7222222222222222,
+        "has_shortener": 0
+      },
+      {
+        "group": "scam_chat_shipper_phi_21",
+        "n": 18,
+        "cu": 0.6666666666666666,
+        "moi": 0.8333333333333334,
+        "has_shortener": 0
+      }
+    ]
+  }
+]
