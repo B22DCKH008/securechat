@@ -363,9 +363,9 @@ Số của model cũ lấy từ mục 3 của tài liệu này. **Đánh đổi 
 
 Người thực hiện muốn biết trên test v2 giữa model đang dùng (`msg-29bd2d-90790e`, TF-IDF + LR Nấc 1) và e5 cái nào tốt hơn. Để đo mà không thành chọn theo test, đặt trước các điều kiện sau:
 
-- **Hai nhánh, mỗi nhánh đo đúng một lần:** (1) `msg-29bd2d-90790e` là model chính; (2) e5 là nhánh tham khảo. Mốc cũ `msg-29bd2d-f60d69` **không đo nữa** (người thực hiện quyết định ngày 01/12/2026, đổi so với kế hoạch trước; hệ quả: không có phép so trực tiếp của `90790e` với model trước trên test v2).
+- **Ba nhánh, mỗi nhánh đo đúng một lần, vai trò đặt trước:** (1) `msg-29bd2d-90790e` là model chính; (2) `msg-29bd2d-f60d69` là mốc cũ, **chỉ để mô tả**, kết quả của nó không dùng để đổi model (nếu mốc cũ nhỉnh hơn thì ghi lại, không đổi lại); (3) e5 là nhánh tham khảo. (Người thực hiện đã cân nhắc bỏ mốc cũ rồi quyết định đo cả ba ngày 01/12/2026: mốc cũ là bằng chứng độc lập duy nhất cho câu "dữ liệu mới có giúp không".)
 - **Cấu hình e5 cố định:** 6 tầng, gộp đồ thị, 64 token, int8, lớp phân loại LR huấn luyện trên **đúng dữ liệu train của model 90790e**, ngưỡng chọn trên validation với cùng mục tiêu precision 0,95. Không thử cấu hình khác sau khi thấy test v2.
 - **Quy tắc quyết định:** ứng dụng chỉ đổi sang e5 nếu e5 vượt model chính trên test v2 một cách rõ (khoảng tin cậy bootstrap theo nhóm của hiệu recall scam không chứa 0 **và** precision không thấp hơn) **và** đạt điều kiện kích thước, nạp lần đầu và độ trễ ở mục 7.3. Nếu không thì giữ model chính. Số của e5 chỉ báo cáo thêm, không dùng để chọn lại cấu hình.
-- **Đọc kết quả:** chỉ một phép so (e5 với model chính); chênh nhỏ hơn khoảng tin cậy thì ghi "chưa kết luận được", không ghi "tốt hơn".
+- **Đọc kết quả:** chỉ phép so e5 với model chính dùng để quyết định; phép so model chính với mốc cũ chỉ báo cáo mô tả. Chênh nhỏ hơn khoảng tin cậy thì ghi "chưa kết luận được", không ghi "tốt hơn".
 - Người viết test v2 không được xem kết quả thí nghiệm, phân tích lỗi hay dữ liệu mới; tập test khóa bằng SHA-256 trước khi đo.
 - Kết quả validation của e5 trước đó (kém hơn Nấc 1 ở 8/8 lần chạy, `reports/nhay_vong3.json`) vẫn đúng và không đổi; test v2 là phép kiểm tra độc lập trên dữ liệu người khác viết.
