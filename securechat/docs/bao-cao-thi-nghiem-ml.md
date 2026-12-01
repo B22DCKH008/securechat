@@ -47,7 +47,9 @@ Chi tiết từng phép so, kiểm tra độ nhạy và các đánh đổi: `doc
 | `f60d69` (cũ, mô tả) | 0,953 | 0,680 | 0,660 | 6,7% |
 | e5 (tham khảo) | 0,992 | 0,437 | 0,493 | 0,7% |
 
-Không đạt tiêu chí recall ≥ 0,80; chính và cũ chưa tách được. Nguồn: `reports/test_v2_mot_lan.json`, `model_card.md` 7.11.
+Không đạt tiêu chí recall ≥ 0,80; chính và cũ chưa tách được.
+
+**So với tập test cũ:** cùng model `f60d69` có precision 0,951 và recall 0,870 trên test cũ (300 tin, đã xem hai lần, lần 2 chỉnh sau khi xem lần 1), nhưng precision 0,953 và recall 0,680 trên test v2. Precision giữ nguyên, recall tụt 0,19: số trên tập cũ lạc quan. Model chính `90790e` chưa từng đo trên test cũ nên không có phép so cùng chuẩn. Nguồn: `reports/test_v2_mot_lan.json`, `model_card.md` 7.11.
 
 ## 2. Model URL
 
