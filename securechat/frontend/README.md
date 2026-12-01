@@ -4,7 +4,7 @@
 
 ## Trạng thái hiện tại
 
-Chat 1:1 và chat nhóm (mã hóa riêng một bản cho mỗi thành viên) được mã hóa đầu-cuối bằng Signal Protocol ([thiết kế và giới hạn](../docs/security/e2ee.md); thư viện **GPL-3.0**). Model tin nhắn đang dùng là `msg-29bd2d-90790e` (vòng 3: dữ liệu cũ cộng 1.116 tin tổng hợp đợt 1; số đo trên validation ở `ml/model_card.md` mục 7, **chưa đo trên tập test nào**, chờ tập test v2; bản trước là `msg-29bd2d-f60d69`); model URL chưa đạt tiêu chí (`meetsBar: false`). Hạn chế chính, nêu ở mục 7:
+Chat 1:1 và chat nhóm (mã hóa riêng một bản cho mỗi thành viên) được mã hóa đầu-cuối bằng Signal Protocol ([thiết kế và giới hạn](../docs/security/e2ee.md); thư viện **GPL-3.0**). Model tin nhắn đang dùng là `msg-29bd2d-90790e` (vòng 3: dữ liệu cũ cộng 1.116 tin tổng hợp đợt 1; đã đo đúng một lần trên tập test v2 (450 tin): precision 0,971, recall rủi ro 0,680, **chưa đạt** tiêu chí gốc recall 0,80, xem `ml/model_card.md` mục 7; bản trước là `msg-29bd2d-f60d69`); model URL chưa đạt tiêu chí (`meetsBar: false`). Hạn chế chính, nêu ở mục 7:
 
 1. Một bộ khóa có hiệu lực mỗi tài khoản. Đăng xuất thường **giữ** khóa và lịch sử trên máy; đăng nhập cùng tài khoản ở trình duyệt khác sẽ thay khóa, trừ khi khôi phục từ bản sao lưu.
 2. Mất dữ liệu trình duyệt mà chưa bật sao lưu thì mất khóa và lịch sử tin đã giải mã.
