@@ -44,7 +44,10 @@ function samplePng() {
 }
 
 const BASE = process.env.APP_URL ?? 'http://localhost:5173';
-const MARKER = 'BROWSERMARK' + Date.now();
+// MARKER cố định được (vd. để chạy scripts/scan-plaintext.sh sau đó); mặc định sinh theo thời gian.
+const MARKER = process.env.MARKER ?? 'BROWSERMARK' + Date.now();
+// Tùy chọn: Bob dùng giao diện nối backend khác (APP_URL_B), để tin đi giữa hai máy chủ (Kafka khi chạy đầy đủ).
+const BASE_B = process.env.APP_URL_B ?? BASE;
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome',
   headless: true,
@@ -67,7 +70,7 @@ async function clickText(page, sel, text) {
   await h.asElement().click();
 }
 
-async function person(name) {
+async function person(name, base = BASE) {
   const ctx = await browser.createBrowserContext(); // separate storage = separate device
   const page = await ctx.newPage();
   await page.setViewport({ width: 1400, height: 900 });
@@ -86,7 +89,7 @@ async function person(name) {
   cdp.on('Network.requestWillBeSent', (e) =>
     sentWire.push(e.request.url + (e.request.postData ?? '')),
   );
-  await page.goto(BASE);
+  await page.goto(base);
   await clickText(page, 'button', 'Chưa có tài khoản? Đăng ký');
   await page.type('input[autocomplete="username"]', name);
   await page.type('input[type="password"]', 'browser-password-123');
@@ -125,7 +128,7 @@ const dangerBanners = (p) =>
 try {
   const run = Date.now().toString(36);
   const alice = await person('bra' + run);
-  const bob = await person('brb' + run);
+  const bob = await person('brb' + run, BASE_B);
   step('đăng ký hai người dùng; sinh khóa Signal trong trình duyệt');
   const dbs = await alice.page.evaluate(async () =>
     (await indexedDB.databases()).map((d) => d.name),

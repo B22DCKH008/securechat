@@ -63,10 +63,10 @@ Mỗi mục có: **làm gì**, **thấy gì**, **nói gì**.
 - **Chứng minh (nếu thầy cô muốn):** gửi một tin có chuỗi đặc biệt, ví dụ `DEMO_MARKER_12345`, rồi chạy trong terminal:
 
   ```bash
-  ./scripts/scan-plaintext.sh DEMO_MARKER_12345
+  MSYS_NO_PATHCONV=1 ./scripts/scan-plaintext.sh DEMO_MARKER_12345
   ```
 
-  Kết quả mong đợi: không tìm thấy trong Postgres, Kafka hay log. (Marker cần từ 12 ký tự trở lên, chỉ gồm chữ, số, `_`, `-`.)
+  Kết quả mong đợi: `hits=0` ở Postgres, ba chủ đề Kafka, Redis và log backend. (Marker cần từ 12 ký tự trở lên, chỉ gồm chữ, số, `_`, `-`.) **Trên Git Bash phải có `MSYS_NO_PATHCONV=1`**, nếu không phần Kafka báo "ERROR (cannot read)" vì Git Bash đổi đường dẫn `/opt/kafka/...` thành đường dẫn Windows. Nếu muốn chứng minh bản quét hoạt động: `docker compose exec -T redis redis-cli set scan_control CONTROLMARK12345678`, quét marker đó (phải ra `hits=1` ở Redis), rồi `del scan_control`. Lưu ý: tin trong Kafka vẫn thấy được siêu dữ liệu như tên nhóm và id người dùng, chỉ nội dung tin là bản mã.
 
 ### Mục 2. Cảnh báo lừa đảo ngay trên máy (2 phút)
 

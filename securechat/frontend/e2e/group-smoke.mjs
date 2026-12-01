@@ -5,10 +5,14 @@
  *   1. backend chạy (docker compose ...), frontend dev/preview ở APP_URL (mặc định :5174)
  *   2. npm install --no-save puppeteer-core@23.11.1
  *   3. CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" node e2e/group-smoke.mjs
+ *   4. Chéo hai backend: APP_URL=http://localhost:5173 APP_URL_B=http://localhost:5174 (B, C, D ở backend-b)
  */
 import puppeteer from 'puppeteer-core';
 
 const BASE = process.env.APP_URL ?? 'http://localhost:5174';
+// Tùy chọn: người B, C, D dùng giao diện nối BACKEND KHÁC (vd. APP_URL_B=http://localhost:5174 -> backend-b :8082),
+// nên tin giữa A và các người còn lại phải đi qua kênh giao tin giữa hai máy chủ (Kafka khi chạy đầy đủ).
+const BASE_B = process.env.APP_URL_B ?? BASE;
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome',
   headless: true,
@@ -45,7 +49,7 @@ async function pickUser(page, scope, name) {
   await h.asElement().click();
 }
 
-async function person(name) {
+async function person(name, base = BASE) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   await page.setViewport({ width: 1400, height: 900 });
@@ -68,7 +72,7 @@ async function person(name) {
     new MutationObserver(click).observe(document, { childList: true, subtree: true });
   });
   page.on('dialog', (d) => void d.accept()); // phòng khi còn hộp thoại gốc nào sót lại
-  await page.goto(BASE);
+  await page.goto(base);
   await clickText(page, 'button', 'Chưa có tài khoản? Đăng ký');
   await page.type('input[autocomplete="username"]', name);
   await page.type('input[type="password"]', 'browser-password-123');
@@ -134,8 +138,8 @@ async function openConv(p, label) {
 try {
   const run = Date.now().toString(36).slice(-6);
   const a = await person('ga' + run);
-  const b = await person('gb' + run);
-  const c = await person('gc' + run);
+  const b = await person('gb' + run, BASE_B);
+  const c = await person('gc' + run, BASE_B);
   step('đăng ký ba người dùng (ba thiết bị riêng)');
 
   // --- 1:1 vẫn chạy như cũ
@@ -250,7 +254,7 @@ try {
   step('sau khi xóa: B nhận tin mới, C không nhận');
 
   // --- thêm người mới D: chỉ thấy tin từ lúc được thêm; B gửi ngay khi danh sách vừa đổi
-  const d = await person('gd' + run);
+  const d = await person('gd' + run, BASE_B);
   await pickUser(a.page, '.group-panel', d.name);
   await clickText(a.page, '.group-panel button.primary', 'vào nhóm');
   await a.page.waitForFunction(() => document.querySelectorAll('.member-list li').length === 3);
@@ -288,10 +292,10 @@ try {
   // Chẩn đoán: trang của từng người lúc lỗi (đường dẫn, hộp thoại đang mở, đầu nội dung).
   for (const ctx of browser.browserContexts())
     for (const pg of await ctx.pages())
-      if (pg.url().startsWith(BASE))
+      if (pg.url().startsWith(BASE) || pg.url().startsWith(BASE_B))
         problems.push(
           'page ' +
-            pg.url().replace(BASE, '') +
+            pg.url().replace(BASE, '').replace(BASE_B, '') +
             ' | confirm=' +
             (await pg.evaluate(() => !!document.querySelector('.confirm-ok')).catch(() => '?')) +
             ' | ' +

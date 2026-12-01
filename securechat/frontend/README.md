@@ -217,6 +217,8 @@ Cách đo độ bao phủ (công cụ không nằm trong `package.json`): `npm i
 APP_URL=http://localhost:5173 CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" node e2e/group-smoke.mjs
 ```
 
+Chéo hai backend (tin đi giữa hai máy chủ, qua Kafka khi chạy đầy đủ): đặt thêm `APP_URL_B` (giao diện nối backend khác, ví dụ `APP_URL=http://localhost:5173 APP_URL_B=http://localhost:5174`) cho `group-smoke` và `browser-smoke`; `browser-smoke` còn nhận `MARKER=...` để chạy `scripts/scan-plaintext.sh` sau đó (trên Git Bash cần `MSYS_NO_PATHCONV=1`).
+
 `browser-smoke` chạy trên bản build (`npm run build` rồi `npx vite preview`) và chỉ dùng được ở cổng 5173 hoặc 5174, vì kho file chỉ cho hai origin này (`S3_CORS_ORIGINS`).
 
 **Đếm yêu cầu lúc khởi động** (`e2e/startup-requests.mjs`): server giới hạn 20 yêu cầu mỗi giây cho mỗi người dùng, nên kịch bản này đăng ký hai người, nhắn vài tin rồi tải lại trang và đếm các yêu cầu `/v1` trong 4 giây đầu. Nó báo lỗi nếu có phản hồi lỗi hoặc vượt `MAX_PER_SECOND` (mặc định 14) yêu cầu trong một giây; ngưỡng này dành cho **bản build** (`VITE_PORT=5175 npx vite preview`, rồi `APP_URL=http://localhost:5175`). Bản dev chạy mỗi hiệu ứng hai lần nên cao hơn (khoảng 15). Số đo ngày 01/12 với một cuộc trò chuyện: bản build **9 yêu cầu** (trước khi gộp yêu cầu trùng là 13), dev 15 (trước là 24).
