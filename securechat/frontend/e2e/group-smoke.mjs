@@ -51,8 +51,16 @@ async function person(name) {
   await page.setViewport({ width: 1400, height: 900 });
   page.setDefaultTimeout(45000);
   page.on('pageerror', (e) => problems.push(`${name} pageerror: ${e.message}`));
+  // Vừa bị xóa khỏi nhóm thì vòng hỏi trạng thái trực tuyến có thể trúng một lần 403 trước khi máy kịp
+  // biết (ứng dụng đã bỏ qua và dừng hỏi nhóm đó): trình duyệt vẫn in một dòng console, không tính là lỗi.
+  let presence403At = 0;
+  page.on('response', (r) => {
+    if (r.status() === 403 && r.url().includes('/presence')) presence403At = Date.now();
+  });
   page.on('console', (m) => {
-    if (m.type() === 'error') problems.push(`${name} console.error: ${m.text().slice(0, 200)}`);
+    if (m.type() !== 'error') return;
+    if (m.text().includes('403') && Date.now() - presence403At < 2000) return;
+    problems.push(`${name} console.error: ${m.text().slice(0, 200)}`);
   });
   // Hộp thoại xác nhận của ứng dụng (xóa/rời nhóm): tự bấm nút xác nhận ngay khi nó xuất hiện.
   await page.evaluateOnNewDocument(() => {
@@ -205,10 +213,14 @@ try {
   await a.page.click('button[aria-label="Thông tin nhóm"]');
   await a.page.waitForSelector('input[aria-label="Chọn ảnh nhóm"]');
   await (await a.page.$('input[aria-label="Chọn ảnh nhóm"]')).uploadFile(pngPath);
-  await a.page.waitForSelector('.group-panel .avatar-group img', { timeout: 15000 }).catch(async (e) => {
-    problems.push('ảnh nhóm: ' + (await a.page.$eval('.group-panel', (n) => n.innerText.slice(0, 300))));
-    throw e;
-  });
+  await a.page
+    .waitForSelector('.group-panel .avatar-group img', { timeout: 15000 })
+    .catch(async (e) => {
+      problems.push(
+        'ảnh nhóm: ' + (await a.page.$eval('.group-panel', (n) => n.innerText.slice(0, 300))),
+      );
+      throw e;
+    });
   for (const u of [b, c]) await u.page.waitForSelector('.room-head-main .avatar-group img');
   step('chủ nhóm đổi ảnh nhóm; B và C thấy ảnh mới ở đầu cuộc trò chuyện');
   await a.page.click('.group-panel button[aria-label="Đóng"]');
@@ -273,6 +285,20 @@ try {
   step('1:1 giữa A và B vẫn hoạt động sau khi dùng nhóm');
 } catch (e) {
   problems.push('FAILED: ' + (e?.stack ?? e));
+  // Chẩn đoán: trang của từng người lúc lỗi (đường dẫn, hộp thoại đang mở, đầu nội dung).
+  for (const ctx of browser.browserContexts())
+    for (const pg of await ctx.pages())
+      if (pg.url().startsWith(BASE))
+        problems.push(
+          'page ' +
+            pg.url().replace(BASE, '') +
+            ' | confirm=' +
+            (await pg.evaluate(() => !!document.querySelector('.confirm-ok')).catch(() => '?')) +
+            ' | ' +
+            (await pg
+              .evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 260))
+              .catch(() => '?')),
+        );
 } finally {
   await browser.close();
 }

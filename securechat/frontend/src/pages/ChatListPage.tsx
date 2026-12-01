@@ -74,6 +74,8 @@ export function ChatListPage({ session }: { session: Session }) {
   const online = useOnlinePeers(
     api,
     convs.filter((c) => !c.left).map((c) => c.id),
+    // Bị xóa khỏi nhóm mà chưa kịp biết: tải lại danh sách để nhóm được đánh dấu "đã rời".
+    () => void session.chat.refreshConversations().catch(() => undefined),
   );
   const summaries = useConversationSummaries(
     session.chat,

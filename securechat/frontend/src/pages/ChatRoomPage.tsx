@@ -50,7 +50,9 @@ function ChatRoom({ id, session }: { id: string; session: Session }) {
   const [naming, setNaming] = useState(false);
   const [newGroup, setNewGroup] = useState(false);
   const [panel, setPanel] = useState<'gallery' | 'group' | null>(null);
-  const online = useOnlinePeers(api, conv?.left ? [] : [id]);
+  const online = useOnlinePeers(api, conv?.left ? [] : [id], () => {
+    void session.chat.refreshConversations().catch(() => undefined);
+  });
   const peerOnline = peer !== undefined && online.has(peer);
   const readIds = useRef(new Set<string>());
 
