@@ -136,15 +136,32 @@ class TfidfLR:
 class EncoderLR:
     """Bộ mã hóa câu (vd. multilingual-e5-small) + hồi quy logistic trên embedding. `encode(texts) -> ndarray (n, d)`.
 
-    Dùng cho Nấc 2: truyền hàm `encode` vào khi đăng ký nhánh (xem ARMS)."""
+    Hệ số C chọn bằng kiểm chứng chéo 5 phần THEO NHÓM CHỈ TRÊN TẬP TRAIN (PR-AUC rủi ro so với benign), không nhìn validation."""
 
-    def __init__(self, encode, seed: int, C: float = 4.0):
-        self.encode, self.seed, self.C = encode, seed, C
+    C_GRID = (0.3, 1.0, 3.0, 10.0, 30.0)
 
-    def fit(self, texts: list[str], y: np.ndarray) -> "EncoderLR":
+    def __init__(self, encode, seed: int):
+        self.encode, self.seed = encode, seed
+
+    def fit(self, texts: list[str], y: np.ndarray, groups: np.ndarray | None = None) -> "EncoderLR":
         from sklearn.linear_model import LogisticRegression
-        self.clf = LogisticRegression(C=self.C, class_weight="balanced", max_iter=2000, random_state=self.seed)
-        self.clf.fit(self.encode(texts), y)
+        from sklearn.model_selection import GroupKFold
+        X = self.encode(texts)
+        y = np.asarray(y)
+        self.cv = {}
+        if groups is not None:
+            yb = (y != "benign").astype(int)
+            for C in self.C_GRID:
+                aps = []
+                for tri, tei in GroupKFold(n_splits=5).split(X, y, groups):
+                    m = LogisticRegression(C=C, class_weight="balanced", max_iter=3000, random_state=self.seed).fit(X[tri], y[tri])
+                    P = m.predict_proba(X[tei])
+                    aps.append(average_precision_score(yb[tei], 1.0 - P[:, list(m.classes_).index("benign")]))
+                self.cv[C] = float(np.mean(aps))
+            self.C = max(self.C_GRID, key=lambda c: (self.cv[c], -c))  # hòa thì chọn C nhỏ hơn
+        else:
+            self.C = 1.0
+        self.clf = LogisticRegression(C=self.C, class_weight="balanced", max_iter=3000, random_state=self.seed).fit(X, y)
         assert list(self.clf.classes_) == LABELS
         return self
 
@@ -152,7 +169,34 @@ class EncoderLR:
         return self.clf.predict_proba(self.encode(texts))
 
 
-ARMS = {"tfidf_lr": lambda cfg, seed: TfidfLR(cfg, seed)}  # nấc 2 thêm "e5_lr": lambda cfg, seed: EncoderLR(encode_e5, seed)
+_E5 = {}
+
+
+def e5_encoder():
+    """Bộ mã hóa e5-small đã cắt từ vựng và nén int8 (scripts/e5_prepare.py), có bộ nhớ đệm theo văn bản."""
+    if "encode" not in _E5:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location("e5_prepare", ROOT / "scripts" / "e5_prepare.py")
+        mod = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(mod)
+        out = ROOT / "models" / "e5_work" / "out"
+        enc = mod.Encoder(out / "model_int8.onnx", out / "tokenizer.json", threads=4)
+        cache: dict[str, np.ndarray] = {}
+
+        def encode(texts: list[str]) -> np.ndarray:
+            missing = [t for t in dict.fromkeys(texts) if t not in cache]
+            if missing:
+                cache.update(zip(missing, enc.encode(missing)))
+            return np.vstack([cache[t] for t in texts])
+
+        _E5["encode"] = encode
+    return _E5["encode"]
+
+
+ARMS = {
+    "tfidf_lr": lambda cfg, seed: TfidfLR(cfg, seed),
+    "e5_lr": lambda cfg, seed: EncoderLR(e5_encoder(), seed),
+}
 
 
 # ---------------------------------------------------------------- chỉ số
@@ -296,11 +340,18 @@ def main() -> None:
         if missing:
             raise SystemExit(f"nhánh {name}: không có bộ dữ liệu {sorted(missing)}")
         tr = train_all[(train_all["new_set"] == "") | (train_all["new_set"].isin(use))]
-        m = ARMS[model](cfg, seed).fit(tr["text"].tolist(), tr["label"].to_numpy())
+        m = ARMS[model](cfg, seed)
+        if isinstance(m, EncoderLR):
+            m.fit(tr["text"].tolist(), tr["label"].to_numpy(), groups=tr["group_id"].to_numpy())
+        else:
+            m.fit(tr["text"].tolist(), tr["label"].to_numpy())
         P = m.proba(val["text"].tolist())
         met = arm_metrics(P, val, cfg["threshold"]["target_precision"], risky)
         met.update({"model": model, "new_sets_used": sorted(use), "train_rows": int(len(tr)),
                     "train_groups": int(tr["group_id"].nunique())})
+        if isinstance(m, EncoderLR):
+            met["C_selected_on_train_cv"] = m.C
+            met["train_cv_pr_auc_by_C"] = {str(k): v for k, v in m.cv.items()}
         results[name] = met
         flags[name] = risk_score(P) >= met["threshold"]
         print(f"[{name}] train {len(tr)} dòng | ngưỡng {met['threshold']:.4f} | synthetic: scam-recall {met['synthetic']['scam_recall']:.3f}, "

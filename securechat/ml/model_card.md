@@ -204,6 +204,8 @@ Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng 
   5. Nạp lần đầu (Fast 4G) không quá 45 giây, nạp ở nền và không chặn việc gửi tin (tin đến trước khi nạp xong hiện "chưa kiểm tra được"). Các lần sau dùng bộ nhớ đệm.
 - Không đạt một điều nào, hoặc chênh lệch chất lượng dưới +0,03: giữ Nấc 1 (đơn giản hơn).
 
+**Chuẩn bị và thăm dò (01/12/2026, ghi trước khi chạy).** Bộ mã hóa được chuẩn bị bằng `scripts/e5_prepare.py`: cắt từ vựng theo tiếng Việt (giữ token có chữ tiếng Việt có dấu, ký hiệu và emoji; phần ASCII chỉ giữ token dùng cho âm tiết tiếng Việt không dấu, token xuất hiện trong một nửa văn bản train, 20.000 token ASCII phổ biến nhất và token một ký tự), rồi nén int8. Từ vựng còn 33.759 token; dung lượng 35,05 MB (model) cộng 1,45 MB (bộ tách token), dưới trần 50 MB; cosine embedding với bản gốc trung bình 0,984. Hệ số C của lớp phân loại chọn bằng kiểm chứng chéo 5 phần theo nhóm **chỉ trên tập train**. Trước Bước D, chạy **một lần thăm dò** e5 so với TF-IDF trên dữ liệu cũ (`--tag thamdo_e5_du_lieu_cu`) chỉ để biết có đáng làm tiếp phần chạy trong trình duyệt hay không; lần này **không** phải phép so quyết định của mục này (phép so quyết định dùng dữ liệu của phương án tốt nhất ở 7.3 và các nhóm mới của validation).
+
 ### 7.5 URL Nấc 2
 
 - Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
