@@ -71,22 +71,26 @@ const urlDir = join(from, 'url');
 if (existsSync(join(urlDir, 'url_spec.json'))) {
   const report = readJson(join(urlDir, 'url_export_report.json'));
   const spec = readJson(join(urlDir, 'url_spec.json'));
-  const selected = report.selected ?? 'lr'; // chưa model nào đạt ngưỡng => dùng LR nhưng ghi meetsBar=false
+  // `deployed`: model được người thực hiện chọn dùng dù chưa đạt ngưỡng (model_card.md mục 7.9); meetsBar vẫn chỉ true khi `selected` có giá trị.
+  const selected = report.deployed ?? report.selected ?? 'lr'; // chưa model nào đạt ngưỡng => dùng LR nhưng ghi meetsBar=false
   const entry = report.models?.[selected];
   if (!entry?.file)
     fail(`Model URL "${selected}" không có file export (xem url_export_report.json).`);
   copy(join(urlDir, 'url_spec.json'), publicDir);
   const dst = copy(join(urlDir, entry.file), publicDir);
+  // Model tự chứa (lr_ngram) mang phiên bản riêng trong chính tệp của nó; các loại khác dùng phiên bản trong url_spec.json.
+  const urlVersion = selected === 'lr_ngram' ? readJson(dst).modelVersion : spec.modelVersion;
   manifest.url = {
     kind: selected,
     file: entry.file,
     specFile: 'url_spec.json',
-    modelVersion: spec.modelVersion,
+    modelVersion: urlVersion,
     threshold: entry.threshold,
     meetsBar: report.selected ? true : false,
     bytes: size(dst),
   };
   copy(join(urlDir, 'url_parity_fixtures.json'), fixturesDir);
+  if (report.files?.ngramFixtures) copy(join(urlDir, report.files.ngramFixtures), fixturesDir);
   copy(join(urlDir, 'url_spec.json'), fixturesDir);
   if (allUrl) {
     for (const [name, e] of Object.entries(report.models))
@@ -95,11 +99,11 @@ if (existsSync(join(urlDir, 'url_spec.json'))) {
     copy(dst, fixturesDir);
   }
   console.log(
-    `✓ url      ${spec.modelVersion}  model=${selected}  ${(size(dst) / 1024).toFixed(0)} KiB  meetsBar=${manifest.url.meetsBar}`,
+    `✓ url      ${urlVersion}  model=${selected}  ${(size(dst) / 1024).toFixed(0)} KiB  meetsBar=${manifest.url.meetsBar}`,
   );
   if (!report.selected)
     console.warn(
-      '! Chưa có model URL nào đạt ngưỡng chất lượng: đang dùng LR, meetsBar=false (báo cáo trung thực).',
+      `! Chưa có model URL nào đạt ngưỡng chất lượng: đang dùng ${selected}, meetsBar=false (báo cáo trung thực).`,
     );
 } else {
   console.warn('! Không có model URL (url_spec.json) — bỏ qua.');

@@ -106,6 +106,8 @@ Các quy tắc sau được kiểm tra trong `tests/test_leakage.py`.
 
 Các tiêu chí được khai báo trong `configs/*.yaml` trước khi xem kết quả đo. Giá trị cuối cùng do nhóm thực hiện quyết định.
 
+**Các tiêu chí gốc là quy ước do nhóm thực hiện quyết định (tin nhắn: precision ≥ 0,90 và recall ≥ 0,80; URL: recall ≥ 0,90 tại FPR ≤ 1%), không có cơ sở lý thuyết.** Độ tin cậy của chúng đến từ việc đặt trước khi xem kết quả, tập test khóa SHA-256 và không chỉnh model/ngưỡng theo test, chứ không đến từ chính con số. Mỗi con số có lý do dễ giải thích với người dùng (cảnh báo nhầm tối đa khoảng 1 trong 10 với tin nhắn, 1 trong 100 với link) và đã được kiểm tra độ nhạy trên validation. Xem bảng đầy đủ, nguồn gốc từng con số, kết quả độ nhạy, và những gì chưa kiểm tra được ở `docs/bao-cao-nguong-va-chi-tieu.md`.
+
 - Tin nhắn: precision không thấp hơn 0.90 tại recall không thấp hơn 0.80 trên tập test gán tay (`threshold.quality_precision` và `threshold.target_recall`). Khóa `threshold.target_precision` là một con số khác: mục tiêu precision dùng để chọn ngưỡng trên validation. Lần 1 đặt hai giá trị bằng nhau (0.90); từ lần 2, `target_precision` là 0.95 để có biên an toàn, còn tiêu chí đạt vẫn là 0.90. Khi validation có từ hai nguồn trở lên, `train-message` in thêm số đo validation theo từng nguồn (`val_real`, `val_synthetic`).
 - Tái lập lần 1 của model tin nhắn: `val_synthetic_fraction: 0`, `target_precision: 0.90`, train pool gồm `messages_vi_sms.csv` và `messages_ai_synthetic_v0.csv`. Kết quả lần 1 lưu ở `reports/message_metrics_run1.json`.
 - URL: recall không thấp hơn 0.90 tại FPR không quá 1% trên `test_cross` (PhishVN tầng gold và silver). Báo cáo kèm khoảng tin cậy 95% theo bootstrap, ma trận nhầm lẫn và PR-AUC. Nếu không đạt, kết quả vẫn được báo cáo đúng như đo được và trường `meets_bar...` nhận giá trị `false`.
@@ -154,7 +156,7 @@ reports/            kết quả đo
 - Tin nhắn thật hiện chỉ gồm SMS (nhà mạng, ngân hàng, đầu số quảng cáo, tin lừa đảo), không có tin trò chuyện thường ngày. Model huấn luyện chỉ trên bộ này có nguy cơ gắn nhãn rủi ro cho tin chat; cần bổ sung tin `benign` kiểu chat (tổng hợp theo `SYNTHETIC_SPEC.md`, `source=synthetic`) và đánh giá trên tập test gán tay kiểu chat.
 - Nhãn `spam` và `benign` của bộ SMS được gán bằng luật nên có nhiễu; chưa đo tỷ lệ sai. Validation lấy từ tin `real` nên cũng chỉ gồm SMS, do đó số đo trên validation không đại diện cho tin chat. Lần 1 xác nhận điều này: FPR 25% trên validation SMS nhưng 55% trên test chat (`model_card.md`, mục 2). Từ lần 2, validation có thêm một phần tin chat tổng hợp; phần này vẫn lạc quan hơn chat thật vì cùng nguồn sinh với dữ liệu train.
 - Chưa có số đo độ trễ và bộ nhớ trên trình duyệt ở thiết bị thật. Trang `/bench` của frontend dùng cho việc này.
-- Các phương án nâng cấp mô hình tin nhắn (e5, PhoBERT, chưng cất tri thức) chưa được thực hiện. Chỉ cân nhắc khi baseline TF-IDF kết hợp LR không đạt tiêu chí và còn ít nhất ba ngày.
+- Vòng 3 (01/12/2026) đã thử e5-small (6 tầng, nén int8, chạy trong trình duyệt) và nhánh ghép e5 cộng TF-IDF cho model tin nhắn, cùng URL Nấc 2: cả ba **không đạt** tiêu chí đặt trước nên không được dùng; thêm dữ liệu tổng hợp đợt 1 thì đạt và đang dùng. Chi tiết: `model_card.md` mục 7 và `docs/bao-cao-ml-vong3.md`. PhoBERT và chưng cất tri thức chưa thực hiện (PhoBERT cần GPU và bộ tách từ bằng Java không chạy được trong trình duyệt).
 
 ## 9. Danh mục đầu ra theo yêu cầu
 

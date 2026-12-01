@@ -154,8 +154,240 @@ Khi quá hạn, lỗi hoặc chưa nạp được model, ứng dụng hiện "AI
 
 - Mã nguồn: `ml/`, Python từ 3.10 trở lên. File model `joblib` cần nạp bằng đúng phiên bản scikit-learn lúc huấn luyện (`requirements.txt` chỉ ghi cận dưới). Model ONNX xuất bằng skl2onnx 1.20; lý do không dùng `HistGradientBoosting` ghi trong `configs/url.yaml`.
 - Hạt giống: 42 (`configs/*.yaml`).
-- Phiên bản model URL đang dùng: `url-24b1a4-c1c13f`.
+- Phiên bản model URL đang dùng: `url-36912f-c1c13f` (vòng 3, 01/12/2026: LR + đặc trưng Việt Nam + TF-IDF n-gram ký tự, mục 7.9; bản trước `url-24b1a4-c1c13f`).
 - Model tin nhắn đang dùng (lần 2): `msg-29bd2d-f60d69` (`reports/message_metrics_run2.json`), cấu hình như `configs/message.yaml` hiện tại, train pool gồm `messages_vi_sms.csv`, `messages_ai_synthetic_v0.csv` và 7 tệp `messages_ai_synthetic_v1_*.csv`.
 - Model tin nhắn lần 1: `msg-29bd2d-50f635` (`reports/message_metrics_run1.json`). Để tái lập: `split.val_synthetic_fraction: 0`, `threshold.target_precision: 0.90`, train pool gồm `messages_vi_sms.csv` và `messages_ai_synthetic_v0.csv`.
 - Đối chiếu Python và TypeScript: LR URL lệch tối đa 9,3e-8 về xác suất và trùng quyết định 100% trên 512 ca (`reports/parity_python.json`); phía TypeScript có test đối chiếu bằng fixtures trong `frontend/tests/ai`.
 - Dữ liệu đầu vào và checksum: `data/SOURCES.md`, mục 2. SHA-256 của tập test gán tay (khóa ngày 27/11/2026): `8fe3ae9327b53ec340e3a9d17737ed73ec3d6b9ade180dee7418f4eb3bb63a75`.
+
+## 7. Vòng 3 (nâng cấp): tiêu chí đặt trước
+
+Mục này được ghi ngày 01/12/2026, **trước khi chạy bất kỳ thí nghiệm nào của vòng 3**. Commit chứa mục này là mốc thời gian. Mọi thay đổi về sau phải là commit mới kèm lý do, không sửa đè.
+
+### 7.1 Phạm vi và quy tắc
+
+- Nâng từng nấc; các nấc chỉ so với nhau trên **validation**. Không dùng tập test nào để chọn model hay ngưỡng: `messages_handlabeled.csv` (khóa SHA-256, đã xem hai lần), `test_in` và `test_cross` của URL (đã bị xem nhiều lần).
+- **Tập test v2 chưa tồn tại** lúc ghi mục này. Người gán nhãn test v2 không được xem kết quả, phân tích lỗi hay dữ liệu huấn luyện mới của vòng này. Khi test v2 được khóa bằng SHA-256, đo **mỗi model đúng một lần**: model được chọn và model đang dùng (`msg-29bd2d-f60d69`, làm mốc). Không chọn lại sau khi xem kết quả.
+- Dữ liệu tổng hợp mới sinh ở phiên làm việc riêng, không chứa nội dung của bất kỳ tập test nào. Kịch bản lấy từ `data/SYNTHETIC_SPEC.md` mục 3, không lấy từ phân tích lỗi trên tập test.
+- Hạt giống 42; mọi cấu hình giữ như `configs/*.yaml` trừ phần đang thử.
+- Ghi lại **mọi** cấu hình đã thử, kể cả cấu hình thất bại, vào `reports/nac_cao_*.json`, để không chọn có chọn lọc.
+
+### 7.2 Hạn chế của validation (nêu trước)
+
+Validation gồm `val_real` (SMS thật) và `val_synthetic` (các nhóm tổng hợp được giữ lại). **Không có tin chat thật nào trong validation**, nên miền chat không được đo trực tiếp. `val_synthetic` chỉ đo gián tiếp khả năng khái quát sang kịch bản chưa thấy của cùng một bộ sinh, và lạc quan hơn chat thật. Vì vậy mọi tiêu chí dưới đây đòi hỏi thêm `val_real` không thoái lui. Nếu người thực hiện viết thêm một tập tin chat thật dùng làm validation (`messages_chatdev.csv`, khác test v2), tập đó phải được khóa SHA-256 trước khi chạy và thay `val_synthetic` làm chỉ số chính với cùng ngưỡng.
+
+### 7.3 Bước D: thêm dữ liệu tổng hợp
+
+- So Nấc 1 (cấu hình hiện tại) huấn luyện trên pool cũ ("cũ") với pool cũ cộng dữ liệu mới ("mới"). Nhóm mới được chia vào train hoặc validation theo băm cố định (20% số nhóm vào validation, như hiện tại). **Các nhóm mới vào validation bị loại khỏi huấn luyện của cả hai model**, nên hai model được đánh giá trên cùng một validation.
+- Chỉ số chính: recall nhóm `scam` trên `val_synthetic` tại ngưỡng chọn trên validation (precision của nhóm rủi ro không dưới 0,95, như hiện tại).
+- **Giữ dữ liệu mới** nếu đồng thời: (a) recall `scam` trên `val_synthetic` tăng từ +0,03 tuyệt đối trở lên so với "cũ"; (b) trong bootstrap ghép cặp theo nhóm (500 lần), chênh lệch dương ở ít nhất 90% số lần; (c) `val_real` không thoái lui: PR-AUC real giảm không quá 0,005 và recall `scam` real giảm không quá 0,02; (d) tỉ lệ tin `benign` bị cảnh báo nhầm trên `val_synthetic` không tăng quá 0,02.
+- Không đạt: giữ pool cũ.
+- **Đợt 2 (có điều kiện):** chỉ sinh thêm dữ liệu đợt 2 nếu đợt 1 được giữ. Khi đó so "cũ", "cũ cộng đợt 1" và "cũ cộng đợt 1 và 2" (đường cong học). Giữ đợt 2 nếu so với "cũ cộng đợt 1" thỏa (a) với ngưỡng +0,02 (thay vì +0,03) và thỏa (b), (c), (d). Không đạt thì dừng ở đợt 1 và không sinh thêm.
+- **Cam kết báo cáo kết quả âm tính:** nếu dữ liệu mới không giúp (không đạt (a)-(d)), báo cáo nêu rõ kết quả đó, không giấu, kèm các giải thích có thể và cách kiểm tra từng giải thích: (1) validation tổng hợp đã bão hòa (kiểm tra bằng hạng mục `val_synthetic` của model cũ đã cao sẵn); (2) mô hình túi n-gram không còn dung lượng để học thêm (kiểm tra bằng đường cong học phẳng); (3) dữ liệu mới thiếu đa dạng (kiểm tra bằng số nhóm và độ trùng cụm mở đầu); (4) lệch miền giữa chat tổng hợp và chat thật, không đo được trên validation (hạn chế ở 7.2). Khi đó giữ pool cũ, ghi rõ lý do vào đoạn hạn chế của báo cáo và không sinh đợt 2.
+
+**Sửa đổi ngày 01/12/2026, trước khi có dữ liệu mới (thay cho (a), (b), (d) ở trên; (c) giữ nguyên).** Lý do: chạy thử khung đo (`scripts/message_vong3_eval.py`, chế độ kiểm tra bằng dữ liệu cũ) cho thấy phần tổng hợp của validation hiện có đã bão hòa: recall `scam` 0,981 trên 53 tin, nên (a) không thể đạt trên phần này (trần +0,019) và mọi cải thiện bị pha loãng. Đồng thời, chỉ bỏ 8 nhóm khỏi train đã làm tỉ lệ cảnh báo nhầm dao động 0,022, tức ngưỡng của (d) nằm trong mức dao động ngẫu nhiên. Chưa có kết quả nào trên dữ liệu mới khi sửa.
+
+- (a') Recall `scam` đo **chỉ trên các nhóm mới rơi vào validation** (nhóm tổng hợp mới, không nhánh nào được huấn luyện trên chúng) tăng từ +0,03 trở lên. Đây là phép đo khả năng khái quát sang kịch bản chưa thấy, đúng thứ dữ liệu mới cần cải thiện.
+- (b') Bootstrap ghép cặp theo nhóm (500 lần) trên cùng các nhóm mới đó: chênh lệch dương ở ít nhất 90% số lần.
+- (d') Tỉ lệ `benign` bị cảnh báo nhầm trên toàn bộ phần tổng hợp: **chỉ loại** khi bootstrap ghép cặp theo nhóm cho thấy mức tăng vượt 0,02 ở ít nhất 90% số lần (có bằng chứng rõ), thay vì so một con số.
+- Đợt 2 dùng cùng cách đo, ngưỡng +0,02 cho (a').
+- Hạn chế không đổi: nhóm mới cùng một bộ sinh dữ liệu với dữ liệu huấn luyện mới nên vẫn lạc quan hơn chat thật (mục 7.2).
+
+**Kiểm tra và làm sạch dữ liệu đợt 1 (01/12/2026, trước khi chạy bất kỳ thí nghiệm nào trên dữ liệu này).** Dữ liệu đợt 1 gồm 1.368 tin (scam 540, benign 540, spam 288), 76 nhóm, mỗi nhóm 18 tin. Đã kiểm: đủ mã nhóm theo kế hoạch, đúng nhãn, không trùng nội bộ, không trùng pool cũ, không nhãn mâu thuẫn, tỉ lệ không dấu 26-31%, tin dài nhất 34 từ (ngắn hơn mục tiêu 60). Đọc mẫu 2 tin mỗi nhóm cho 15 nhóm benign khó, 8 nhóm scam dễ nhầm và 6 nhóm spam: không thấy sai nhãn. Kiểm tra lối tắt (từ lệch nhãn) phát hiện ba artifact do bộ sinh:
+1. Mọi link chứa "demo" (97/97) thuộc tin không lừa đảo (spam 45, benign 52, scam 0).
+2. Hai số tài khoản giả dùng lặp lại nhiều lần (87% tin chứa chúng là scam).
+3. `bit.ly`: scam 44, spam 0, benign 1.
+
+Xử lý bằng `scripts/clean_synthetic_v2.py` (xác định, không dùng nhãn, không đọc tập test; bản gốc ở `data/raw/v2_goc/`, báo cáo `reports/clean_synthetic_v2.json`): bỏ `-demo` khỏi tên miền (đổi đuôi luân phiên .vn, .com.vn, .com, .net, .org; giữ nguyên edu.vn), thay số tài khoản lặp bằng số giả ngẫu nhiên cùng khuôn. Đã sửa 170 tin; nhãn và nhóm không đổi. **Không xử lý `bit.ly`** (tín hiệu có thật ngoài đời) nhưng ghi là hạn chế: nhóm scam mới có nhiều `bit.ly` hơn hẳn spam và benign, nên cải thiện trên chat tổng hợp có thể một phần do cue này. Tin quảng cáo cũng còn một cue tự nhiên khác là thẻ `[QC]`.
+
+**Kết quả Bước D (01/12/2026, `reports/nac_cao_message_buoc_d.json`; tiêu chí bản sửa).** Validation chung 823 tin: SMS thật 386, chat tổng hợp 437, trong đó **14 nhóm mới** (252 tin, 108 scam) mà cả hai nhánh chưa từng thấy. Nhánh "cũ": train 2.938 tin; nhánh "mới": cũ cộng 1.116 tin mới ở phía train (4.054 tin).
+
+| | Nhóm mới: recall `scam` (108 tin) | Nhóm mới: cảnh báo nhầm `benign` | SMS thật: PR-AUC | SMS thật: recall `scam` |
+|---|---|---|---|---|
+| Cũ | 0,722 | 0,083 | 0,9932 | 0,953 |
+| Mới (cộng đợt 1) | **0,889** | 0,093 | 0,9928 | 0,953 |
+
+Đối chiếu tiêu chí: (a') tăng +0,167 (cần ≥ +0,03): đạt; (b') bootstrap theo nhóm dương 100% số lần, khoảng tin cậy 95% của chênh lệch là [+0,11, +0,23]: đạt; (c) PR-AUC real giảm 0,0004 (cho phép 0,005), recall `scam` real không đổi: đạt; (d') cảnh báo nhầm trên toàn bộ chat tổng hợp không đổi (0,090), xác suất vượt +0,02 theo bootstrap là 0,16 (< 0,90): đạt. **Kết luận: giữ dữ liệu đợt 1.**
+
+Phân tích sau khi xem kết quả (không phải tiêu chí, ghi rõ để báo cáo trung thực), `scripts/buoc_d_diagnostic.py` và `reports/nac_cao_message_buoc_d_chan_doan*.json`:
+- **Không phải do `bit.ly`:** bỏ mọi link rút gọn khỏi toàn bộ dữ liệu (train và validation, cả hai nhánh) rồi huấn luyện lại, recall `scam` trên nhóm mới vẫn tăng 0,722 lên 0,870 (+0,148). Cả 6 nhóm scam mới trong validation đều tăng hoặc giữ nguyên.
+- **Đường cong học:** cũ 0,722; cộng một nửa dữ liệu đợt 1 (576 tin): 0,843 (+0,121); cộng toàn bộ (1.116 tin): 0,889 (+0,046 so với nửa). Lợi ích còn nhưng giảm dần: nửa sau chỉ mang lại khoảng 38% mức tăng của nửa đầu. Với tiêu chí đợt 2 (+0,02 so với cộng đợt 1), một đợt thêm cùng cỡ ở mức biên.
+- **Hạn chế không đổi (mục 7.2):** nhóm mới do cùng một bộ sinh với dữ liệu huấn luyện mới (cả hai là tin chat tổng hợp cùng phong cách), nên mô hình "mới" chắc chắn quen phong cách này hơn mô hình "cũ"; mức tăng này **không chứng minh** cải thiện trên chat thật. SMS thật không đổi (không thoái lui). Số đo trên chat thật chỉ có ở test v2.
+- Chỉ có 6 nhóm scam mới trong validation (108 tin): khoảng tin cậy rộng.
+
+### 7.4 Tin nhắn Nấc 2 (multilingual-e5-small)
+
+- Bộ mã hóa multilingual-e5-small (ONNX) cộng lớp phân loại hồi quy logistic huấn luyện trên embedding. Dùng đúng dữ liệu huấn luyện của phương án tốt nhất ở 7.3 để so sánh công bằng.
+- **Giữ** nếu thỏa **tất cả**:
+  1. Chất lượng: recall `scam` trên `val_synthetic` tăng từ +0,03 trở lên so với Nấc 1 tốt nhất sau 7.3, đồng thời thỏa (b), (c), (d) của 7.3.
+  2. Kích thước: tổng các tệp tải về không quá 50 MB, mục tiêu khoảng 25 MB (int8, cắt từ vựng chỉ giữ token tiếng Việt). Ước tính trước khi đo: 12 tầng khoảng 21 MB cộng bảng từ vựng khoảng 8 MB. Chọn theo thứ tự: chất lượng trước, rồi mới nhỏ hơn; chỉ bỏ bớt tầng (cấu hình phụ, khoảng 18 MB với 6 tầng) nếu vẫn thỏa điều 1.
+  3. Tốc độ: p95 không quá 500 ms mỗi lần phân tích khi giả lập CPU chậm 6 lần và mạng Fast 4G trên `/bench`; model chạy trong Web Worker và không có tác vụ dài (trên 50 ms) trên luồng chính.
+  4. Khớp Python và TypeScript: bộ tách token bằng TypeScript trùng 100% với Python trên ít nhất 2.000 chuỗi mẫu (có chuỗi không dấu, teencode, emoji); xác suất lệch không quá 1e-3; quyết định trùng 100%.
+  5. Nạp lần đầu (Fast 4G) không quá 45 giây, nạp ở nền và không chặn việc gửi tin (tin đến trước khi nạp xong hiện "chưa kiểm tra được"). Các lần sau dùng bộ nhớ đệm.
+- Không đạt một điều nào, hoặc chênh lệch chất lượng dưới +0,03: giữ Nấc 1 (đơn giản hơn).
+
+**Chuẩn bị và thăm dò (01/12/2026, ghi trước khi chạy).** Bộ mã hóa được chuẩn bị bằng `scripts/e5_prepare.py`: cắt từ vựng theo tiếng Việt (giữ token có chữ tiếng Việt có dấu, ký hiệu và emoji; phần ASCII chỉ giữ token dùng cho âm tiết tiếng Việt không dấu, token xuất hiện trong một nửa văn bản train, 20.000 token ASCII phổ biến nhất và token một ký tự), rồi nén int8. Từ vựng còn 33.759 token; dung lượng 35,05 MB (model) cộng 1,45 MB (bộ tách token), dưới trần 50 MB; cosine embedding với bản gốc trung bình 0,984. Hệ số C của lớp phân loại chọn bằng kiểm chứng chéo 5 phần theo nhóm **chỉ trên tập train**. Trước Bước D, chạy **một lần thăm dò** e5 so với TF-IDF trên dữ liệu cũ (`--tag thamdo_e5_du_lieu_cu`) chỉ để biết có đáng làm tiếp phần chạy trong trình duyệt hay không; lần này **không** phải phép so quyết định của mục này (phép so quyết định dùng dữ liệu của phương án tốt nhất ở 7.3 và các nhóm mới của validation).
+
+**Kết quả thăm dò (01/12/2026, dữ liệu cũ, chỉ validation; `reports/nac_cao_message_thamdo_e5_du_lieu_cu.json`).** Mỗi nhánh tự chọn ngưỡng trên validation (precision nhóm rủi ro ≥ 0,95). C của e5 chọn bằng kiểm chứng chéo trên train: 10.
+
+| | Chat tổng hợp: recall `scam` (53 tin) | Chat tổng hợp: `benign` bị cảnh báo nhầm (91 tin) | Chat tổng hợp: PR-AUC | SMS thật: recall `scam` (106) | SMS thật: cảnh báo nhầm (115) | SMS thật: PR-AUC |
+|---|---|---|---|---|---|---|
+| TF-IDF + LR (đang dùng) | 0,981 | 0,121 | 0,967 | 0,953 | 0,061 | 0,993 |
+| e5 + LR | 0,943 | **0,044** | **0,982** | 0,915 | 0,113 | 0,974 |
+
+Đọc kết quả: e5 tốt hơn rõ trên tin chat (cảnh báo nhầm giảm từ 12% xuống 4%, PR-AUC tăng) nhưng kém hơn trên SMS thật (PR-AUC giảm 0,020, vượt mức cho phép 0,005 của (c)). Nếu đây là phép so quyết định thì e5 **không đạt** vì (c). Đây chỉ là thăm dò và không có nhóm mới trong validation nên (a') và (b') không đo được.
+
+**Bổ sung nhánh ghép (01/12/2026, ghi SAU lần thăm dò ở trên và TRƯỚC phép so quyết định).** Ý tưởng này có sau khi xem kết quả thăm dò (e5 mạnh trên chat, TF-IDF mạnh trên SMS thật); báo cáo phải nêu rõ điều đó.
+- Nhánh ghép: trung bình xác suất ba lớp của TF-IDF + LR và e5 + LR (hai model huấn luyện độc lập trên cùng dữ liệu, trọng số 1:1, không chỉnh trọng số theo validation). Ngưỡng chọn trên validation như các nhánh khác.
+- Phép so quyết định (sau Bước D, cùng dữ liệu huấn luyện của phương án tốt nhất ở 7.3): so **e5** và **ghép** với Nấc 1 tốt nhất theo cùng (a'), (b'), (c), (d') và điều kiện 2 đến 5 ở trên (với nhánh ghép, dung lượng và độ trễ tính cho cả hai model).
+- Chọn: nếu cả hai đạt thì chọn nhánh có chênh lệch (a') lớn hơn; chênh lệch giữa hai nhánh dưới 0,01 thì chọn e5 đơn (đơn giản hơn). Không nhánh nào đạt thì giữ Nấc 1.
+- Không chạy nhánh ghép trên dữ liệu cũ trước phép so quyết định.
+
+**Kiểm tra trong trình duyệt (01/12/2026, model 12 tầng, tối đa 128 token, int8; chưa xét chất lượng).** Script: `ml/scripts/e5_export_fixtures.py`, `frontend/e2e/e5-parity.mjs`, `frontend/e2e/e5-bench.mjs`.
+- Tách token (`@huggingface/tokenizers` 0.2.0 so với Python `tokenizers`, 3.342 chuỗi): ban đầu lệch 1%, do văn bản ở dạng dấu tách rời (NFD) được hai bộ chuẩn hóa xử lý khác nhau. Chuẩn hóa NFKC trước khi tách token ở cả hai phía: **trùng 100%**.
+- Xác suất: **chưa đạt điều kiện 4.** Nén int8 có dấu (`QInt8`) cho embedding lệch tới 0,046 giữa onnxruntime Python và onnxruntime-web (phép nhân int8 trên CPU x86 có thể tràn số). Nén `QUInt8` giảm lệch embedding còn 0,014 (cosine thấp nhất 0,996) và sát bản gốc fp32 hơn (cosine trung bình 0,989 so với 0,984), nhưng xác suất vẫn lệch tới 0,13 và 1/200 quyết định khác. Nguyên nhân còn lại: nén int8 động tính thang lượng tử của từng phép tính lúc chạy, nên chênh lệch số thực rất nhỏ giữa hai bản cài đặt làm nhiều giá trị lệch một bậc. Hướng xử lý: tính embedding cho huấn luyện và đánh giá bằng chính onnxruntime-web (chạy trong Node), để kết quả đánh giá trùng với lúc chạy trong trình duyệt.
+- Dung lượng tải 36,5 MB; nạp lần đầu ở mạng 9 Mbps, RTT 60 ms: **34 giây** (điều kiện 5: đạt).
+- Tốc độ: máy thường (Worker) p50 61 ms, p95 150 ms. Giả lập CPU chậm 6 lần **không áp được lên Web Worker** qua CDP (đo được tỉ lệ 1,0 lần, Chrome không nhận lệnh cho Worker), nên số đo cho máy chậm lấy từ lần chạy đối chứng trên luồng chính: p50 548 ms, **p95 1.165 ms** (điều kiện 3: **không đạt**).
+
+**Tăng tốc và chốt cấu hình e5 THEO TỐC ĐỘ, trước khi xem chất lượng (01/12/2026).** Biến thể tạo bằng `scripts/e5_variants.py` (gộp đồ thị: EmbedLayerNormalization, Attention, BiasGelu, SkipLayerNormalization; giữ N tầng đầu là cấu hình phụ đã cho phép ở điều 2). Đo bằng `frontend/e2e/e5-bench.mjs`, 100 câu; máy chậm = chạy trên luồng chính với CPU chậm 6 lần (vì giả lập không áp lên Worker).
+
+| Biến thể (int8 QUInt8) | Tải về | p95 máy thường | p95 máy chậm |
+|---|---|---|---|
+| 12 tầng, chưa gộp, tối đa 128 token | 36,5 MB | 150 ms | 1.165 ms |
+| 12 tầng, đã gộp, 128 token | 36,2 MB | 121 ms | 919 ms |
+| 12 tầng, đã gộp, 64 token | 36,2 MB | 66 ms | 479 ms |
+| 6 tầng, đã gộp, 128 token | 25,4 MB | 59 ms | 455 ms |
+| 6 tầng, đã gộp, 64 token | 25,4 MB | 33 ms | 259 ms |
+
+Quy tắc chốt (đặt trước khi xem chất lượng của bất kỳ biến thể nào): chọn biến thể có p95 máy chậm dưới 400 ms (biên 20% so với 500 ms, vì máy thật khác nhau); nếu có nhiều biến thể thỏa thì chọn biến thể nhiều tầng hơn, rồi nhiều token hơn. Kết quả: **e5 cho phép so quyết định = 6 tầng, đã gộp, tối đa 64 token** (nhánh ghép dùng đúng e5 này). Các biến thể khác không được đánh giá chất lượng. Đánh đổi đã biết trước: bỏ 6 tầng cuối và cắt tin dài ở 64 token có thể làm giảm chất lượng; phép so quyết định sẽ cho biết.
+
+**Khớp Python và trình duyệt (điều kiện 4), 01/12/2026.** Embedding dùng để huấn luyện và đánh giá e5 được tính bằng **onnxruntime-web và @huggingface/tokenizers chạy trong Node** (`frontend/e2e/e5-core.mjs`, `e5-embed.mjs`), cùng mã và cùng tệp WebAssembly với trình duyệt; khung đo Python gọi qua tiến trình con, có bộ nhớ đệm. Đối chiếu Chrome và Node trên 200 câu với cấu hình đã chốt (6 tầng, gộp, 64 token): **200/200 câu trùng từng bit** (`BENCH_PARITY=1 node e2e/e5-bench.mjs`). Bộ tách token trùng Python 100% (sau NFKC). Phần còn lại của điều kiện 4 (lớp phân loại tính bằng TypeScript so với Python, lệch không quá 1e-3) kiểm khi xuất model nếu e5 được chọn. Lưu ý: lần thăm dò ở trên dùng onnxruntime Python, 12 tầng, 128 token; phép so quyết định dùng bộ mã hóa này.
+
+**Điều kiện 2, 3, 5 với cấu hình đã chốt (6 tầng, gộp, 64 token), 01/12/2026.** Dung lượng tải 25,4 MB (điều kiện 2: đạt). Nạp lần đầu ở mạng 9 Mbps, RTT 60 ms: 23,6 giây (điều kiện 5: đạt). Độ trễ: máy thường p95 50 ms; máy chậm (luồng chính, CPU chậm 6 lần) p50 265 ms, p95 305 ms; khi Worker tự tải model như trong ứng dụng, CPU chậm 6 lần, luồng chính không có tác vụ dài nào (điều kiện 3: đạt). Ở lần đo mạng chậm, trang đo tải model ở luồng chính để giả lập mạng chắc chắn áp dụng, nên có 1 tác vụ dài 149 ms do cách đo. Còn lại: điều kiện 1 (chất lượng, phép so quyết định sau Bước D) và phần lớp phân loại của điều kiện 4 (khi xuất model).
+
+**Kết quả phép so quyết định Nấc 2 (01/12/2026, `reports/nac_cao_message_nac2_quyet_dinh.json`; cấu hình e5 đã chốt theo tốc độ: 6 tầng, gộp đồ thị, 64 token; cùng dữ liệu "cũ cộng đợt 1" và cùng validation với Bước D).** Mỗi nhánh tự chọn ngưỡng trên validation (precision nhóm rủi ro ≥ 0,95). C của e5 chọn bằng kiểm chứng chéo trên train: 30.
+
+| | Nhóm mới: recall `scam` | Nhóm mới: PR-AUC | Chat tổng hợp: `benign` bị cảnh báo nhầm | SMS thật: PR-AUC | SMS thật: recall `scam` |
+|---|---|---|---|---|---|
+| Nấc 1 (TF-IDF + LR, cộng đợt 1) | 0,889 | 0,967 | 0,090 | 0,9928 | 0,953 |
+| e5 | 0,796 | 0,956 | 0,050 | 0,9712 | 0,858 |
+| Ghép e5 + TF-IDF | 0,907 | 0,982 | 0,065 | 0,9892 | 0,962 |
+
+Đối chiếu tiêu chí (so với Nấc 1):
+- **e5 đơn: không đạt.** (a') giảm 0,093 (cần tăng ≥ 0,03); (b') bootstrap dương chỉ 8% số lần; (c) PR-AUC real giảm 0,0216 (cho phép 0,005) và recall `scam` real giảm 0,094 (cho phép 0,02). Chỉ (d') đạt (cảnh báo nhầm giảm).
+- **Nhánh ghép: không đạt.** (a') tăng 0,019, dưới ngưỡng +0,03; (b') bootstrap dương 67% số lần (cần 90%), khoảng tin cậy 95% của chênh lệch là [-0,042, +0,079]. Đạt (c) (PR-AUC real giảm 0,0036, recall `scam` real tăng 0,009) và (d') (cảnh báo nhầm giảm 0,025, xác suất vượt +0,02 là 0,06).
+
+**Kết luận theo tiêu chí đặt trước: giữ Nấc 1, với dữ liệu huấn luyện "cũ cộng đợt 1".** Không chuyển sang e5 hay nhánh ghép; điều kiện 2 đến 5 của 7.4 không cần xét tiếp cho kết luận này (đã kiểm tra sẵn, đều đạt).
+
+Nhận xét kèm theo (không đổi kết luận, không được dùng để chọn lại): nhánh ghép cải thiện ở chỉ số tổng hợp (PR-AUC chat tổng hợp 0,987 so với 0,974; cảnh báo nhầm 0,065 so với 0,090), tức là chủ yếu giảm cảnh báo nhầm thay vì bắt thêm `scam` ở ngưỡng đã chọn, nhưng chênh lệch ở chỉ số chính nằm trong mức dao động (khoảng tin cậy chứa 0). Đây là hướng đáng thử lại bằng dữ liệu chat thật (test v2) trong công việc sau, và phải ghi tiêu chí mới trước khi thử. Hai model sẽ chạy trong trình duyệt, nên nhánh ghép tốn thêm khoảng 25 MB và độ trễ cộng dồn.
+
+### 7.5 URL Nấc 2
+
+- Thay đổi được thử: tăng trọng số PhishVN, đặc trưng riêng cho Việt Nam (tên ngân hàng và ví điện tử trong tên miền, tên miền nhái, đuôi tên miền hay bị lạm dụng), n-gram ký tự ghép với đặc trưng cú pháp, RF hoặc GBDT xuất ONNX. Tối đa 6 cấu hình.
+- **Mục tiêu:** recall không dưới 0,40 tại FPR 1% trên `val_cross`. Ràng buộc: recall `val_in` giảm không quá 0,03; kích thước tệp mục tiêu dưới 1 MB và không quá 5 MB; ưu tiên cây quyết định xuất ra JSON chạy bằng TypeScript để khỏi cần thư viện WebAssembly (14,8 MB, 3,9 MB khi nén); nếu dùng ONNX mà Nấc 2 tin nhắn không được chọn thì báo thêm chi phí này. Khớp Python và TypeScript: xác suất lệch không quá 1e-4.
+- Không đạt: giữ model hiện tại (`meetsBar=false`) và ghi lại kết quả các cấu hình đã thử. `test_cross` chỉ báo cáo một lần ở cuối, kèm ghi chú đã bị xem nhiều lần trước đó.
+
+### 7.7 Kết quả URL Nấc 2 (01/12/2026, chỉ trên validation)
+
+Chạy `scripts/url_nac2_experiment.py` (cấu hình đã commit trước khi chạy, `4c1c830`); kết quả đầy đủ ở `reports/nac_cao_url.json`. Không đọc tập test nào, không xuất model, không đổi model đang dùng. Đã dùng 5 trong tối đa 6 cấu hình; U6 không chạy vì U4 chưa đạt 0,30 (điều kiện đặt trước).
+
+| Cấu hình | Recall `val_cross` tại FPR 1% | Recall `val_in` | Ghi chú |
+|---|---|---|---|
+| B0 (mốc): LR, 26 đặc trưng cũ | 0,128 | 0,690 | khớp với model đang dùng |
+| U1: LR + đặc trưng Việt Nam, trọng số PhishVN ×1 | 0,164 | 0,700 | tác dụng riêng của đặc trưng mới |
+| U2: như U1, ×5 | 0,180 | 0,697 | |
+| U3: như U1, ×20 | 0,197 | 0,676 | trọng số tốt nhất trong U1 đến U3 |
+| U4: GBDT 200 cây, độ sâu 4, ×20 | 0,253 | 0,721 | khoảng 300 KB JSON (ước tính) |
+| U5: LR + đặc trưng mới + n-gram ký tự 20.000, ×20 | **0,288** | 0,707 | khoảng 1,2 MB JSON (ước tính) |
+
+**Kết luận: không cấu hình nào đạt mục tiêu 0,40** (tốt nhất U5 đạt 0,288). Theo tiêu chí đặt trước, giữ model đang dùng và `meetsBar=false`. Không cấu hình nào vi phạm ràng buộc `val_in` (giảm không quá 0,03).
+
+Nhận xét kèm theo, không đổi kết luận:
+- Cải thiện là có thật so với mốc (recall `val_cross` gấp khoảng 2,2 lần), nhưng còn xa 0,40. Các nguồn cải thiện lần lượt: đặc trưng Việt Nam (+0,036), trọng số PhishVN (+0,033), cây quyết định (+0,056), n-gram ký tự (+0,035).
+- **Validation chéo nguồn có hạn chế đáng nói:** `val_cross` có 2.891 URL phishing nhưng 2.867 URL trong đó thuộc tầng `bronze` (nhãn độ tin cậy thấp); chỉ **24 URL phishing** thuộc tầng gold hoặc silver. Số đo trên 24 mẫu đó (0,42 cho U4 và U5) không đủ để kết luận gì. Recall này vì vậy phản ánh chủ yếu tầng nhãn kém tin cậy, trong khi `test_cross` chỉ dùng gold và silver.
+- Chọn ngưỡng trên chính tập đo hơi lạc quan: số chia đôi (chọn ngưỡng ở một nửa, đo ở nửa kia) lệch dưới 0,02 so với số chính.
+
+### 7.8 Model tin nhắn chính thức của vòng 3 (01/12/2026)
+
+Theo kết luận ở 7.3 và 7.4, model tin nhắn mới là **Nấc 1 (TF-IDF bỏ dấu + hồi quy logistic, cấu hình `configs/message.yaml` không đổi) huấn luyện trên dữ liệu cũ cộng 1.116 tin tổng hợp đợt 1** (đã làm sạch lối tắt, xem trên). Huấn luyện bằng `scripts/train_message_vong3.py` (không đọc tập test nào; không dùng `train-message`; ghi vào `models/artifacts_v3`, không đè model đang dùng); báo cáo `reports/message_v3_train.json`.
+
+| Mục | Giá trị |
+|---|---|
+| Phiên bản | `msg-29bd2d-90790e` (cùng cấu hình `29bd2d`, dữ liệu khác; bản trước `msg-29bd2d-f60d69`) |
+| Dữ liệu huấn luyện | 4.054 tin, 2.271 nhóm (bản trước 2.938 tin) |
+| Ngưỡng | 0,6437, chọn trên validation chung 823 tin với precision mục tiêu 0,95 (precision 0,952, recall 0,931) |
+| Từ vựng, kích thước | 39.872 token, file JSON 2,48 MB (bản trước 2,19 MB) |
+| Khớp Python | model JSON so với sklearn, 837 văn bản: lệch xác suất tối đa 9,0e-9, nhãn trùng 100% |
+| Khớp TypeScript | `tests/ai/real.parity.test.ts` 8/8 qua với model và fixtures mới (`npm run models:sync -- --from ../ml/models/artifacts_v3`) |
+| Độ trễ trong Chrome | tương đương bản trước: p95 tệ nhất 4,1 ms (máy thường, Worker) và 22,9 ms (CPU chậm 6 lần, luồng chính); chi tiết ở `frontend/README.md` mục 5.2 |
+
+Số đo trên validation chung (đã nằm trong phép so quyết định, chỉ để tham khảo): SMS thật precision 0,977, recall 0,930, recall `scam` 0,953, cảnh báo nhầm `benign` 0,052; chat tổng hợp recall `scam` 0,925, cảnh báo nhầm 0,090; nhóm chat mới recall `scam` 0,889.
+
+**Chưa có số đo trên tập test nào cho model này.** Tập test gán tay cũ không được dùng lại (đã xem hai lần, quy tắc dừng); tập test v2 chưa có. Khi test v2 được khóa bằng SHA-256, đo **một lần** model này và model trước (`msg-29bd2d-f60d69`) làm mốc, theo `data/LABELING_GUIDE.md`. Cho đến lúc đó, mọi con số chất lượng của model mới là trên validation và dữ liệu chat tổng hợp (lạc quan hơn chat thật, mục 7.2); số trên test cũ của bản trước (precision 0,951, recall 0,870) **không áp dụng** cho model này.
+
+### 7.9 Quyết định đưa model URL cải thiện vào ứng dụng dù chưa đạt 0,40 (01/12/2026, SAU khi biết kết quả ở 7.7)
+
+**Đây là thay đổi quyết định sau khi đã xem kết quả.** Tiêu chí ở 7.5 nói: không đạt 0,40 thì giữ model hiện tại. Người thực hiện quyết định ngược lại: đưa cấu hình tốt nhất vào ứng dụng, vì nó cải thiện rõ trên validation (recall chéo nguồn 0,128 lên 0,288) dù chưa đạt mục tiêu. Con số 0,40 là quy ước, không có cơ sở lý thuyết đặc biệt (ghi từ thí nghiệm n-gram ký tự trước đó).
+
+- **Cấu hình được chọn: U5** (LR trên 40 đặc trưng số đã chia theo độ lệch chuẩn (không trừ trung bình), gồm 26 đặc trưng cũ bỏ `has_www` và 14 đặc trưng Việt Nam mới, cộng TF-IDF n-gram ký tự 3 đến 5 với 20.000 đặc trưng; trọng số PhishVN ×20). Lý do chọn: tốt nhất trên validation (0,288; PR-AUC chéo nguồn 0,937). Đánh đổi chấp nhận: file lớn hơn (khoảng 1,2 MB so với 1,6 KB), phải port đặc trưng mới và bộ n-gram sang TypeScript và kiểm tra khớp; bản GBDT 200 cây (0,253) nhẹ hơn nhưng kém hơn.
+- **Điều kiện để đưa vào (đặt trước khi port):** (1) TypeScript khớp bộ tham chiếu Python (cùng cấu trúc JSON, tính bằng số thực 64 bit, như cách làm với model tin nhắn): đặc trưng số trùng tuyệt đối, điểm lệch không quá 1e-6, quyết định trùng 100% trên toàn bộ URL của `val_in` và `val_cross` cùng các URL biên tự tạo; và bộ tham chiếu JSON so với sklearn lệch xác suất không quá 1e-5 (sklearn tính TF-IDF bằng số thực 32 bit nên không so thẳng với 1e-6); (2) độ trễ mỗi lần phân tích tăng không quá 5 ms ở p95 (máy thường) so với model URL cũ; (3) file nạp thêm không quá 2 MB.
+- **Ngưỡng:** chọn trên `val_cross` sao cho FPR không quá 1% (như model cũ), không dùng tập test.
+- **`meetsBar` vẫn là `false`** và giao diện vẫn không trình bày model URL như bộ lọc đáng tin: recall chéo nguồn 0,288 nghĩa là vẫn bỏ sót khoảng 71% URL phishing từ nguồn khác.
+- **Hạn chế của số đo (nhắc lại):** validation chéo nguồn có 2.891 URL phishing nhưng chỉ 24 URL thuộc tầng nhãn tin cậy; số đo chủ yếu phản ánh nhãn độ tin cậy thấp. `test_cross` đã bị xem nhiều lần nên không dùng để chọn; có thể báo cáo một lần ở cuối kèm ghi chú đó.
+
+**Kết quả đưa model URL vào ứng dụng (01/12/2026; `reports/url_v3_train.json`, `reports/url_v3_test_mot_lan.json`).** Model `url-36912f-c1c13f` (script `scripts/train_url_vong3.py`, chỉ đọc train, val_in, val_cross; ghi vào `models/artifacts_v3`):
+
+| Điều kiện đặt trước | Kết quả |
+|---|---|
+| (1) Khớp Python JSON với sklearn | trên toàn bộ 27.627 URL của val_in và val_cross: lệch xác suất tối đa 4,1e-8, quyết định trùng 100% (đạt) |
+| (1) Khớp TypeScript với bộ tham chiếu JSON | toàn bộ 27.627 URL: đặc trưng lệch tối đa 6e-15, điểm lệch tối đa 2e-13, quyết định trùng 27.627/27.627; cộng 341 URL mẫu và URL biên đã commit làm fixtures (đạt) |
+| (2) Độ trễ tăng không quá 5 ms ở p95 so với model URL cũ (máy thường) | tương đương: URL ngắn p95 2,8 so với 2,7 ms, URL dài 2,8 so với 5,4 ms, gửi tin có 5 URL 3,1 so với 3,3 ms (đạt). Giả lập CPU chậm 6 lần (luồng chính): chậm hơn 2 đến 9 ms (cao nhất: tin có 5 URL, p95 16,4 so với 7,6 ms), vẫn xa mức 500 ms |
+| (3) File nạp thêm không quá 2 MB | 0,96 MB (đạt); nạp trong engine thêm khoảng 100 ms khi giả lập CPU chậm |
+
+Số đo trên validation: recall chéo nguồn 0,288 tại FPR 0,96% (ngưỡng chọn trên val_cross), recall cùng nguồn 0,707.
+
+**Đo trên tập test đúng một lần, sau khi chốt** (ngưỡng 0,8836 chọn trên val_cross, không chỉnh; `test_cross` đã bị xem nhiều lần ở các vòng trước nên không phải ước lượng độc lập; kết quả không dùng để chọn hay chỉnh gì):
+
+| | Model cũ (LR 26 đặc trưng) | Model mới |
+|---|---|---|
+| `test_cross` (4.311 URL, 486 phishing): recall | 0,099 (48 bắt, 438 sót) | **0,298** (145 bắt, 341 sót) |
+| `test_cross`: cảnh báo nhầm URL hợp lệ | 34 trên 3.825 (0,89%) | 9 trên 3.825 (0,24%) |
+| `test_cross`: precision | 0,585 | 0,942 |
+| `test_in` (23.175 URL, 9.694 phishing): recall | 0,604 | 0,714 |
+| `test_in`: precision | 0,994 | 0,980 |
+| `test_in`: tỉ lệ cảnh báo nhầm | 0,25% | **1,06%** (tăng khoảng 4 lần) |
+
+Số của model cũ lấy từ mục 3 của tài liệu này. **Đánh đổi cần nêu:** ngưỡng được chọn ở FPR 1% trên `val_cross` (khác nguồn), nên trong miền (`test_in`) model mới bắt nhiều hơn (0,604 lên 0,714) nhưng cảnh báo nhầm tăng từ 0,25% lên 1,06%; trên URL khác nguồn thì ngược lại, cảnh báo nhầm giảm (0,89% xuống 0,24%) và recall tăng gấp ba. Tiêu chí đạt của dự án cho model URL là recall không thấp hơn 0,90 tại FPR không quá 1% trên `test_cross` (mục 3): vẫn **xa** (0,298), còn mục tiêu trung gian 0,40 của vòng 3 cũng chưa đạt. Kết luận: cải thiện trên tập test **khớp với validation** (0,298 so với 0,288 chéo nguồn) và là khoảng ba lần so với bản cũ; vẫn **dưới mục tiêu 0,40**, nên `meetsBar` giữ `false`: model vẫn bỏ sót khoảng 70% URL phishing từ nguồn khác và giao diện không trình bày nó như bộ lọc đáng tin.
+
+### 7.10 Đo trên test v2: model Nấc 1 và nhánh tham khảo e5 (01/12/2026, ĐẶT TRƯỚC khi có test v2)
+
+Người thực hiện muốn biết trên test v2 giữa model đang dùng (`msg-29bd2d-90790e`, TF-IDF + LR Nấc 1) và e5 cái nào tốt hơn. Để đo mà không thành chọn theo test, đặt trước các điều kiện sau:
+
+- **Ba nhánh, mỗi nhánh đo đúng một lần, vai trò đặt trước:** (1) `msg-29bd2d-90790e` là model chính; (2) `msg-29bd2d-f60d69` là mốc cũ, **chỉ để mô tả**, kết quả của nó không dùng để đổi model (nếu mốc cũ nhỉnh hơn thì ghi lại, không đổi lại); (3) e5 là nhánh tham khảo. (Người thực hiện đã cân nhắc bỏ mốc cũ rồi quyết định đo cả ba ngày 01/12/2026: mốc cũ là bằng chứng độc lập duy nhất cho câu "dữ liệu mới có giúp không".)
+- **Cấu hình e5 cố định:** 6 tầng, gộp đồ thị, 64 token, int8, lớp phân loại LR huấn luyện trên **đúng dữ liệu train của model 90790e**, ngưỡng chọn trên validation với cùng mục tiêu precision 0,95. Không thử cấu hình khác sau khi thấy test v2.
+- **Quy tắc quyết định:** ứng dụng chỉ đổi sang e5 nếu e5 vượt model chính trên test v2 một cách rõ (khoảng tin cậy bootstrap theo nhóm của hiệu recall scam không chứa 0 **và** precision không thấp hơn) **và** đạt điều kiện kích thước, nạp lần đầu và độ trễ ở mục 7.3. Nếu không thì giữ model chính. Số của e5 chỉ báo cáo thêm, không dùng để chọn lại cấu hình.
+- **Đọc kết quả:** chỉ phép so e5 với model chính dùng để quyết định; phép so model chính với mốc cũ chỉ báo cáo mô tả. Chênh nhỏ hơn khoảng tin cậy thì ghi "chưa kết luận được", không ghi "tốt hơn".
+- Người viết test v2 không được xem kết quả thí nghiệm, phân tích lỗi hay dữ liệu mới; tập test khóa bằng SHA-256 trước khi đo.
+- Kết quả validation của e5 trước đó (kém hơn Nấc 1 ở 8/8 lần chạy, `reports/nhay_vong3.json`) vẫn đúng và không đổi; test v2 là phép kiểm tra độc lập trên dữ liệu người khác viết.
+
+**Chuẩn bị đo (01/12/2026, chỉ validation, chưa có test v2).** Nhánh e5 bản cuối huấn luyện bằng `scripts/train_e5_final.py` (cùng dữ liệu train 4.054 tin với `90790e`): C = 30 (chọn bằng kiểm chứng chéo theo nhóm trên train; **nằm đúng biên trên của lưới 0,3 đến 30**, nên có thể còn tốt hơn ở C lớn hơn, nhưng cấu hình đã cố định, không mở rộng lưới sau khi thấy test), ngưỡng 0,7536 chọn trên validation với precision mục tiêu 0,95 (validation: precision 0,950, recall scam 0,846, cảnh báo nhầm tin thường 7,0%). Script đo `scripts/test_v2_once.py`: kiểm SHA-256 của tệp test trước khi đọc, từ chối chạy lần hai, bootstrap theo nhóm 2.000 lần, so cặp e5 với model chính và model chính với mốc cũ. Đã chạy thử mã trên validation (`--smoke`), không đụng test. Điều kiện kích thước, nạp lần đầu và độ trễ của e5 (mục 7.3, 7.4) đã đo ở các mục trước; ứng dụng hiện **chưa có đường nạp e5**, nếu e5 thắng thì cần thêm bước tích hợp.
+
+**Khóa test v2 (01/12/2026, TRƯỚC khi đo).** Tệp `data/raw/messages_handlabeled_v2.csv` (không commit, nằm trong `.gitignore`): 450 tin (150 mỗi nhãn), **SHA-256 `1c15618b053a35877bfaab114afaf0289a23a7e938c7750fe5e0b19d980ce611`**. `test_v2_progress.py` báo đủ chỉ tiêu mục 3 của hướng dẫn gán nhãn. Kiểm tra rò rỉ: 0/450 tin trùng chính xác (sau chuẩn hóa chữ thường và khoảng trắng) với bất kỳ tệp train, validation, test cũ hay dữ liệu tổng hợp nào; 0 tin trùng nội bộ. Đơn vị bootstrap: cặp đối chứng (`pair_id`) tính chung một đơn vị, các tin còn lại mỗi tin một đơn vị. Chỉnh này làm trước khi đo, không phải sau.
+
+### 7.11 Kết quả đo test v2, đúng một lần (01/12/2026; `reports/test_v2_mot_lan.json`)
+
+Tệp khóa SHA-256 `1c15618b…ce611` (450 tin), đo bằng `scripts/test_v2_once.py` theo đúng điều kiện 7.10, không chỉnh gì sau khi xem. Bootstrap 2.000 lần, 420 đơn vị (cặp đối chứng gộp chung).
+
+| Nhánh | precision | recall rủi ro | recall scam | recall spam | cảnh báo nhầm tin thường |
+|---|---|---|---|---|---|
+| **`90790e` (model chính, đang dùng)** | 0,971 (0,947 đến 0,991) | 0,680 (0,626 đến 0,732) | 0,700 (0,625 đến 0,772) | 0,660 | 4,0% (6/150) |
+| `f60d69` (mốc cũ, chỉ mô tả) | 0,953 (0,924 đến 0,979) | 0,680 (0,625 đến 0,734) | 0,660 (0,585 đến 0,743) | 0,700 | 6,7% (10/150) |
+| e5 (tham khảo) | 0,992 (0,976 đến 1,000) | 0,437 (0,378 đến 0,497) | 0,493 (0,409 đến 0,578) | 0,380 | 0,7% (1/150) |
+
+Phép so cặp (khoảng tin cậy 95%):
+- **e5 trừ model chính:** recall scam −0,207 (−0,301 đến −0,114), recall rủi ro −0,243 (−0,310 đến −0,179); precision +0,02 (−0,004 đến +0,049). e5 kém rõ về recall, chỉ nhỉnh về precision và cảnh báo nhầm. Theo quy tắc 7.10 **không đổi sang e5**. Kết luận này khớp với validation (e5 kém ở 8/8 lần chạy).
+- **Model chính trừ mốc cũ (chỉ mô tả):** recall scam +0,040 (−0,008 đến +0,092), recall rủi ro 0,000 (−0,042 đến +0,039), precision +0,018 (−0,010 đến +0,048), cảnh báo nhầm −2,7 điểm phần trăm (−7,2 đến +1,4). **Không có phép nào tách khỏi 0.** Test v2 **không xác nhận** rằng dữ liệu mới giúp; hướng chung nghiêng về tốt hơn nhưng khoảng tin cậy chứa 0. Kết luận đúng: "chưa kết luận được", không phải "tốt hơn".
+
+**So với tiêu chí gốc (precision ≥ 0,90 tại recall ≥ 0,80): model chính không đạt.** Ở ngưỡng đã chốt (0,6437), precision 0,971 nhưng recall rủi ro chỉ 0,680, bỏ sót 96/300 tin rủi ro (scam: bắt 105/150, bỏ sót 45). Mốc cũ cũng không đạt (cùng recall 0,680). Mức recall này thấp hơn số trên validation (0,931) và thấp hơn số của bản vòng 2 trên tập test cũ (0,870), nên **validation lạc quan như đã nghi** (validation có nhiều chat tổng hợp) và test v2 khó hơn (47% tin được gán "hard"). Không chọn lại ngưỡng trên test v2 để "kéo recall lên"; làm vậy là chọn theo test. Muốn đạt 0,80 cần ngưỡng thấp hơn chọn trên dữ liệu khác, hoặc dữ liệu huấn luyện sát với chat thật hơn.
+
+Giới hạn: một người viết test, 450 tin; khoảng tin cậy còn rộng (recall scam ± khoảng 0,07 đến 0,08); mốc cũ và model chính không tách được ở cỡ này (cần chênh từ khoảng 0,05, xem `data/LABELING_GUIDE.md` mục 9).

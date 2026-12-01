@@ -118,6 +118,8 @@ describe.skipIf(!has('url_parity_fixtures.json') || !has('url_spec.json') || !ha
       const fx = readJson(REAL_DIR, 'url_parity_fixtures.json');
       const manifest = readJson<ModelManifest>(REAL_DIR, 'manifest.json');
       const kind = manifest.url!.kind;
+      // Model n-gram (vòng 3) có bộ fixtures riêng, kiểm ở tests/ai/url.ngram.parity.test.ts.
+      if (kind === 'lr_ngram') return;
       const want = fx.probabilities[kind];
       const tol = kind === 'lr' ? 1e-6 : 1e-4;
       // Nạp đúng như app: qua manifest thật + fetch giả đọc từ thư mục fixtures.

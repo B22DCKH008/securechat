@@ -13,7 +13,7 @@ export interface ModelManifest {
     bytes?: number;
   };
   url?: {
-    kind: 'lr' | 'gbdt' | 'rf';
+    kind: 'lr' | 'lr_ngram' | 'gbdt' | 'rf';
     file: string;
     specFile: string;
     modelVersion: string;

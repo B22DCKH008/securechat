@@ -1,0 +1,66 @@
+{
+  "modelVersion": "msg-29bd2d-90790e",
+  "threshold": {
+    "threshold": 0.6436968351377748,
+    "reached": true,
+    "val_precision": 0.9518072289156626,
+    "val_recall": 0.931237721021611
+  },
+  "fit_seconds": 2.71,
+  "vocab_size": 39872,
+  "train_rows": 4054,
+  "train_groups": 2271,
+  "validation_rows": 823,
+  "split_stats": {
+    "rows_in": 4877,
+    "old_rows_in": 3509,
+    "old_rows_kept": 3509,
+    "new_rows_dropped_dup_or_conflict": 0,
+    "dedupe": {
+      "input": 4877,
+      "kept": 4877,
+      "conflicting_labels_dropped": 0
+    },
+    "new_rows_dropped_bridging_old_train_and_val": 0,
+    "old_only_groups_spanning_both_sides": 1
+  },
+  "python_json_parity": {
+    "n": 837,
+    "max_abs_prob_diff": 9.010183488200596e-09,
+    "label_agreement": 1.0,
+    "ok": true,
+    "tolerance": 1e-05
+  },
+  "validation_metrics": {
+    "all": {
+      "n": 823,
+      "precision": 0.9518072289156626,
+      "recall": 0.931237721021611,
+      "scam_recall": 0.9363295880149812,
+      "benign_fpr": 0.07643312101910828
+    },
+    "real": {
+      "n": 386,
+      "precision": 0.9767441860465116,
+      "recall": 0.9298892988929889,
+      "scam_recall": 0.9528301886792453,
+      "benign_fpr": 0.05217391304347826
+    },
+    "synthetic": {
+      "n": 437,
+      "precision": 0.925,
+      "recall": 0.9327731092436975,
+      "scam_recall": 0.9254658385093167,
+      "benign_fpr": 0.09045226130653267
+    },
+    "synthetic_new": {
+      "n": 252,
+      "precision": 0.9285714285714286,
+      "recall": 0.9027777777777778,
+      "scam_recall": 0.8888888888888888,
+      "benign_fpr": 0.09259259259259259
+    }
+  },
+  "model_json_bytes": 2482178,
+  "note": "Chỉ validation; không đọc tập test. Model này là nhánh 'mới' của Bước D (model_card.md mục 7.3)."
+}

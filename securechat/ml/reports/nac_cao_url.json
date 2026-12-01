@@ -1,0 +1,285 @@
+{
+  "generated_at": "2026-12-01T10:16:14",
+  "note": "Chỉ validation. Tiêu chí: model_card.md mục 7.5 (recall val_cross >= 0,40 tại FPR 1%; val_in giảm không quá 0,03 so với B0).",
+  "n_features_v2": 40,
+  "val_cross": {
+    "n": 4452,
+    "positives": 2891,
+    "negatives": 1561
+  },
+  "best_phishvn_weight_u1_u3": 20.0,
+  "results": {
+    "B0": {
+      "description": "LR + 26 đặc trưng cũ (bỏ has_www), trọng số PhishVN 1 (mốc, không tính vào 6 cấu hình)",
+      "val_cross": {
+        "threshold": 2.559458939690693,
+        "recall": 0.12798339674852993,
+        "fpr": 0.009609224855861628,
+        "pr_auc": 0.9042316550609911,
+        "reached": true,
+        "recall_halfsplit_mean": 0.13105842854685515,
+        "by_tier_at_threshold": {
+          "gold_silver": {
+            "positives": 24,
+            "recall": 0.16666666666666666
+          },
+          "gold": {
+            "positives": 0,
+            "recall": NaN
+          },
+          "silver": {
+            "positives": 24,
+            "recall": 0.16666666666666666
+          },
+          "bronze": {
+            "positives": 2867,
+            "recall": 0.1276595744680851
+          }
+        }
+      },
+      "val_in": {
+        "threshold": 1.2519762235083078,
+        "recall": 0.6898081287394264,
+        "fpr": 0.009939915436540317,
+        "pr_auc": 0.8979450994371622,
+        "reached": true
+      },
+      "counted": false,
+      "fit_seconds": 2.3883230686187744,
+      "n_params": 27,
+      "approx_json_kb": 0.81
+    },
+    "U1": {
+      "description": "LR + đặc trưng v2, trọng số PhishVN 1",
+      "val_cross": {
+        "threshold": 2.4873710235644952,
+        "recall": 0.16430300933932895,
+        "fpr": 0.009609224855861628,
+        "pr_auc": 0.9141434031857995,
+        "reached": true,
+        "recall_halfsplit_mean": 0.17096187465696744,
+        "by_tier_at_threshold": {
+          "gold_silver": {
+            "positives": 24,
+            "recall": 0.125
+          },
+          "gold": {
+            "positives": 0,
+            "recall": NaN
+          },
+          "silver": {
+            "positives": 24,
+            "recall": 0.125
+          },
+          "bronze": {
+            "positives": 2867,
+            "recall": 0.1646320195326125
+          }
+        }
+      },
+      "val_in": {
+        "threshold": 1.4969327719830425,
+        "recall": 0.6996080049515164,
+        "fpr": 0.009791558489726281,
+        "pr_auc": 0.9031753489415432,
+        "reached": true
+      },
+      "counted": true,
+      "phishvn_weight": 1.0,
+      "fit_seconds": 3.6310675144195557,
+      "n_params": 41,
+      "approx_json_kb": 1.23
+    },
+    "U2": {
+      "description": "LR + đặc trưng v2, trọng số PhishVN 5",
+      "val_cross": {
+        "threshold": 2.312200870696463,
+        "recall": 0.17986855759252854,
+        "fpr": 0.009609224855861628,
+        "pr_auc": 0.9131189250152263,
+        "reached": true,
+        "recall_halfsplit_mean": 0.17909606266291273,
+        "by_tier_at_threshold": {
+          "gold_silver": {
+            "positives": 24,
+            "recall": 0.125
+          },
+          "gold": {
+            "positives": 0,
+            "recall": NaN
+          },
+          "silver": {
+            "positives": 24,
+            "recall": 0.125
+          },
+          "bronze": {
+            "positives": 2867,
+            "recall": 0.18032786885245902
+          }
+        }
+      },
+      "val_in": {
+        "threshold": 1.6549596371275395,
+        "recall": 0.6966164637920363,
+        "fpr": 0.009939915436540317,
+        "pr_auc": 0.9029669557223522,
+        "reached": true
+      },
+      "counted": true,
+      "phishvn_weight": 5.0,
+      "fit_seconds": 2.3937759399414062,
+      "n_params": 41,
+      "approx_json_kb": 1.23
+    },
+    "U3": {
+      "description": "LR + đặc trưng v2, trọng số PhishVN 20",
+      "val_cross": {
+        "threshold": 2.2897809143155925,
+        "recall": 0.19716361120719475,
+        "fpr": 0.009609224855861628,
+        "pr_auc": 0.9096529624737137,
+        "reached": true,
+        "recall_halfsplit_mean": 0.19701325561312819,
+        "by_tier_at_threshold": {
+          "gold_silver": {
+            "positives": 24,
+            "recall": 0.20833333333333334
+          },
+          "gold": {
+            "positives": 0,
+            "recall": NaN
+          },
+          "silver": {
+            "positives": 24,
+            "recall": 0.20833333333333334
+          },
+          "bronze": {
+            "positives": 2867,
+            "recall": 0.197070108126962
+          }
+        }
+      },
+      "val_in": {
+        "threshold": 2.0479637070080785,
+        "recall": 0.6755725190839694,
+        "fpr": 0.009939915436540317,
+        "pr_auc": 0.9016759363915473,
+        "reached": true
+      },
+      "counted": true,
+      "phishvn_weight": 20.0,
+      "fit_seconds": 2.3248589038848877,
+      "n_params": 41,
+      "approx_json_kb": 1.23
+    },
+    "U4": {
+      "description": "GBDT (200 cây, độ sâu 4) + v2, trọng số PhishVN 20",
+      "val_cross": {
+        "threshold": 0.8941861205538206,
+        "recall": 0.25319958491871325,
+        "fpr": 0.009609224855861628,
+        "pr_auc": 0.9137930328110173,
+        "reached": true,
+        "recall_halfsplit_mean": 0.23994836539464487,
+        "by_tier_at_threshold": {
+          "gold_silver": {
+            "positives": 24,
+            "recall": 0.4166666666666667
+          },
+          "gold": {
+            "positives": 0,
+            "recall": NaN
+          },
+          "silver": {
+            "positives": 24,
+            "recall": 0.4166666666666667
+          },
+          "bronze": {
+            "positives": 2867,
+            "recall": 0.2518311824206488
+          }
+        }
+      },
+      "val_in": {
+        "threshold": 0.8966108524849508,
+        "recall": 0.7211677326181143,
+        "fpr": 0.009865736963133299,
+        "pr_auc": 0.9089709669317154,
+        "reached": true
+      },
+      "counted": true,
+      "phishvn_weight": 20.0,
+      "fit_seconds": 50.401938676834106,
+      "tree_nodes": 6074,
+      "approx_json_kb": 303.7
+    },
+    "U5": {
+      "description": "LR + v2 + TF-IDF n-gram ký tự (3-5, 20k), trọng số PhishVN 20",
+      "val_cross": {
+        "threshold": 2.027378426701651,
+        "recall": 0.2877896921480457,
+        "fpr": 0.009609224855861628,
+        "pr_auc": 0.9368585770100532,
+        "reached": true,
+        "recall_halfsplit_mean": 0.28875310124758047,
+        "by_tier_at_threshold": {
+          "gold_silver": {
+            "positives": 24,
+            "recall": 0.4166666666666667
+          },
+          "gold": {
+            "positives": 0,
+            "recall": NaN
+          },
+          "silver": {
+            "positives": 24,
+            "recall": 0.4166666666666667
+          },
+          "bronze": {
+            "positives": 2867,
+            "recall": 0.2867108475758633
+          }
+        }
+      },
+      "val_in": {
+        "threshold": 1.928542577891827,
+        "recall": 0.7070352795543635,
+        "fpr": 0.009865736963133299,
+        "pr_auc": 0.9283947791862137,
+        "reached": true
+      },
+      "counted": true,
+      "phishvn_weight": 20.0,
+      "fit_seconds": 54.1993043422699,
+      "n_params": 20041,
+      "approx_json_kb": 1201.2
+    },
+    "U6": {
+      "description": "không chạy: U4 chưa đạt recall val_cross 0,30 (điều kiện đặt trước)",
+      "counted": false,
+      "skipped": true
+    }
+  },
+  "verdict_vs_pre_registered_criteria": {
+    "U1": {
+      "meets_target_0.40": false,
+      "val_in_regress_ok": true
+    },
+    "U2": {
+      "meets_target_0.40": false,
+      "val_in_regress_ok": true
+    },
+    "U3": {
+      "meets_target_0.40": false,
+      "val_in_regress_ok": true
+    },
+    "U4": {
+      "meets_target_0.40": false,
+      "val_in_regress_ok": true
+    },
+    "U5": {
+      "meets_target_0.40": false,
+      "val_in_regress_ok": true
+    }
+  }
+}

@@ -1,19 +1,19 @@
 {
   "schema": "securechat.models/1",
-  "generatedAt": "2026-11-27T17:23:22.583Z",
+  "generatedAt": "2026-12-01T09:43:10.098Z",
   "demo": false,
   "message": {
     "file": "message_model.json",
-    "modelVersion": "msg-29bd2d-f60d69",
-    "bytes": 2189830
+    "modelVersion": "msg-29bd2d-90790e",
+    "bytes": 2482178
   },
   "url": {
-    "kind": "lr",
-    "file": "url_lr.json",
+    "kind": "lr_ngram",
+    "file": "url_lr_ngram.json",
     "specFile": "url_spec.json",
-    "modelVersion": "url-24b1a4-c1c13f",
-    "threshold": 0.9282060737322266,
+    "modelVersion": "url-36912f-c1c13f",
+    "threshold": 0.8836418014471796,
     "meetsBar": false,
-    "bytes": 1624
+    "bytes": 958821
   }
 }

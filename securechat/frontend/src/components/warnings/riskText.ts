@@ -56,7 +56,8 @@ export function notesForStored(
     }
   }
   if (!r) return notes;
-  if (r.label && LABEL_VI[r.label]) {
+  // Tin có liên kết đáng ngờ: chỉ hiện dòng về liên kết (gọn hơn, và liên kết là điều cần tránh bấm).
+  if (r.label && LABEL_VI[r.label] && !r.badUrls?.length) {
     notes.push({
       kind: r.label === 'scam' ? 'danger' : 'warning',
       text: `Tin nhắn ${LABEL_VI[r.label]}.`,
