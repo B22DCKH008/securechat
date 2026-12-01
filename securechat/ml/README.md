@@ -154,7 +154,7 @@ reports/            kết quả đo
 - Tin nhắn thật hiện chỉ gồm SMS (nhà mạng, ngân hàng, đầu số quảng cáo, tin lừa đảo), không có tin trò chuyện thường ngày. Model huấn luyện chỉ trên bộ này có nguy cơ gắn nhãn rủi ro cho tin chat; cần bổ sung tin `benign` kiểu chat (tổng hợp theo `SYNTHETIC_SPEC.md`, `source=synthetic`) và đánh giá trên tập test gán tay kiểu chat.
 - Nhãn `spam` và `benign` của bộ SMS được gán bằng luật nên có nhiễu; chưa đo tỷ lệ sai. Validation lấy từ tin `real` nên cũng chỉ gồm SMS, do đó số đo trên validation không đại diện cho tin chat. Lần 1 xác nhận điều này: FPR 25% trên validation SMS nhưng 55% trên test chat (`model_card.md`, mục 2). Từ lần 2, validation có thêm một phần tin chat tổng hợp; phần này vẫn lạc quan hơn chat thật vì cùng nguồn sinh với dữ liệu train.
 - Chưa có số đo độ trễ và bộ nhớ trên trình duyệt ở thiết bị thật. Trang `/bench` của frontend dùng cho việc này.
-- Các phương án nâng cấp mô hình tin nhắn (e5, PhoBERT, chưng cất tri thức) chưa được thực hiện. Chỉ cân nhắc khi baseline TF-IDF kết hợp LR không đạt tiêu chí và còn ít nhất ba ngày.
+- Vòng 3 (01/12/2026) đã thử e5-small (6 tầng, nén int8, chạy trong trình duyệt) và nhánh ghép e5 cộng TF-IDF cho model tin nhắn, cùng URL Nấc 2: cả ba **không đạt** tiêu chí đặt trước nên không được dùng; thêm dữ liệu tổng hợp đợt 1 thì đạt và đang dùng. Chi tiết: `model_card.md` mục 7 và `docs/bao-cao-ml-vong3.md`. PhoBERT và chưng cất tri thức chưa thực hiện (PhoBERT cần GPU và bộ tách từ bằng Java không chạy được trong trình duyệt).
 
 ## 9. Danh mục đầu ra theo yêu cầu
 
