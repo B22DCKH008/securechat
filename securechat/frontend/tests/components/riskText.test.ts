@@ -32,6 +32,10 @@ describe('notesForStored (tin nhận)', () => {
     expect(notesForStored({ level: 'warn', label: 'spam' })[0]!.kind).toBe('warning');
     expect(notesForStored({ level: 'warn', badUrls: ['http://x'] })[0]!.kind).toBe('danger');
   });
+  it('tin lừa đảo có liên kết đáng ngờ => chỉ hiện dòng về liên kết', () => {
+    const n = notesForStored({ level: 'warn', label: 'scam', badUrls: ['http://x'] });
+    expect(n).toEqual([{ kind: 'danger', text: 'Có liên kết đáng ngờ — đừng bấm nếu chưa chắc chắn.' }]);
+  });
   it('model không chạy được => báo "chưa kiểm tra được", mức info, không nói "an toàn"', () => {
     const n = notesForStored({ level: 'unknown' });
     expect(n).toEqual([{ kind: 'info', text: UNCHECKED_TEXT }]);

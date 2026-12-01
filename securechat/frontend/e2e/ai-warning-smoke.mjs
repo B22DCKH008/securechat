@@ -94,6 +94,7 @@ try {
     if (/an toàn/i.test(joined.replace(/Cảnh báo an toàn/gi, ''))) fail(`có chữ "an toàn": ${joined}`);
     const real = notes.filter((n) => !/Chưa kiểm tra được|chưa được kiểm tra/i.test(n));
     if (notes.some((n) => /Chưa kiểm tra được|chưa được kiểm tra/i.test(n))) fail(`${c.why}: model chưa kiểm tra được (${joined})`);
+    if (c.t.includes('vcb-xacminh') && notes.some((n) => /dấu hiệu lừa đảo/.test(n))) fail(`link giả: chỉ nên hiện dòng về liên kết, nhưng có: ${joined}`);
     if (c.warn && real.length === 0) fail(`${c.why}: kỳ vọng có cảnh báo nhưng không có`);
     if (!c.warn && real.length > 0) fail(`${c.why}: kỳ vọng không cảnh báo nhưng có: ${joined}`);
     step(`${c.why}: ${c.warn ? 'có' : 'không có'} cảnh báo${real.length ? ' -> ' + joined : ''}`);

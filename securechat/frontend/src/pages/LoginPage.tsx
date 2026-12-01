@@ -35,7 +35,7 @@ export function LoginPage() {
       <h1>
         <Wordmark />
       </h1>
-      <p>Nhắn tin an toàn với SecureChat</p>
+      <p>Trò chuyện an toàn với SecureChat</p>
     </div>
   );
 
