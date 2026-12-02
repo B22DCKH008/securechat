@@ -38,7 +38,7 @@ Có ít nhất một cờ thì tin bị cảnh báo (mức `warn`), kèm câu gi
 
 ## 3. Cách đo trên tập test v2
 
-1. Tập v2 do người khác viết, khóa SHA-256 xong, **sau** khi tệp này và `rules.json` đã được commit.
+1. Tập v2 do một thành viên khác của nhóm viết, khóa SHA-256 xong, **sau** khi tệp này và `rules.json` đã được commit.
 2. Với mỗi tin trong v2: `model_warn` lấy từ model tin nhắn đang dùng tại ngưỡng đã chốt (0,6199); cờ ngữ cảnh tính bằng `securechat_ml.context.context_flags` từ cột `sender_relation`, `prior_messages`, `key_changed`.
 3. Báo cáo hai dòng trên cùng tập v2: **chỉ văn bản** (`model_warn`) và **văn bản cộng ngữ cảnh** (`model_warn` hoặc có cờ). Mỗi dòng gồm precision, recall, FPR của nhóm rủi ro (so với `benign`) và recall riêng của `scam`, kèm khoảng tin cậy 95% (bootstrap).
 4. So cặp hai dòng: số tin mà ngữ cảnh làm đúng thêm (tin rủi ro được cảnh báo thêm), số tin làm sai thêm (tin `benign` bị cảnh báo thêm), tính riêng trên các cặp đối chứng (`pair_id`).

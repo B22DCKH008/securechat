@@ -27,7 +27,7 @@ Hình vẽ có sẵn ở `ml/reports/figures/` (6 hình: thành phần dữ li�
 
 ## 3. Số liệu chính (dùng đúng như bảng)
 
-### Tin nhắn, test v2 (450 tin do người khác viết, đo đúng một lần)
+### Tin nhắn, test v2 (450 tin do một thành viên khác của nhóm viết, đo đúng một lần)
 
 | Model | precision | recall rủi ro | recall scam | cảnh báo nhầm tin thường |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ precision 0,951, recall 0,870. Cùng model đó trên test v2 chỉ recall 0,680
 ## 6. Thông tin nhóm đã chốt (có thể cần cho phần phương pháp)
 
 - Tập test cũ (300 tin gán tay) bị xem hai lần ở vòng 1 và 2, khóa SHA-256 và không dùng lại để chọn model.
-- Test v2 do một người bạn của người thực hiện viết (không tham gia huấn luyện), khóa SHA-256 `1c15618b…ce611` **trước khi đo**, đo đúng một lần; script từ chối chạy lần hai.
+- Test v2 do một thành viên khác của nhóm viết (người này không được xem dữ liệu và kết quả thí nghiệm của vòng đó), khóa SHA-256 `1c15618b…ce611` **trước khi đo**, đo đúng một lần; script từ chối chạy lần hai.
 - Mọi thí nghiệm vòng 3 chạy trên **validation**, tiêu chí đặt trước trong `model_card.md` mục 7.
 - Dữ liệu tổng hợp do AI sinh ở một phiên riêng; không có nội dung test nào được đưa vào phiên đó.
 
