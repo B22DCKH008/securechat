@@ -5,7 +5,7 @@ Tài liệu tóm tắt vòng nâng cấp thứ ba của hai mô hình phát hi�
 ## 1. Cách làm để kết quả đáng tin
 
 - **Tiêu chí ghi trước khi chạy.** Điều kiện giữ hay bỏ từng phương án được ghi vào model card và commit trước khi chạy thí nghiệm; mọi sửa đổi sau đó là commit mới kèm lý do. Có một sửa đổi, ghi ngày 01/12/2026 và trước khi có dữ liệu mới (xem mục 3.2).
-- **Chỉ so trên tập validation.** Không dùng tập test cũ (đã xem hai lần ở các vòng trước) để chọn model hay ngưỡng. Tập test v2 do người khác viết được đo đúng một lần ở cuối (xem mục 7.11 của model card và phần "Kết quả test v2" bên dưới); người gán nhãn không được xem kết quả hay dữ liệu của vòng này.
+- **Chỉ so trên tập validation.** Không dùng tập test cũ (đã xem hai lần ở các vòng trước) để chọn model hay ngưỡng. Tập test v2 do một thành viên khác của nhóm viết được đo đúng một lần ở cuối (xem mục 7.11 của model card và phần "Kết quả test v2" bên dưới); người gán nhãn không được xem kết quả hay dữ liệu của vòng này.
 - **Ghi mọi cấu hình đã thử, kể cả thất bại**, để không chọn có chọn lọc.
 - **Hạn chế của validation (nêu trước):** không có tin chat thật; phần chat là dữ liệu tổng hợp cùng bộ sinh với dữ liệu huấn luyện mới, nên lạc quan hơn chat thật.
 
@@ -77,7 +77,7 @@ Dữ liệu thô và model e5 không nằm trong git (`ml/data/raw`, `ml/models/
 
 ## Kết quả test v2 (đo đúng một lần, 01/12/2026)
 
-Tập 450 tin do người khác viết, khóa SHA-256 trước khi đo; chi tiết ở `ml/model_card.md` mục 7.11.
+Tập 450 tin do một thành viên khác của nhóm viết, khóa SHA-256 trước khi đo; chi tiết ở `ml/model_card.md` mục 7.11.
 
 | | precision | recall rủi ro | recall scam | cảnh báo nhầm tin thường |
 |---|---|---|---|---|
