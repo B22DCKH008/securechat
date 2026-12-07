@@ -59,10 +59,14 @@ export function errorText(e: unknown): string {
 
 export function toStoredRisk(r: RiskAssessment): StoredRisk {
   const bad = r.urls.filter((u) => u.status === 'ok' && u.label === 'malicious').map((u) => u.url);
+  const caution = r.urls
+    .filter((u) => u.status === 'ok' && u.label !== 'malicious' && u.caution)
+    .map((u) => u.url);
   return {
     level: r.level,
     label: r.message.status === 'ok' ? r.message.label : undefined,
     badUrls: bad.length ? bad : undefined,
+    cautionUrls: caution.length ? caution : undefined,
     modelVersion: r.message.status === 'ok' ? r.message.modelVersion : undefined,
     unchecked: r.incomplete || undefined,
     skippedUrls: r.skippedUrls || undefined,

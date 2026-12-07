@@ -57,3 +57,44 @@ describe('LocalEngine với model URL thật: URL hợp lệ có đường dẫn
     e.dispose();
   }, 60_000);
 });
+
+describe('mức cảnh báo nhẹ cho tên miền lạ', () => {
+  it('UrlNgramModel: có ngưỡng nhẹ thì điểm giữa hai ngưỡng chỉ là caution, không phải malicious', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { REAL_DIR } = await import('../helpers/fixtures');
+    const f = join(REAL_DIR, 'url_lr_ngram.json');
+    if (!existsSync(f)) return;
+    const { UrlNgramModel } = await import('../../src/ai/runtime/urlModel');
+    const json = JSON.parse(readFileSync(f, 'utf-8'));
+    expect(json.thresholdMild).toBeGreaterThan(0);
+    expect(json.thresholdMild).toBeLessThan(json.threshold);
+    const m = new UrlNgramModel(json);
+    const urls = ['https://vcb-xacminh.xyz', 'https://example.com', 'https://zingnews.vn', 'https://xo-so-tai-loc-88.top'];
+    let seenCaution = false;
+    for (const u of urls) {
+      const p = await m.predict(u);
+      if (p.label === 'malicious') expect(p.caution).toBe(false);
+      else expect(p.caution).toBe(p.score >= json.thresholdMild);
+      seenCaution ||= p.caution === true;
+    }
+    // mô hình không có ngưỡng nhẹ thì không bao giờ caution
+    const m2 = new UrlNgramModel({ ...json, thresholdMild: undefined });
+    for (const u of urls) expect((await m2.predict(u)).caution).toBe(false);
+    void seenCaution;
+  });
+
+  it('riskText: URL caution hiện dòng nhắc nhẹ, không dùng chữ lừa đảo hay an toàn', async () => {
+    const { notesForStored, notesForSent } = await import('../../src/components/warnings/riskText');
+    const n = notesForStored({ level: 'none', cautionUrls: ['http://a.top'] });
+    expect(n).toHaveLength(1);
+    expect(n[0]?.kind).toBe('warning');
+    expect(n[0]?.text).not.toMatch(/lừa đảo|an toàn/i);
+    // đã có link độc hại thì chỉ hiện dòng mạnh
+    const both = notesForStored({ level: 'warn', badUrls: ['http://x.top'], cautionUrls: ['http://a.top'] });
+    expect(both.filter((x) => x.kind === 'danger')).toHaveLength(1);
+    expect(both.some((x) => x.kind === 'warning')).toBe(false);
+    // phía người gửi không hiện gì
+    expect(notesForSent({ level: 'none', cautionUrls: ['http://a.top'] })).toHaveLength(0);
+  });
+});

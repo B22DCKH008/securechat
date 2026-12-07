@@ -26,6 +26,8 @@ export interface UrlAnalysis {
   label?: UrlLabel;
   confidence?: number;
   modelVersion?: string;
+  /** Chưa tới mức cảnh báo nhưng tên miền lạ: chỉ nhắc kiểm tra kỹ, không gọi là lừa đảo. */
+  caution?: boolean;
   latencyMs?: number;
 }
 

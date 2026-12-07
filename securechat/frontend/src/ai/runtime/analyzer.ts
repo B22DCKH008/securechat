@@ -162,6 +162,7 @@ export function createRiskAnalyzer(
         label: r.value.label,
         confidence: r.value.confidence,
         modelVersion: r.value.modelVersion,
+        caution: r.value.caution,
         latencyMs: r.ms,
       };
     },

@@ -68,6 +68,11 @@ export function notesForStored(
       kind: 'danger',
       text: 'Có liên kết đáng ngờ — đừng bấm nếu chưa chắc chắn.',
     });
+  else if (r.cautionUrls?.length)
+    notes.push({
+      kind: 'warning',
+      text: 'Liên kết này chưa quen, hãy kiểm tra kỹ địa chỉ trước khi bấm.',
+    });
   // Các dòng xám đứng SAU cảnh báo thật; luôn hiện khi có phần chưa kiểm tra, kể cả đã có cảnh báo khác.
   const waiting = r.pendingAt !== undefined && now - r.pendingAt < PENDING_GRACE_MS;
   if ((r.level === 'unknown' || r.unchecked) && !waiting) {

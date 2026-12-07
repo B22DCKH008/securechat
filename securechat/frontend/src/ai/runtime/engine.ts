@@ -20,6 +20,7 @@ export interface EngineUrlResult {
   confidence: number;
   score: number;
   modelVersion: string;
+  caution?: boolean;
 }
 export interface EngineInfo {
   messageVersion?: string;
@@ -90,6 +91,7 @@ export class LocalEngine implements InferenceEngine {
       confidence: p.confidence,
       score: p.score,
       modelVersion: p.modelVersion,
+      caution: p.caution,
     };
   }
 

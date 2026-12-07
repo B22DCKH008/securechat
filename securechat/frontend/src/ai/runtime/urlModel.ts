@@ -26,23 +26,32 @@ export interface UrlPrediction {
   /** Độ tin cậy của `label`. */
   confidence: number;
   modelVersion: string;
+  /** Dưới ngưỡng cảnh báo mạnh nhưng từ mức nhẹ trở lên: chỉ nhắc kiểm tra kỹ. */
+  caution?: boolean;
 }
 
 export interface UrlModel {
   readonly kind: 'lr' | 'lr_ngram' | 'onnx';
   readonly modelVersion: string;
   readonly threshold: number;
+  readonly thresholdMild?: number;
   predict(url: string): Promise<UrlPrediction>;
   dispose(): void;
 }
 
-function toPrediction(score: number, threshold: number, modelVersion: string): UrlPrediction {
+function toPrediction(
+  score: number,
+  threshold: number,
+  modelVersion: string,
+  thresholdMild?: number,
+): UrlPrediction {
   const malicious = score >= threshold;
   return {
     score,
     label: malicious ? 'malicious' : 'benign',
     confidence: malicious ? score : 1 - score,
     modelVersion,
+    caution: !malicious && thresholdMild !== undefined && score >= thresholdMild,
   };
 }
 
@@ -94,6 +103,7 @@ export interface UrlNgramJson {
   schema: string;
   modelVersion: string;
   threshold: number;
+  thresholdMild?: number;
   spec: UrlNgramSpec;
   numericFeatureNames: string[];
   scale: number[];
@@ -135,6 +145,7 @@ export class UrlNgramModel implements UrlModel {
   readonly kind = 'lr_ngram' as const;
   readonly modelVersion: string;
   readonly threshold: number;
+  readonly thresholdMild?: number;
   private readonly index: Map<string, number>;
 
   constructor(private readonly m: UrlNgramJson) {
@@ -152,6 +163,7 @@ export class UrlNgramModel implements UrlModel {
     }
     this.modelVersion = m.modelVersion;
     this.threshold = m.threshold;
+    this.thresholdMild = m.thresholdMild;
     this.index = new Map(m.tfidf.vocab.map((t, j) => [t, j]));
   }
 
@@ -185,7 +197,7 @@ export class UrlNgramModel implements UrlModel {
   async predict(url: string): Promise<UrlPrediction> {
     const { z } = this.score(url);
     const p = z > -700 ? 1 / (1 + Math.exp(-z)) : 0;
-    return toPrediction(p, this.threshold, this.modelVersion);
+    return toPrediction(p, this.threshold, this.modelVersion, this.thresholdMild);
   }
 
   dispose(): void {}
