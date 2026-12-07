@@ -71,7 +71,7 @@ export function notesForStored(
   else if (r.cautionUrls?.length)
     notes.push({
       kind: 'warning',
-      text: 'Liên kết này chưa quen, hãy kiểm tra kỹ địa chỉ trước khi bấm.',
+      text: 'Liên kết này lạ, hãy kiểm tra kỹ địa chỉ trước khi bấm.',
     });
   // Các dòng xám đứng SAU cảnh báo thật; luôn hiện khi có phần chưa kiểm tra, kể cả đã có cảnh báo khác.
   const waiting = r.pendingAt !== undefined && now - r.pendingAt < PENDING_GRACE_MS;
