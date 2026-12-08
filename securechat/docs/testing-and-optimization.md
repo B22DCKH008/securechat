@@ -19,6 +19,8 @@ scale và gây lỗi dưới đây **chưa chạy** trừ khi có bằng chứng
 
 Đã đo: một lượt k6 5 VU, 30 giây giữa hai instance (1.320/1.320 tin) và 50 kết nối
 reconnect. Đó **không phải** giới hạn của hệ thống: kịch bản tự giãn nhịp gửi.
+Ngày 2026-12-08 đã đo thêm 10/50/100 VU với 1 và 2 instance, 60 giây, một lượt mỗi cấu hình:
+xem `experiments/load-1v2-2026-12-08.md` (không mất, không trùng; độ trễ đầu-cuối tăng vọt ở 100 VU, chưa rõ nguyên nhân).
 
 ## 2. Bài toán và trạng thái
 
