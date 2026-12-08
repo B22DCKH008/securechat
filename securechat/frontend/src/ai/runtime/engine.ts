@@ -5,6 +5,7 @@
  */
 import type { MessageLabel, UrlLabel } from '../contract';
 import { isTrustedUrl } from '../features/trustedDomains';
+import { hostOnlyUrl } from '../features/url';
 import { loadModels, type LoadOptions, type LoadedModels } from './modelLoader';
 
 export interface EngineMessageResult {
@@ -19,6 +20,7 @@ export interface EngineUrlResult {
   confidence: number;
   score: number;
   modelVersion: string;
+  caution?: boolean;
 }
 export interface EngineInfo {
   messageVersion?: string;
@@ -82,12 +84,14 @@ export class LocalEngine implements InferenceEngine {
     if (isTrustedUrl(url)) {
       return { label: 'benign', confidence: 1, score: 0, modelVersion: `${m.modelVersion}+trusted` };
     }
-    const p = await m.predict(url);
+    // Chỉ chấm điểm phần tên miền: model học nhầm "có đường dẫn = lừa đảo". Xem hostOnlyUrl trong features/url.ts.
+    const p = await m.predict(hostOnlyUrl(url));
     return {
       label: p.label,
       confidence: p.confidence,
       score: p.score,
       modelVersion: p.modelVersion,
+      caution: p.caution,
     };
   }
 

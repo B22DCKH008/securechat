@@ -1,0 +1,96 @@
+{
+ "note": "Chỉ train, val_in, val_cross. Không đọc test.",
+ "H2_C0.3": {
+  "val_cross": {
+   "thr_z": 2.258419328303115,
+   "recall": 0.2605,
+   "fpr": 0.0096,
+   "precision": 0.9805,
+   "pr_auc": 0.9357
+  },
+  "val_in": {
+   "thr_z": 1.634725999185179,
+   "recall": 0.4823,
+   "fpr": 0.0099,
+   "precision": 0.9721,
+   "pr_auc": 0.83
+  },
+  "mau_chan_doan_hop_le": {
+   "n": 470,
+   "bi_canh_bao": 0.0,
+   "theo_dang": {
+    "goc": 0.0,
+    "www": 0.0,
+    "duong_dan": 0.0,
+    "www_tham_so": 0.0,
+    "duong_dan_vi": 0.0
+   }
+  }
+ },
+ "H2_C1.0": {
+  "val_cross": {
+   "thr_z": 2.6146139752327744,
+   "recall": 0.2515,
+   "fpr": 0.0096,
+   "precision": 0.9798,
+   "pr_auc": 0.9324
+  },
+  "val_in": {
+   "thr_z": 1.9132116271046107,
+   "recall": 0.4832,
+   "fpr": 0.0099,
+   "precision": 0.9722,
+   "pr_auc": 0.8353
+  },
+  "mau_chan_doan_hop_le": {
+   "n": 470,
+   "bi_canh_bao": 0.0,
+   "theo_dang": {
+    "goc": 0.0,
+    "www": 0.0,
+    "duong_dan": 0.0,
+    "www_tham_so": 0.0,
+    "duong_dan_vi": 0.0
+   }
+  }
+ },
+ "H2_C3.0": {
+  "val_cross": {
+   "thr_z": 3.3111018586286294,
+   "recall": 0.2158,
+   "fpr": 0.0096,
+   "precision": 0.9765,
+   "pr_auc": 0.9272
+  },
+  "val_in": {
+   "thr_z": 2.3347472568413603,
+   "recall": 0.4765,
+   "fpr": 0.0098,
+   "precision": 0.9722,
+   "pr_auc": 0.8384
+  },
+  "mau_chan_doan_hop_le": {
+   "n": 470,
+   "bi_canh_bao": 0.0,
+   "theo_dang": {
+    "goc": 0.0,
+    "www": 0.0,
+    "duong_dan": 0.0,
+    "www_tham_so": 0.0,
+    "duong_dan_vi": 0.0
+   }
+  }
+ },
+ "H0_model_dang_dung": {
+  "val_cross": {
+   "thr_z": 2.0273784393478147,
+   "recall": 0.2878,
+   "fpr": 0.0096,
+   "precision": 0.9823,
+   "pr_auc": 0.9369
+  },
+  "thr_z_da_luu": 2.027378426701651,
+  "hop_le_co_duong_dan_bi_canh_bao_url_day_du": 0.5808510638297872,
+  "hop_le_co_duong_dan_bi_canh_bao_chi_ten_mien": 0.0
+ }
+}

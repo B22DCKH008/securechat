@@ -18,6 +18,8 @@ export interface StoredRisk {
   label?: string;
   /** các URL bị gắn nhãn độc hại */
   badUrls?: string[];
+  /** URL chưa tới mức cảnh báo nhưng tên miền lạ: chỉ nhắc nhẹ. */
+  cautionUrls?: string[];
   modelVersion?: string;
   /** Cờ ngữ cảnh người gửi (xem ai/context/context.ts): người chưa quen nhắn lần đầu, người vừa đổi khóa... */
   context?: string[];

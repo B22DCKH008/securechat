@@ -25,3 +25,4 @@ reports/message_metrics.json
 # Nấc 2 (e5-small): model tải về và bản trung gian, rất lớn, không commit
 models/e5_work/
 models/artifacts_v3/
+data/raw_ext/*

@@ -1,0 +1,76 @@
+{
+ "U5_host_C0.3_w20": {
+  "thr_z": 2.258419328303115,
+  "recall": 0.2605,
+  "fpr": 0.0096,
+  "precision": 0.9805,
+  "pr_auc": 0.9357
+ },
+ "w5": {
+  "thr_z": 2.5030618663755715,
+  "recall": 0.2349,
+  "fpr": 0.0096,
+  "precision": 0.9784,
+  "pr_auc": 0.9253
+ },
+ "w60": {
+  "thr_z": 2.4480731780857514,
+  "recall": 0.2708,
+  "fpr": 0.0096,
+  "precision": 0.9812,
+  "pr_auc": 0.9367
+ },
+ "bo_PhiUSIIL_lua_dao": {
+  "thr_z": 2.175456618991997,
+  "recall": 0.3009,
+  "fpr": 0.0096,
+  "precision": 0.9831,
+  "pr_auc": 0.9261
+ },
+ "chi_PhishVN_va_hop_le_PhiUSIIL": {
+  "thr_z": 2.2524571647841594,
+  "recall": 0.2888,
+  "fpr": 0.0096,
+  "precision": 0.9824,
+  "pr_auc": 0.9263
+ },
+ "GBDT_so_chi_ten_mien": {
+  "thr_z": 1.1471475066554568,
+  "recall": 0.2152,
+  "fpr": 0.0096,
+  "precision": 0.9765,
+  "pr_auc": 0.9131
+ },
+ "them_cung_mien_A->B": {
+  "co_them": {
+   "thr_z": 2.5331785327572813,
+   "recall": 0.4099,
+   "fpr": 0.009,
+   "precision": 0.9884,
+   "pr_auc": 0.9655
+  },
+  "khong_them": {
+   "thr_z": 2.2846091767300805,
+   "recall": 0.2454,
+   "fpr": 0.009,
+   "precision": 0.9808,
+   "pr_auc": 0.9392
+  }
+ },
+ "them_cung_mien_B->A": {
+  "co_them": {
+   "thr_z": 2.72962520041407,
+   "recall": 0.3953,
+   "fpr": 0.0077,
+   "precision": 0.9895,
+   "pr_auc": 0.9624
+  },
+  "khong_them": {
+   "thr_z": 2.2625646246287383,
+   "recall": 0.2709,
+   "fpr": 0.009,
+   "precision": 0.9823,
+   "pr_auc": 0.9322
+  }
+ }
+}

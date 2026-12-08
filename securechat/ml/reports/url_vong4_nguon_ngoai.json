@@ -1,0 +1,77 @@
+{
+ "note": "Chỉ train, val_in, val_cross",
+ "ext_sau_loai_trung_voi_train_val": 386298,
+ "vn": 520,
+ "khong_them": {
+  "n_them": 0,
+  "val_cross": {
+   "thr_z": 2.2400571697923994,
+   "recall": 0.2643,
+   "fpr": 0.0096,
+   "precision": 0.9807,
+   "pr_auc": 0.9358
+  },
+  "val_in": {
+   "thr_z": 1.640268270279273,
+   "recall": 0.4801,
+   "fpr": 0.0099,
+   "precision": 0.972,
+   "pr_auc": 0.8296
+  },
+  "hop_le_bi_canh_bao": 0.0
+ },
+ "them_vn": {
+  "n_them": 520,
+  "val_cross": {
+   "thr_z": 2.3171435135738405,
+   "recall": 0.2501,
+   "fpr": 0.0096,
+   "precision": 0.9797,
+   "pr_auc": 0.9358
+  },
+  "val_in": {
+   "thr_z": 1.6221293327003456,
+   "recall": 0.4829,
+   "fpr": 0.0099,
+   "precision": 0.9722,
+   "pr_auc": 0.8298
+  },
+  "hop_le_bi_canh_bao": 0.0
+ },
+ "them_vn_va_20k": {
+  "n_them": 20520,
+  "val_cross": {
+   "thr_z": 2.429756481315139,
+   "recall": 0.2439,
+   "fpr": 0.0096,
+   "precision": 0.9792,
+   "pr_auc": 0.9342
+  },
+  "val_in": {
+   "thr_z": 1.4684702698533054,
+   "recall": 0.4921,
+   "fpr": 0.0099,
+   "precision": 0.9727,
+   "pr_auc": 0.8367
+  },
+  "hop_le_bi_canh_bao": 0.0
+ },
+ "them_vn_va_60k": {
+  "n_them": 60520,
+  "val_cross": {
+   "thr_z": 2.52229855364076,
+   "recall": 0.2356,
+   "fpr": 0.0096,
+   "precision": 0.9784,
+   "pr_auc": 0.9298
+  },
+  "val_in": {
+   "thr_z": 1.389283323362005,
+   "recall": 0.4916,
+   "fpr": 0.0099,
+   "precision": 0.9727,
+   "pr_auc": 0.8409
+  },
+  "hop_le_bi_canh_bao": 0.0
+ }
+}

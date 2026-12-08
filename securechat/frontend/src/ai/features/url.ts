@@ -55,6 +55,27 @@ export interface ParsedUrl {
   fragment: string;
 }
 
+/**
+ * Chỉ giữ phần "giao thức://tên miền[:cổng]" của URL, bỏ đường dẫn, tham số và mảnh. Thông tin đăng nhập (user:pass@) được giữ
+ * vì là dấu hiệu lừa đảo. Tham chiếu Python: `host_only` trong ml/scripts/url_vong4_host_only.py.
+ *
+ * Vì sao: trong dữ liệu huấn luyện URL hợp lệ có đường dẫn chiếm 0% (còn 25% URL lừa đảo của PhiUSIIL có đường dẫn), nên model học
+ * "có đường dẫn nghĩa là lừa đảo" và cảnh báo nhầm 58% URL hợp lệ có đường dẫn trên mẫu chẩn đoán. Dữ liệu không dạy gì về ngữ nghĩa
+ * của đường dẫn, nên model chỉ nên nhìn tên miền. Trên mẫu đó tỉ lệ cảnh báo nhầm xuống 0%, độ phủ khác nguồn không đổi (0,288).
+ */
+export function hostOnlyUrl(raw: string): string {
+  const u = pyStrip(raw);
+  const m = SCHEME_RE.exec(u.toLowerCase());
+  const prefix = m ? u.slice(0, m[0].length) : '';
+  const rest = u.slice(prefix.length);
+  let idx = rest.length;
+  for (const ch of '/?#') {
+    const j = rest.indexOf(ch);
+    if (j !== -1 && j < idx) idx = j;
+  }
+  return prefix + rest.slice(0, idx);
+}
+
 export function parseUrl(raw: string): ParsedUrl {
   const u = pyStrip(raw).toLowerCase();
   const m = SCHEME_RE.exec(u);
