@@ -16,6 +16,8 @@ export interface MessageAnalysis {
   status: AnalysisStatus;
   label?: MessageLabel;      // present only when status === 'ok'
   confidence?: number;       // 0..1
+  /** Chưa tới mức cảnh báo nhưng đáng cân nhắc: chỉ nhắc nhẹ. */
+  caution?: boolean;
   modelVersion?: string;
   latencyMs?: number;        // for AI18 / AI21 measurements
 }

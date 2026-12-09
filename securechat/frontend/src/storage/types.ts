@@ -20,6 +20,8 @@ export interface StoredRisk {
   badUrls?: string[];
   /** URL chưa tới mức cảnh báo nhưng tên miền lạ: chỉ nhắc nhẹ. */
   cautionUrls?: string[];
+  /** Tin nhắn chưa tới mức cảnh báo nhưng điểm đủ cao để nhắc nhẹ. */
+  cautionMessage?: boolean;
   modelVersion?: string;
   /** Cờ ngữ cảnh người gửi (xem ai/context/context.ts): người chưa quen nhắn lần đầu, người vừa đổi khóa... */
   context?: string[];

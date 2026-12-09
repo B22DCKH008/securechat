@@ -16,6 +16,8 @@ export interface MessageModelJson {
   labels: string[];
   riskyLabels: string[];
   threshold: number;
+  /** Ngưỡng nhắc nhẹ (thấp hơn `threshold`): tin chưa tới mức cảnh báo nhưng đáng cân nhắc. */
+  thresholdMild?: number;
   featurizer: {
     specVersion: number;
     stripDiacritics: boolean;
@@ -37,6 +39,8 @@ export interface MessagePrediction {
   riskyScore: number;
   /** riskyScore >= ngưỡng (đã chọn trên validation). */
   warn: boolean;
+  /** Chưa tới ngưỡng cảnh báo nhưng điểm đủ cao để nhắc nhẹ. */
+  caution: boolean;
   /** benign nếu không cảnh báo; nếu cảnh báo: nhãn rủi ro có xác suất cao nhất. */
   label: MessageLabel;
   /** Độ tin cậy của `label`: warn ? riskyScore : 1 - riskyScore. */
@@ -116,6 +120,7 @@ export class MessageModel {
       if (!bestRisky || p > bestRisky.p) bestRisky = { label: lb, p };
     });
     const warn = riskyScore >= m.threshold;
+    const caution = !warn && m.thresholdMild !== undefined && riskyScore >= m.thresholdMild;
     const risky = bestRisky as { label: string; p: number } | null;
     const label = (warn && risky ? risky.label : 'benign') as MessageLabel;
     return {
@@ -123,6 +128,7 @@ export class MessageModel {
       labels: m.labels,
       riskyScore,
       warn,
+      caution,
       label,
       confidence: warn ? riskyScore : 1 - riskyScore,
       modelVersion: m.modelVersion,
