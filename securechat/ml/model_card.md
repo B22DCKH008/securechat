@@ -391,3 +391,34 @@ Phép so cặp (khoảng tin cậy 95%):
 **So với tiêu chí gốc (precision ≥ 0,90 tại recall ≥ 0,80): model chính không đạt.** Ở ngưỡng đã chốt (0,6437), precision 0,971 nhưng recall rủi ro chỉ 0,680, bỏ sót 96/300 tin rủi ro (scam: bắt 105/150, bỏ sót 45). Mốc cũ cũng không đạt (cùng recall 0,680). Mức recall này thấp hơn số trên validation (0,931) và thấp hơn số của bản vòng 2 trên tập test cũ (0,870), nên **validation lạc quan như đã nghi** (validation có nhiều chat tổng hợp) và test v2 khó hơn (47% tin được gán "hard"). Không chọn lại ngưỡng trên test v2 để "kéo recall lên"; làm vậy là chọn theo test. Muốn đạt 0,80 cần ngưỡng thấp hơn chọn trên dữ liệu khác, hoặc dữ liệu huấn luyện sát với chat thật hơn.
 
 Giới hạn: một người viết test, 450 tin; khoảng tin cậy còn rộng (recall scam ± khoảng 0,07 đến 0,08); mốc cũ và model chính không tách được ở cỡ này (cần chênh từ khoảng 0,05, xem `data/LABELING_GUIDE.md` mục 9).
+
+### 7.12 Quyết định 09/12/2026: test v2 thành tập phát triển, test v3 để đo cuối (ĐẶT TRƯỚC khi cải tiến)
+
+**Bối cảnh.** Model chính `90790e` đạt precision 0,971 nhưng recall rủi ro 0,680 trên test v2 (7.11), không đạt tiêu chí (precision ≥ 0,90 tại recall ≥ 0,80). Precision dư khoảng 0,07 so với tiêu chí, recall thiếu 0,12. Validation chung lệch miền so với tin trò chuyện (0,931 trên validation, 0,680 trên v2), nên chọn ngưỡng trên validation không phản ánh tin chat.
+
+**Quyết định.**
+- Từ 09/12/2026 test v2 (`messages_handlabeled_v2.csv`, SHA-256 `1c15618b…ce611`) **là tập phát triển**: được đọc để phân tích lỗi và chọn ngưỡng. Số 0,680 của `90790e` ở 7.11 vẫn là kết quả kiểm thử của model đó (đo một lần trước quyết định này, không đổi). Mọi số của model mới trên v2 chỉ là **số phát triển**, không viết trong báo cáo như kết quả kiểm thử.
+- Test v3 (`messages_handlabeled_v3.csv`, SHA-256 `bdcdcbca…3b72`, 450 tin, người ngoài nhóm viết theo hướng dẫn của nhóm, nhận 09/12/2026, intake `reports/test_v3_intake.json`) **không được đọc để phát triển**: không phân tích lỗi, không chọn ngưỡng, không đưa vào dữ liệu huấn luyện, không đưa nội dung vào phiên sinh dữ liệu. Đo **đúng một lần, ở cuối, cho cả hai model đã chốt** (`90790e` và ứng viên) trên cùng tập, để so cặp công bằng.
+- Tiêu chí đạt không đổi: precision ≥ 0,90 và recall rủi ro ≥ 0,80.
+
+**Phạm vi cải tiến (đặt trước, chỉ những việc rẻ):** (a) tăng cường dữ liệu huấn luyện bằng luật, không dùng AI: viết tắt, lỗi gõ, teencode, bỏ dấu một phần, trên tin đã có; (b) phân tích lỗi của `90790e` trên v2 để biết loại tin nào bị bỏ sót; (c) chọn lại ngưỡng; (d) huấn luyện lại một ứng viên. Không sinh dữ liệu tổng hợp mới, không thêm model lớn.
+
+**Cách chọn ngưỡng và ứng viên (đặt trước khi xem kết quả).** Với mỗi cấu hình huấn luyện, ngưỡng là điểm có recall rủi ro lớn nhất trên v2 mà precision trên v2 ≥ 0,93 (lấy biên 0,03 trên tiêu chí 0,90 vì v2 chỉ có 150 tin thường). Ứng viên là cấu hình có recall rủi ro cao nhất theo quy tắc đó; hòa thì chọn cấu hình đơn giản hơn. Không chọn theo benign FPR hay theo điều gì khác phát sinh sau.
+
+**Mốc thời gian.** Chốt ứng viên hết 10/12/2026, dù tốt hơn hay không. Đo v3 ngày 11/12/2026. Nếu ứng viên không tốt hơn `90790e` trên v2 một cách đáng kể thì giữ `90790e`, nhưng vẫn đo cả hai trên v3.
+
+**Giới hạn đã biết.** v2 do một thành viên của nhóm viết nên ngưỡng và cấu hình chọn theo v2 có thể thiên về kiểu viết của người đó; v3 là phép kiểm tra điều này. Hai tập test cũ `messages_handlabeled.csv` và v3 không được dùng để phát triển.
+
+**Lưới cấu hình ứng viên (đặt trước khi chạy, 09/12/2026).** Sáu cấu hình: tăng cường bằng luật {không, có} × hệ số C {2, 4, 8}; mọi thứ khác giữ như `90790e` (cùng train 4.054 tin, cùng đặc trưng, class_weight balanced). Bản tăng cường thêm một bản biến đổi cho mỗi tin train (thay từ bằng dạng viết tắt phổ biến của tin nhắn Việt như ko, dc, mk, ib, ck, vs, bỏ dấu câu, thêm lỗi gõ nhỏ), chỉ trên tập train, không đụng validation. Mỗi cấu hình dùng quy tắc ngưỡng ở trên. Kết quả ghi đủ cả sáu dòng vào `reports/message_dev_v2_luoi.json`, kể cả cấu hình không được chọn. Quy tắc này chỉ dựa trên precision và recall, nên mình ghi sẵn: ở mức precision ≥ 0,93 thì tỉ lệ cảnh báo nhầm tin thường có thể cao (xem kết quả), vì v2 có 300 tin rủi ro trên 150 tin thường, và ngoài đời tin rủi ro hiếm hơn nhiều.
+
+### 7.13 Ứng viên đã chốt và cách đo v3 (09/12/2026, TRƯỚC khi đo v3; kết quả lưới: `reports/message_dev_v2_luoi.json`)
+
+Kết quả lưới trên v2 (số phát triển): mọi cấu hình đều đạt recall rủi ro 0,81 đến 0,83 ở precision ≥ 0,93, nhưng **cái làm recall tăng là hạ ngưỡng, không phải tăng cường dữ liệu**. Cùng model `90790e` (không tăng cường, C=4) chỉ cần đặt ngưỡng 0,4315 thay vì 0,6437 đã cho recall 0,830 (precision 0,933), còn bản tăng cường C=8 cho 0,833 (hơn 1 tin trên 300). Đổi lại **tỉ lệ cảnh báo nhầm tin thường trên v2 tăng từ 4% lên 12%** (18/150). Ở ngoài đời tin rủi ro hiếm hơn tỉ lệ 2:1 của v2 nhiều, nên precision thực tế thấp hơn số trên v2 trong mọi trường hợp (ví dụ ở tỉ lệ 5% tin rủi ro, precision ước tính khoảng 0,27 ở ngưỡng mới so với khoảng 0,47 ở ngưỡng cũ).
+
+**Ứng viên (theo quy tắc 7.12): `msg-641c91-f66f3f`** (tăng cường bằng luật, C=8, ngưỡng 0,3988; `models/artifacts_v4/message/`, SHA-256 `message_model.json` = `28ab3689…307e`; model JSON 3,10 MB; khớp Python–JSON sai khác tối đa 2,2e-8). `90790e` giữ nguyên (SHA-256 `message_model.json` = `a1c38025…4b25`). Chưa đưa ứng viên vào ứng dụng.
+
+**Ba nhánh đo trên v3, một lần (đặt trước):**
+- A: `90790e` ở ngưỡng đang dùng 0,6437 (bản đang chạy trong ứng dụng).
+- B: `90790e` ở ngưỡng 0,4315 (chỉ đổi ngưỡng theo quy tắc 7.12).
+- C: ứng viên `641c91-f66f3f` ở ngưỡng 0,3988.
+Mục đích của B là tách tác động của ngưỡng khỏi tác động của việc huấn luyện lại. Báo cáo cho cả ba: precision, recall rủi ro, recall scam, recall spam, tỉ lệ cảnh báo nhầm, kèm bootstrap theo đơn vị (cặp đối chứng là một đơn vị) và phép so cặp C−B, B−A, C−A. Không có ngưỡng nào được chọn lại sau khi xem v3. Nếu B hoặc C đạt tiêu chí gốc trên v3 thì báo đúng như vậy, kèm tỉ lệ cảnh báo nhầm đi cùng; chọn đưa nhánh nào vào ứng dụng là quyết định sản phẩm sau đó, không phải kết quả kiểm thử.
