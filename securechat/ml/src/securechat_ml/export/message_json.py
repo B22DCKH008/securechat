@@ -17,11 +17,12 @@ def _r(x: float) -> float:
     return float(f"{x:.8g}")
 
 
-def build_model_dict(vec, clf, f: dict, version: str, threshold: float, risky: list[str]) -> dict:
+def build_model_dict(vec, clf, f: dict, version: str, threshold: float, risky: list[str],
+                     threshold_mild: float | None = None) -> dict:
     inv = [None] * len(vec.vocabulary_)
     for term, j in vec.vocabulary_.items():
         inv[int(j)] = term
-    return {
+    d = {
         "schema": SCHEMA,
         "modelVersion": version,
         "labels": [str(c) for c in clf.classes_],
@@ -39,6 +40,9 @@ def build_model_dict(vec, clf, f: dict, version: str, threshold: float, risky: l
         "coef": [[_r(x) for x in row] for row in clf.coef_],
         "intercept": [_r(x) for x in clf.intercept_],
     }
+    if threshold_mild is not None:  # mức nhắc nhẹ của giao diện (thấp hơn threshold); không đổi trọng số
+        d["thresholdMild"] = threshold_mild
+    return d
 
 
 def export_message(paths: Paths) -> dict:
@@ -47,7 +51,8 @@ def export_message(paths: Paths) -> dict:
     vec, clf, f = bundle["vectorizer"], bundle["classifier"], bundle["featurizer"]
     th = read_json(adir / "threshold.json")
     labels_cfg = load_yaml(paths.config("labels.yaml"))["message_model"]
-    model = build_model_dict(vec, clf, f, bundle["modelVersion"], th["threshold"], labels_cfg["risky_labels"])
+    model = build_model_dict(vec, clf, f, bundle["modelVersion"], th["threshold"], labels_cfg["risky_labels"],
+                             th.get("thresholdMild"))
     out = adir / "message_model.json"
     write_json(out, model, indent=None)
     rules_out = adir / "message_rules.json"

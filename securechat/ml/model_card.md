@@ -422,3 +422,21 @@ Kết quả lưới trên v2 (số phát triển): mọi cấu hình đều đ�
 - B: `90790e` ở ngưỡng 0,4315 (chỉ đổi ngưỡng theo quy tắc 7.12).
 - C: ứng viên `641c91-f66f3f` ở ngưỡng 0,3988.
 Mục đích của B là tách tác động của ngưỡng khỏi tác động của việc huấn luyện lại. Báo cáo cho cả ba: precision, recall rủi ro, recall scam, recall spam, tỉ lệ cảnh báo nhầm, kèm bootstrap theo đơn vị (cặp đối chứng là một đơn vị) và phép so cặp C−B, B−A, C−A. Không có ngưỡng nào được chọn lại sau khi xem v3. Nếu B hoặc C đạt tiêu chí gốc trên v3 thì báo đúng như vậy, kèm tỉ lệ cảnh báo nhầm đi cùng; chọn đưa nhánh nào vào ứng dụng là quyết định sản phẩm sau đó, không phải kết quả kiểm thử.
+
+### 7.14 Kết quả đo v3 và quyết định (09/12/2026; `reports/test_v3_mot_lan.json`, đo một lần)
+
+| Nhánh | Precision | Recall rủi ro | Recall scam | Recall spam | Tin thường bị cảnh báo |
+|---|---|---|---|---|---|
+| A: `90790e` @0,6437 | 0,940 | 0,787 | 0,793 | 0,780 | 10,0% (15/150) |
+| B: `90790e` @0,4315 | 0,904 | 0,907 | 0,887 | 0,927 | 19,3% (29/150) |
+| C: ứng viên @0,3988 | 0,909 | 0,900 | 0,893 | 0,907 | 18,0% (27/150) |
+
+Bootstrap 95% (420 đơn vị): C−B recall rủi ro [−0,024; +0,010], precision [−0,006; +0,017], tức **ứng viên huấn luyện lại không hơn nhánh B có ý nghĩa thống kê**. B−A recall +0,085 đến +0,155, precision −0,061 đến −0,015, tin thường bị cảnh báo +4,7 đến +14,4 điểm. Cải thiện đến từ việc hạ ngưỡng, không phải từ huấn luyện lại.
+
+**Quyết định:** giữ `90790e`, không đưa ứng viên vào ứng dụng. Giao diện dùng hai mức: cảnh báo mạnh ở 0,6437 (nhánh A, như cũ) và **nhắc nhẹ ở 0,4315** (ngưỡng nhánh B, chọn trên v2 theo quy tắc 7.12 trước khi đo v3). Vùng nhắc nhẹ (B trừ A): 36 tin xấu, 14 tin thường, độ đúng 0,72. Ngưỡng nhẹ lấy theo đăng ký trước nên có số đo độc lập trên v3; ngưỡng khác (ví dụ 0,50) sẽ không có.
+
+**Giới hạn, phải nêu khi báo cáo:**
+- v2 và v3 do hai người khác nhau viết. Cùng model và ngưỡng, recall trên v2 là 0,680 còn trên v3 là 0,787, tin thường bị cảnh báo 4% và 10%: kết quả phụ thuộc người viết, chỉ nên nêu như một khoảng.
+- Hai tập có tỉ lệ 2:1 tin rủi ro; ngoài đời tin rủi ro hiếm hơn nhiều nên precision thật thấp hơn. Tin thường trong v3 khó hơn tin chat thường (46% mẫu khó), nên tỉ lệ cảnh báo nhầm thật có thể thấp hơn số đo; chưa đo trên tin chat thật.
+- Hai model (tin nhắn, URL) và lớp ngữ cảnh chỉ được đo riêng từng cái, chưa đo hệ thống gộp.
+- v2 đã là tập phát triển, v3 đã dùng một lần; cải tiến tiếp theo cần tập kiểm thử mới.
