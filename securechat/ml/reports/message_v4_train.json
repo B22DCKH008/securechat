@@ -1,0 +1,25 @@
+{
+  "modelVersion": "msg-641c91-f66f3f",
+  "threshold": 0.39880048965009185,
+  "train_rows": 6761,
+  "augmented_rows": 2707,
+  "C": 8.0,
+  "vocab_size": 50000,
+  "model_json_bytes": 3095596,
+  "python_json_parity": {
+    "n": 585,
+    "max_abs_prob_diff": 2.2248072717445666e-08,
+    "label_agreement": 1.0,
+    "ok": true
+  },
+  "dev_v2": {
+    "threshold": 0.39880048965009185,
+    "precision": 0.9328358208955224,
+    "recall": 0.8333333333333334,
+    "fpr": 0.12,
+    "fp": 18,
+    "scam_recall": 0.84,
+    "spam_recall": 0.8266666666666667
+  },
+  "note": "Ứng viên chốt 09/12/2026 theo quy tắc 7.12. Số trên v2 là số phát triển. Chưa đo v3."
+}

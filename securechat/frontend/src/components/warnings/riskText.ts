@@ -20,6 +20,8 @@ const LABEL_VI: Record<string, string> = {
 
 /** Không nhắc "AI" (người dùng chỉ thấy "Chế độ cảnh báo") và không bao giờ nói "an toàn". */
 export const UNCHECKED_TEXT = 'Chưa kiểm tra được tin này';
+/** Dòng nhắc nhẹ cho tin có điểm trong vùng giữa hai ngưỡng. */
+export const CAUTION_MESSAGE_TEXT = 'Hãy cân nhắc trước khi làm theo tin này.';
 export const LINKS_SKIPPED_TEXT = 'Một số liên kết chưa được kiểm tra';
 /** Tin vừa đến: chờ chừng này ms cho AI xét xong rồi mới báo "chưa kiểm tra được" (tránh nháy dòng chữ). */
 export const PENDING_GRACE_MS = 3000;
@@ -68,6 +70,10 @@ export function notesForStored(
       kind: 'danger',
       text: 'Có liên kết đáng ngờ — đừng bấm nếu chưa chắc chắn.',
     });
+  else if (r.cautionMessage && !r.label?.match(/^(scam|spam)$/) && !r.context?.length)
+    // Nhắc nhẹ chỉ một dòng: gộp cả tin lẫn liên kết lạ; không hiện khi đã có cảnh báo mạnh
+    // hoặc cờ ngữ cảnh (cờ ngữ cảnh đã dặn xác nhận rồi).
+    notes.push({ kind: 'warning', text: CAUTION_MESSAGE_TEXT });
   else if (r.cautionUrls?.length)
     notes.push({
       kind: 'warning',

@@ -1,0 +1,126 @@
+{
+  "note": "Phát triển trên test v2 (7.12). Không đọc v3.",
+  "min_precision": 0.93,
+  "rows": [
+    {
+      "aug": false,
+      "C": 2.0,
+      "train_rows": 4054,
+      "best": {
+        "threshold": 0.4561169153203285,
+        "precision": 0.9312977099236641,
+        "recall": 0.8133333333333334,
+        "fpr": 0.12,
+        "fp": 18,
+        "scam_recall": 0.7933333333333333,
+        "spam_recall": 0.8333333333333334
+      },
+      "recall_at_090790e_threshold": null,
+      "at_old_threshold": {
+        "recall": 0.65,
+        "fpr": 0.02,
+        "precision": 0.9848484848484849
+      }
+    },
+    {
+      "aug": false,
+      "C": 4.0,
+      "train_rows": 4054,
+      "best": {
+        "threshold": 0.4315144431738651,
+        "precision": 0.9325842696629213,
+        "recall": 0.83,
+        "fpr": 0.12,
+        "fp": 18,
+        "scam_recall": 0.8066666666666666,
+        "spam_recall": 0.8533333333333334
+      },
+      "recall_at_090790e_threshold": null,
+      "at_old_threshold": {
+        "recall": 0.68,
+        "fpr": 0.04,
+        "precision": 0.9714285714285714
+      }
+    },
+    {
+      "aug": false,
+      "C": 8.0,
+      "train_rows": 4054,
+      "best": {
+        "threshold": 0.40561797012679884,
+        "precision": 0.9318181818181818,
+        "recall": 0.82,
+        "fpr": 0.12,
+        "fp": 18,
+        "scam_recall": 0.7933333333333333,
+        "spam_recall": 0.8466666666666667
+      },
+      "recall_at_090790e_threshold": null,
+      "at_old_threshold": {
+        "recall": 0.7033333333333334,
+        "fpr": 0.04666666666666667,
+        "precision": 0.9678899082568807
+      }
+    },
+    {
+      "aug": true,
+      "C": 2.0,
+      "train_rows": 6761,
+      "best": {
+        "threshold": 0.46329070750439233,
+        "precision": 0.9315589353612167,
+        "recall": 0.8166666666666667,
+        "fpr": 0.12,
+        "fp": 18,
+        "scam_recall": 0.8133333333333334,
+        "spam_recall": 0.82
+      },
+      "recall_at_090790e_threshold": null,
+      "at_old_threshold": {
+        "recall": 0.69,
+        "fpr": 0.06,
+        "precision": 0.9583333333333334
+      }
+    },
+    {
+      "aug": true,
+      "C": 4.0,
+      "train_rows": 6761,
+      "best": {
+        "threshold": 0.43000101618744624,
+        "precision": 0.9323308270676691,
+        "recall": 0.8266666666666667,
+        "fpr": 0.12,
+        "fp": 18,
+        "scam_recall": 0.8333333333333334,
+        "spam_recall": 0.82
+      },
+      "recall_at_090790e_threshold": null,
+      "at_old_threshold": {
+        "recall": 0.7033333333333334,
+        "fpr": 0.05333333333333334,
+        "precision": 0.9634703196347032
+      }
+    },
+    {
+      "aug": true,
+      "C": 8.0,
+      "train_rows": 6761,
+      "best": {
+        "threshold": 0.39880048965009185,
+        "precision": 0.9328358208955224,
+        "recall": 0.8333333333333334,
+        "fpr": 0.12,
+        "fp": 18,
+        "scam_recall": 0.84,
+        "spam_recall": 0.8266666666666667
+      },
+      "recall_at_090790e_threshold": null,
+      "at_old_threshold": {
+        "recall": 0.7133333333333334,
+        "fpr": 0.05333333333333334,
+        "precision": 0.963963963963964
+      }
+    }
+  ]
+}
