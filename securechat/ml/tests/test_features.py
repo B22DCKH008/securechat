@@ -11,7 +11,7 @@ def feat(url):
     return dict(zip(FEATURE_NAMES, extract_features(url)))
 
 
-# ---------- text ----------
+# text
 @pytest.mark.parametrize(
     "src,expected",
     [
@@ -42,7 +42,7 @@ def test_no_diacritics_equals_diacritics():
     assert analyze("Tài khoản bị khóa") == analyze("tai khoan bi khoa")
 
 
-# ---------- url ----------
+# url
 def test_parse_and_domain():
     p = parse_url("HTTPS://User:pw@Sub.Example.CO.UK:8443/a/b?x=1#f")
     assert p["host"] == "sub.example.co.uk" and p["port"] == "8443" and p["userinfo"] == "user:pw"

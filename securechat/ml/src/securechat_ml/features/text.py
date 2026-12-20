@@ -1,6 +1,6 @@
 """Chuẩn hóa + tách đặc trưng cho model tin nhắn.
 
-QUAN TRỌNG (parity Python <-> TypeScript): hàm này là SPEC. Bản TS phải cho kết quả GIỐNG HỆT
+Quan trọng (parity Python <-> TypeScript): hàm này là SPEC. Bản TS phải cho kết quả giống hệt
 (kiểm bằng fixtures do `export-message` sinh ra). Các điểm dễ lệch:
   * chỉ dùng [0-9] (không dùng \\d Unicode), duyệt theo code point (TS: Array.from(str)),
   * thứ tự bước: lower -> (NFD, bỏ dấu, đ->d | NFC) -> URL -> số dài -> gộp khoảng trắng.

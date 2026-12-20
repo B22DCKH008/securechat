@@ -1,6 +1,6 @@
 """Train + đánh giá model URL: LR / GradientBoosting / RandomForest trên đặc trưng từ chuỗi URL.
 
-Nguyên tắc: chọn ngưỡng trên VALIDATION (ưu tiên val_cross của PhishVN), rồi báo cáo test ở NGƯỠNG ĐÓ.
+Nguyên tắc: chọn ngưỡng trên validation (ưu tiên val_cross của PhishVN), rồi báo cáo test ở ngưỡng đó.
 Số "recall_at_fpr_oracle" (ngưỡng chọn ngay trên test) chỉ để tham khảo, không dùng làm kết luận.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ def used_features(cfg: dict) -> list[str]:
 
 
 def featurize(urls: list[str], names: list[str]) -> np.ndarray:
-    """Mỗi URL chỉ tính extract_features MỘT lần rồi chọn cột (bản cũ tính lại 26 lần/URL, chậm gấp ~26 lần)."""
+    """Mỗi URL chỉ tính extract_features một lần rồi chọn cột (bản cũ tính lại 26 lần/URL, chậm gấp ~26 lần)."""
     idx = [FEATURE_NAMES.index(n) for n in names]
     if not urls:
         return np.zeros((0, len(idx)), dtype=np.float64)
@@ -34,10 +34,10 @@ def featurize(urls: list[str], names: list[str]) -> np.ndarray:
 
 
 def select_model(results: dict, order: list[str]) -> tuple[str | None, str | None]:
-    """Chọn model CHỈ dựa trên VALIDATION: đơn giản nhất (theo thứ tự `order`) đạt ngưỡng trên validation.
+    """Chọn model chỉ dựa trên validation: đơn giản nhất (theo thứ tự `order`) đạt ngưỡng trên validation.
 
-    Trả (selected, val_selected). `val_selected` là model validation chọn. `selected` chỉ khác None khi model đó CŨNG đạt ngưỡng
-    trên test chính (test dùng để XÁC NHẬN, không để chọn). None => bên FE dùng LR và ghi meetsBar=false (báo cáo trung thực).
+    Trả (selected, val_selected). `val_selected` là model validation chọn. `selected` chỉ khác None khi model đó cũng đạt ngưỡng
+    trên test chính (test dùng để xác nhận, không để chọn). None thì bên FE dùng LR và ghi meetsBar=false (báo cáo trung thực).
     """
     val_selected = next((m for m in order if results[m]["meets_bar_on_validation"]), None)
     selected = val_selected if val_selected and results[val_selected]["meets_bar_on_primary_test"] else None
@@ -101,7 +101,7 @@ def train_url(paths: Paths) -> dict:
                           "meets_bar_on_validation": _meets(per[val_name]), "meets_bar_on_primary_test": _meets(per[primary_test])}
         fitted[mname] = {"model": model, "threshold": th["threshold"]}
 
-    # chọn model theo VALIDATION (không dùng test để chọn); test chỉ xác nhận. Kích thước thật xác nhận ở bước export
+    # chọn model theo validation (không dùng test để chọn); test chỉ xác nhận. Kích thước thật xác nhận ở bước export
     selected, val_selected = select_model(results, list(cfg["models"]))
     adir = paths.artifacts_dir("url")
     adir.mkdir(parents=True, exist_ok=True)

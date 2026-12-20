@@ -1,28 +1,17 @@
-"""THÍ NGHIỆM vòng 3, URL Nấc 2 (không phải pipeline chính). CHỈ ĐO TRÊN VALIDATION.
+"""Thí nghiệm vòng 3, URL Nấc 2 (không phải pipeline chính). Chỉ đo trên validation.
 
-Tiêu chí đặt trước nằm ở `model_card.md`, mục 7.5. Mục tiêu: recall >= 0,40 tại FPR 1% trên `val_cross`
-(ngưỡng chọn trên chính `val_cross`, như quy ước của thí nghiệm n-gram ký tự trước đó). Ràng buộc: recall `val_in`
-(tại FPR 1%, ngưỡng chọn trên `val_in`) giảm không quá 0,03 so với mốc B0.
+Tiêu chí ở model_card.md mục 7.5: recall >= 0,40 tại FPR 1% trên val_cross, và recall val_in giảm không quá 0,03 so với mốc B0.
+Chỉ đọc train, val_in, val_cross (không bao giờ đọc test_in/test_cross), không ghi đè model, chỉ ghi reports/nac_cao_url.json.
 
-QUY TẮC CỨNG của script này:
-  - Chỉ đọc train.csv, val_in.csv, val_cross.csv. KHÔNG bao giờ đọc test_in.csv / test_cross.csv (đã bị xem nhiều lần).
-  - Không ghi đè model đang dùng; không xuất model. Chỉ ghi `reports/nac_cao_url.json`.
+Cấu hình đặt trước (mọi cấu hình đã chạy đều được ghi lại, kể cả thất bại):
+  B0  mốc: LR + 26 đặc trưng cũ, PhishVN x1
+  U1-U3  LR + đặc trưng v2 (26 cũ + 14 mới), PhishVN x1 / x5 / x20
+  U4  GBDT + v2, trọng số tốt nhất trong U1-U3
+  U5  LR + v2 + TF-IDF ký tự 3-5 (tối đa 20.000 đặc trưng), trọng số tốt nhất trong U1-U3
+  U6  GBDT sâu hơn, chỉ chạy nếu U4 đạt recall val_cross >= 0,30
+Trọng số PhishVN là hệ số nhân sample_weight cho dòng train có source == 'phishvn'.
 
-CẤU HÌNH ĐẶT TRƯỚC (tối đa 6, theo model card 7.5; mọi cấu hình đã chạy đều được ghi lại, kể cả thất bại):
-  B0  (mốc, không tính vào 6): LR + 26 đặc trưng cũ (bỏ has_www), trọng số PhishVN = 1. Dùng để kiểm tra script tái lập số cũ.
-  U1  LR + đặc trưng v2 (26 cũ + 14 mới, `features/url_v2.py`), trọng số PhishVN = 1   (tách riêng tác dụng của đặc trưng mới)
-  U2  LR + đặc trưng v2, trọng số PhishVN = 5
-  U3  LR + đặc trưng v2, trọng số PhishVN = 20
-  U4  GBDT (n_estimators=200, max_depth=4, learning_rate=0.1, subsample=0.8) + v2, trọng số = tốt nhất trong U1-U3 (theo val_cross)
-  U5  LR + v2 + TF-IDF n-gram ký tự (3-5, tối đa 20.000 đặc trưng), trọng số = tốt nhất trong U1-U3
-  U6  CHỈ chạy nếu U4 đạt recall val_cross >= 0,30: GBDT (n_estimators=300, max_depth=5), trọng số như U4
-Trọng số PhishVN = hệ số nhân sample_weight cho các dòng train có source == 'phishvn' (PhiUSIIL luôn 1).
-
-Số hiệu chỉnh thêm, chỉ để tham khảo (KHÔNG phải tiêu chí): recall nửa-chia (chọn ngưỡng trên một nửa val_cross, đo trên nửa
-còn lại, 50 lần) để thấy mức lạc quan của việc chọn ngưỡng trên chính tập đo.
-
-Chạy từ thư mục ml/ với .venv đang bật:   python scripts/url_nac2_experiment.py
-"""
+Chạy từ ml/:  python scripts/url_nac2_experiment.py"""
 from __future__ import annotations
 
 import argparse

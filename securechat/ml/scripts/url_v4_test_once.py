@@ -1,4 +1,4 @@
-"""Đo model URL vòng 4 (CHỈ CHẤM TÊN MIỀN + mức nhắc nhẹ) trên `test_cross` và `test_in` ĐÚNG MỘT LẦN, sau khi đã chốt.
+"""Đo model URL vòng 4 (chỉ chấm tên miền + mức nhắc nhẹ) trên `test_cross` và `test_in` đúng một lần, sau khi đã chốt.
 
 Trọng số model không đổi so với vòng 3; thay đổi là (1) chỉ chấm phần tên miền (như frontend/src/ai/features/url.ts hostOnlyUrl),
 (2) thêm ngưỡng nhẹ chọn trên val_cross (reports/url_vong4_muc_nhe.json). Không dùng kết quả này để chọn hay chỉnh gì.

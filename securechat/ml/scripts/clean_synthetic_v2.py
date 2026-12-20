@@ -1,16 +1,15 @@
-"""Làm sạch lối tắt (artifact) của dữ liệu tổng hợp đợt 1 (`messages_ai_synthetic_v2_*.csv`) TRƯỚC khi dùng cho thí nghiệm.
+"""Làm sạch lối tắt (artifact) của dữ liệu tổng hợp đợt 1 (messages_ai_synthetic_v2_*.csv) trước khi dùng cho thí nghiệm.
 
 Phát hiện khi kiểm tra chất lượng (01/12/2026, chưa chạy thí nghiệm nào trên dữ liệu này):
-  1. Mọi link chứa "demo" (97/97) thuộc tin KHÔNG lừa đảo (spam 45, benign 52, scam 0): bộ sinh viết tên miền dạng `xxx-demo.vn` cho
-     tin hợp lệ và quảng cáo, còn tin scam dùng `.top`, `.xyz`, `bit.ly`. Mô hình sẽ học "demo" là dấu hiệu an toàn.
-  2. Hai số tài khoản giả được dùng lại rất nhiều (`1903 4455 6677 01`, `0591 7720 3348`; 27/31 và 30/36 tin chứa chúng là scam).
+  1. Mọi link chứa "demo" (97/97) thuộc tin không lừa đảo; tin scam dùng .top, .xyz, bit.ly. Model sẽ học "demo" là dấu hiệu an toàn.
+  2. Hai số tài khoản giả bị dùng lại rất nhiều (27/31 và 30/36 tin chứa chúng là scam).
 Cách xử lý (xác định, không dùng nhãn, không đọc tập test):
-  - thay `-demo` hoặc `demo` trong tên miền bằng đuôi lấy luân phiên theo băm của câu: .vn, .com.vn, .com, .net, .org;
-  - thay mỗi số tài khoản lặp bằng một số giả ngẫu nhiên cùng khuôn (nhóm chữ số theo băm của câu), giữ nguyên tín hiệu "có số tài khoản".
-KHÔNG xử lý: `bit.ly` (scam 44, spam 0, benign 1) vì là tín hiệu có thật ngoài đời; ghi vào hạn chế của model card.
+  - thay "demo" trong tên miền bằng đuôi lấy luân phiên theo băm của câu (.vn, .com.vn, .com, .net, .org);
+  - thay mỗi số tài khoản lặp bằng một số giả cùng khuôn, giữ tín hiệu "có số tài khoản".
+Không xử lý bit.ly (scam 44, spam 0, benign 1) vì đó là tín hiệu có thật ngoài đời; ghi vào hạn chế của model card.
 
-Bản gốc giữ ở data/raw/v2_goc/. Báo cáo: reports/clean_synthetic_v2.json. Chạy từ ml/:  python -X utf8 scripts/clean_synthetic_v2.py
-"""
+Bản gốc giữ ở data/raw/v2_goc/, báo cáo ở reports/clean_synthetic_v2.json.
+Chạy từ ml/:  python -X utf8 scripts/clean_synthetic_v2.py"""
 from __future__ import annotations
 
 import glob

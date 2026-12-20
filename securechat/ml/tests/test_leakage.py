@@ -34,7 +34,7 @@ def test_phiusiil_label_is_inverted(tmp_path):
     pd.DataFrame({"URL": ["https://a.com", "http://b.top/x"], "label": [1, 0]}).to_csv(p, index=False)
     cfg = {"phiusiil": {"url_col": "URL", "label_col": "label", "legit_value": 1}}
     df = load_phiusiil(p, cfg)
-    assert df.set_index("url")["y"].to_dict() == {"https://a.com": 0, "http://b.top/x": 1}  # 1 = hợp lệ => y=0
+    assert df.set_index("url")["y"].to_dict() == {"https://a.com": 0, "http://b.top/x": 1}  # 1 = hợp lệ thì y=0
 
 
 def test_clean_urls_dedupes_and_drops_conflicts():
@@ -49,7 +49,7 @@ def test_url_splits_are_domain_disjoint_and_train_overlap_is_dropped():
     for i in range(80):
         rows.append((f"https://d{i}.com/p", i % 2, "phiusiil", "", ""))
     pi = pd.DataFrame(rows, columns=["url", "y", "source", "tier", "split"])
-    # PhishVN val/test chứa domain d1.com, d2.com (đã có trong PhiUSIIL) => phải bị loại khỏi train
+    # PhishVN val/test chứa domain d1.com, d2.com (đã có trong PhiUSIIL) thì phải bị loại khỏi train
     vn = pd.DataFrame(
         [("https://d1.com/z", 1, "phishvn", "gold", "validation"), ("https://d2.com/z", 0, "phishvn", "gold", "test"),
          ("https://new1.vn/z", 1, "phishvn", "gold", "train"), ("https://new2.vn/z", 0, "phishvn", "silver", "train"),

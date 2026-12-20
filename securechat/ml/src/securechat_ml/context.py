@@ -1,10 +1,10 @@
-"""Tầng ngữ cảnh người gửi, bản Python. PHẢI cho kết quả giống hệt bản TypeScript (frontend/src/ai/context/context.ts).
+"""Tầng ngữ cảnh người gửi, bản Python. Phải cho kết quả giống hệt bản TypeScript (frontend/src/ai/context/context.ts).
 
-Luật và từ khóa nằm ở MỘT nơi: frontend/src/ai/context/rules.json (cả hai phía đọc cùng tệp).
+Luật và từ khóa nằm ở một nơi: frontend/src/ai/context/rules.json (cả hai phía đọc cùng tệp).
 Luật được ghi trước khi đo trên tập test v2 và không đổi sau đó (ml/CONTEXT_RULES.md).
 
-"Đủ tin cậy" = đã là bạn VÀ đã nhắn ít nhất `trustedMinMessages` tin. Người vừa đổi khóa luôn đáng ngờ.
-Chỉ NÂNG cảnh báo: warn_with_context = model cảnh báo HOẶC có cờ ngữ cảnh. Không bao giờ hạ.
+"Đủ tin cậy" = đã là bạn và đã nhắn ít nhất `trustedMinMessages` tin. Người vừa đổi khóa luôn đáng ngờ.
+Chỉ nâng cảnh báo: warn_with_context = model cảnh báo hoặc có cờ ngữ cảnh. Không bao giờ hạ.
 """
 from __future__ import annotations
 

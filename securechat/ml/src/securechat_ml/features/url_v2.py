@@ -1,7 +1,7 @@
-"""Đặc trưng URL v2 (THÍ NGHIỆM vòng 3): thêm đặc trưng riêng cho Việt Nam lên trên 26 đặc trưng cũ.
+"""Đặc trưng URL v2 (thí nghiệm vòng 3): thêm đặc trưng riêng cho Việt Nam lên trên 26 đặc trưng cũ.
 
 Chỉ dùng thao tác chuỗi đơn giản (find, split, so khớp chuỗi con, khoảng cách Levenshtein bằng quy hoạch động) để nếu
-được chọn thì port sang TypeScript và kiểm tra khớp từng bit được. CHƯA là một phần của pipeline chính.
+được chọn thì port sang TypeScript và kiểm tra khớp từng bit được. Chưa là một phần của pipeline chính.
 
 Ý tưởng chung: URL lừa đảo nhắm vào người Việt thường (1) nhái tên miền của ngân hàng, ví, nhà mạng, giao hàng, cơ quan nhà
 nước (tên thương hiệu nằm trong tên miền đăng ký nhưng tên miền đó không phải tên miền chính thức, hoặc sai 1-2 ký tự),

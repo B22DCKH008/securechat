@@ -2,7 +2,7 @@
 
 Chạy (trong ml/):  python -X utf8 scripts/test_v2_progress.py [đường dẫn tệp]
 
-Chỉ ĐỌC tập v2 đang viết. Không đọc tập test cũ, không chạy model, không ghi gì.
+Chỉ đọc tập v2 đang viết. Không đọc tập test cũ, không chạy model, không ghi gì.
 Cột `scenario` là mã nhóm tình huống (B1..B6, SP1..SP5, SC1..SC6); cột này tùy chọn nên các dòng chưa có mã
 được đếm riêng.
 """
@@ -77,7 +77,7 @@ def main() -> int:
             problems.append(f"Nhãn {label}: tỷ lệ hard {sub['hard'].mean():.0%} < {MIN_HARD:.0%}")
         print()
 
-    # ---- cột ngữ cảnh (LABELING_GUIDE.md, mục 9)
+    # cột ngữ cảnh (LABELING_GUIDE.md, mục 9)
     TRUSTED = 20  # ngưỡng tin cậy: đã là bạn và đã nhắn từ 20 tin (frontend/src/ai/context/rules.json)
     for c, allowed in (("sender_relation", {"friend", "unknown"}), ("key_changed", {"0", "1"})):
         if c not in df.columns:

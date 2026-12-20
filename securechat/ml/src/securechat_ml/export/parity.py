@@ -1,4 +1,4 @@
-"""Parity phía Python (AI16): artifact đã xuất phải cho kết quả = model gốc. Phần TS dùng fixtures cùng thư mục."""
+"""Parity phía Python: artifact đã xuất phải cho kết quả = model gốc. Phần TS dùng fixtures cùng thư mục."""
 from __future__ import annotations
 
 import joblib
@@ -13,7 +13,7 @@ from securechat_ml.models.url.train import featurize
 
 def run_parity(paths: Paths, sample: int = 500) -> dict:
     report: dict = {"ok": True, "message": None, "url": {}}
-    # ---- message ----
+    # message
     mdir = paths.artifacts_dir("message")
     if (mdir / "message_model.json").exists():
         mj = read_json(mdir / "message_model.json")
@@ -32,7 +32,7 @@ def run_parity(paths: Paths, sample: int = 500) -> dict:
         ok = maxdiff <= 1e-5 and agree == len(texts)
         report["message"] = {"n": len(texts), "max_abs_prob_diff": maxdiff, "label_agreement": agree / len(texts), "ok": ok, "tolerance": 1e-5}
         report["ok"] &= ok
-    # ---- url ----
+    # url
     udir = paths.artifacts_dir("url")
     if (udir / "models.joblib").exists():
         b = joblib.load(udir / "models.joblib")

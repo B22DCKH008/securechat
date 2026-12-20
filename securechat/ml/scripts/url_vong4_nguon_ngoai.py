@@ -1,5 +1,5 @@
 """Vòng 4, thí nghiệm N: thêm tên miền phishing từ Phishing.Database (MIT, toàn cầu) vào train.
-Chỉ train, val_in, val_cross; KHÔNG đọc test. Không ghi đè model. Kết quả: reports/url_vong4_nguon_ngoai.json.
+Chỉ train, val_in, val_cross; không đọc test. Không ghi đè model. Kết quả: reports/url_vong4_nguon_ngoai.json.
 Nguồn: https://github.com/Phishing-Database/Phishing.Database (phishing-domains-ACTIVE.txt, tải 08/12/2026, lưu data/raw_ext/).
 Chạy từ ml/:  python -X utf8 scripts/url_vong4_nguon_ngoai.py
 """

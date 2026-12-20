@@ -1,11 +1,11 @@
-"""Vòng 4, thí nghiệm H: chấm điểm URL CHỈ THEO PHẦN TÊN MIỀN (bỏ đường dẫn, tham số, mảnh).
+"""Vòng 4, thí nghiệm H: chấm điểm URL chỉ theo phần tên miền (bỏ đường dẫn, tham số, mảnh).
 
 Lý do (đo trên dữ liệu, không phải giả thuyết): trong train, URL hợp lệ có đường dẫn là 0% (PhiUSIIL hợp lệ toàn dạng gốc,
 PhishVN toàn tên miền), còn 25% URL lừa đảo PhiUSIIL có đường dẫn. Model học "có đường dẫn = lừa đảo", nên cảnh báo nhầm gần
 như mọi URL hợp lệ có đường dẫn (đo 01/12: 97/160). Dữ liệu không dạy được gì về ngữ nghĩa của đường dẫn, nên model không nên
 nhìn đường dẫn.
 
-QUY TẮC CỨNG (giữ như vòng 3): chỉ đọc train, val_in, val_cross. KHÔNG đọc test_in/test_cross. Ngưỡng chọn trên val_cross với
+Quy tắc cứng (giữ như vòng 3): chỉ đọc train, val_in, val_cross. Không đọc test_in/test_cross. Ngưỡng chọn trên val_cross với
 FPR <= 1%. Không ghi đè model đang dùng; kết quả vào reports/url_vong4_host_only.json.
 
 Chạy từ ml/:  python -X utf8 scripts/url_vong4_host_only.py
@@ -34,7 +34,7 @@ ALLOWED = ("train", "val_in", "val_cross")
 W_PHISHVN, MAX_FPR, SEED = 20.0, 0.01, 42
 CACHE = ROOT / "data" / "interim" / "url_vong4_host_features"
 
-# Mẫu chẩn đoán (KHÔNG phải tập test): URL hợp lệ có đường dẫn, mỗi tên miền 4 dạng. Tên miền chọn rộng để không chỉ là các trang lớn.
+# Mẫu chẩn đoán (không phải tập test): URL hợp lệ có đường dẫn, mỗi tên miền 4 dạng. Tên miền chọn rộng để không chỉ là các trang lớn.
 LEGIT_DOMAINS = """google.com youtube.com facebook.com wikipedia.org github.com stackoverflow.com microsoft.com apple.com amazon.com
 netflix.com linkedin.com twitter.com instagram.com reddit.com medium.com zoom.us dropbox.com notion.so figma.com canva.com
 vnexpress.net tuoitre.vn thanhnien.vn dantri.com.vn vietnamnet.vn zingnews.vn laodong.vn nld.com.vn baochinhphu.vn kenh14.vn
@@ -111,7 +111,7 @@ def main() -> None:
     sw = np.where((data["train"]["source"] == "phishvn").to_numpy(), W_PHISHVN, 1.0)
 
     out: dict = {"note": "Chỉ train, val_in, val_cross. Không đọc test."}
-    # ---- H2: huấn luyện lại trên URL chỉ-tên-miền ----
+    # H2: huấn luyện lại trên URL chỉ-tên-miền
     for C in (0.3, 1.0, 3.0):
         clf = LogisticRegression(C=C, max_iter=2000, class_weight="balanced", random_state=SEED)
         clf.fit(mat("train"), Y["train"], sample_weight=sw)
@@ -128,7 +128,7 @@ def main() -> None:
         out[f"H2_C{C}"] = {"val_cross": rc, "val_in": ri, "mau_chan_doan_hop_le": {"n": len(L), "bi_canh_bao": float(flagged.mean()), "theo_dang": by_form}}
         print(f"H2 C={C}: val_cross recall={rc['recall']} fpr={rc['fpr']} | val_in recall={ri['recall']} | hợp lệ có đường dẫn bị cảnh báo={flagged.mean():.3f}", flush=True)
 
-    # ---- H0: model đang dùng (U5, huấn luyện trên URL đầy đủ), chấm trên URL đầy đủ và trên chỉ-tên-miền ----
+    # H0: model đang dùng (U5, huấn luyện trên URL đầy đủ), chấm trên URL đầy đủ và trên chỉ-tên-miền
     m = json.loads((ROOT / "models/artifacts_v3/url/url_lr_ngram.json").read_text(encoding="utf-8"))
     thr_z = m.get("thresholdZ") or m.get("threshold_z")
     L = legit_sample()

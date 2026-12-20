@@ -1,7 +1,7 @@
-"""CHẨN ĐOÁN sau Bước D (không phải tiêu chí quyết định; ghi rõ là phân tích sau khi xem kết quả). Chỉ validation.
+"""Chẩn đoán sau Bước D (không phải tiêu chí quyết định; ghi rõ là phân tích sau khi xem kết quả). Chỉ validation.
 
 Câu hỏi: mức tăng recall `scam` trên các nhóm mới của validation (Bước D, +0,167) có phải do lối tắt `bit.ly` (scam 44, spam 0,
-benign 1 trong dữ liệu đợt 1) hay do nội dung? Cách làm: xóa mọi link rút gọn (`bit.ly/...`, `tinyurl`, `cutt.ly`...) khỏi văn bản của TẤT CẢ
+benign 1 trong dữ liệu đợt 1) hay do nội dung? Cách làm: xóa mọi link rút gọn (`bit.ly/...`, `tinyurl`, `cutt.ly`...) khỏi văn bản của tất cả
 dữ liệu (train, validation, nhánh cũ và mới), huấn luyện lại hai nhánh và đo lại; kèm recall theo từng nhóm mới.
 
 Chạy từ ml/:  python -X utf8 scripts/buoc_d_diagnostic.py

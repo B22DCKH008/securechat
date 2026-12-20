@@ -1,20 +1,15 @@
-"""Nấc 2 (THÍ NGHIỆM): chuẩn bị multilingual-e5-small để chạy trong trình duyệt. Không dùng nhãn, không đọc tập test.
+"""Nấc 2 (thí nghiệm): chuẩn bị multilingual-e5-small để chạy trong trình duyệt. Không dùng nhãn, không đọc tập test.
 
 Các bước:
-  1. Cắt từ vựng: giữ token đặc biệt và token chỉ gồm chữ Latin (kể cả chữ có dấu tiếng Việt), chữ số, dấu câu, ký hiệu ASCII,
-     biểu tượng cảm xúc; bỏ token có chữ viết khác (Hán, kana, hangul, Kirin, Ả Rập, Devanagari, Thái...). Không phụ thuộc tập
-     huấn luyện nên không bỏ sót token chỉ gặp khi chạy thật. Token tiếng Anh được giữ vì tin chat có lẫn tiếng Anh.
-  2. Viết lại `tokenizer.json` (Unigram) với id mới, cắt hàng tương ứng của ma trận embedding trong ONNX.
+  1. Cắt từ vựng: giữ token đặc biệt và token Latin (gồm chữ có dấu tiếng Việt), chữ số, dấu câu, emoji; bỏ token chữ viết khác.
+     Không dựa vào tập huấn luyện nên không bỏ sót token chỉ gặp khi chạy thật.
+  2. Viết lại tokenizer.json với id mới và cắt hàng tương ứng của ma trận embedding trong ONNX.
   3. Nén int8 động (onnxruntime.quantization.quantize_dynamic).
-  4. Kiểm tra: (a) độ phủ: tỉ lệ token của các câu mẫu (văn bản train, KHÔNG có nhãn, không có validation/test) vẫn tách giống
-     hệt sau khi cắt; (b) cosine giữa embedding bản gốc (fp32, đủ từ vựng) và bản đã cắt + nén trên các câu mẫu; (c) dung lượng,
-     độ trễ CPU trong Python (chỉ tham khảo; độ trễ chính thức đo bằng /bench trong trình duyệt).
+  4. Kiểm tra độ phủ token, cosine giữa bản gốc fp32 và bản đã cắt + nén, dung lượng và độ trễ CPU (độ trễ chính thức đo bằng /bench).
 
-Đầu vào: models/e5_work/orig/onnx/{model.onnx,tokenizer.json} (tải từ intfloat/multilingual-e5-small, giấy phép MIT).
-Đầu ra: models/e5_work/out/{model_int8.onnx, tokenizer.json, vocab_map.json, report.json} (thư mục bị .gitignore).
-
-Chạy từ ml/ với .venv đang bật:  python -X utf8 scripts/e5_prepare.py
-"""
+Vào: models/e5_work/orig/onnx/{model.onnx,tokenizer.json} (tải từ intfloat/multilingual-e5-small, giấy phép MIT).
+Ra: models/e5_work/out/ (thư mục nằm trong .gitignore).
+Chạy từ ml/:  python -X utf8 scripts/e5_prepare.py"""
 from __future__ import annotations
 
 import argparse
@@ -73,7 +68,7 @@ RHYMES = ("a ai ao au ay an ang anh am ap at ac ach e eo en eng em ep et ec i ia
 
 
 def vietnamese_syllables_ascii() -> list[str]:
-    """Âm tiết tiếng Việt viết KHÔNG DẤU (phụ âm đầu x vần, có thể dư vài tổ hợp không có thật: vô hại)."""
+    """Âm tiết tiếng Việt viết không dấu (phụ âm đầu x vần, có thể dư vài tổ hợp không có thật: vô hại)."""
     syl = {o + r for o in ONSETS for r in RHYMES}
     return sorted(syl)
 

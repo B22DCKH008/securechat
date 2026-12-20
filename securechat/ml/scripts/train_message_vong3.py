@@ -1,14 +1,9 @@
-"""Huấn luyện model tin nhắn BẢN CHÍNH THỨC của vòng 3 (Nấc 1 + dữ liệu cũ cộng đợt 1), xuất JSON và kiểm khớp Python.
+"""Huấn luyện model tin nhắn bản chính thức của vòng 3 (Nấc 1, dữ liệu cũ cộng đợt 1), xuất JSON và kiểm khớp với Python.
 
-QUY TẮC CỨNG:
-  - KHÔNG đọc tập test nào (test gán tay cũ, test v2). Ngưỡng chọn CHỈ trên validation chung (như phép so quyết định ở model_card.md mục 7).
-  - KHÔNG ghi đè model đang dùng: ghi vào models/artifacts_v3/ (bản sao của models/artifacts với phần tin nhắn thay mới).
-  - Cùng khung chia, cùng cấu hình (configs/message.yaml), cùng ngưỡng mục tiêu precision 0,95 như nhánh "mới" của Bước D, nên model
-    này chính là model đã được đánh giá ở Bước D và phép so quyết định (cùng validation chung 823 tin).
-  - KHÔNG chạy `train-message` (lệnh đó ghi đè model đang dùng và in số đo trên tập test cũ).
+Không đọc tập test nào; ngưỡng chọn trên validation chung (precision 0,95, 823 tin) đúng như phép so quyết định ở model_card.md mục 7.
+Không ghi đè model đang dùng: ghi vào models/artifacts_v3/. Không chạy lệnh train-message (lệnh đó ghi đè model và đo trên test cũ).
 
-Chạy từ ml/ với .venv đang bật:  python -X utf8 scripts/train_message_vong3.py
-"""
+Chạy từ ml/:  python -X utf8 scripts/train_message_vong3.py"""
 from __future__ import annotations
 
 import glob
@@ -71,7 +66,7 @@ def main() -> None:
     spec_hash = hashlib.sha256(json.dumps({"featurizer": cfg["featurizer"], "model": cfg["model"], "spec": FEATURIZER_SPEC_VERSION}, sort_keys=True).encode()).hexdigest()
     version = f"msg-{spec_hash[:6]}-{data_hash[:6]}"
 
-    # ---- thư mục riêng: bản sao của artifacts (giữ phần URL) rồi thay phần tin nhắn ----
+    # thư mục riêng: bản sao của artifacts (giữ phần URL) rồi thay phần tin nhắn
     src_dir, out_dir = paths.artifacts_dir("").parent / "artifacts", ROOT / "models" / "artifacts_v3"
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -87,7 +82,7 @@ def main() -> None:
     fx = build_message_fixtures(model, {"vectorizer": vec, "classifier": clf})
     write_json(mdir / "message_parity_fixtures.json", fx, indent=1)
 
-    # ---- khớp Python: model JSON (mô phỏng việc TypeScript phải làm) so với sklearn, trên văn bản validation (KHÔNG có test) ----
+    # khớp Python: model JSON (mô phỏng việc TypeScript phải làm) so với sklearn, trên văn bản validation (không có test)
     texts = list(dict.fromkeys(val["text"].tolist() + [c["input"] for c in fx["analyze"]]))
     maxdiff, agree = 0.0, 0
     for t in texts:
@@ -97,7 +92,7 @@ def main() -> None:
         agree += int(int(np.argmax(ref)) == int(np.argmax(got)))
     parity = {"n": len(texts), "max_abs_prob_diff": maxdiff, "label_agreement": agree / len(texts), "ok": bool(maxdiff <= 1e-5 and agree == len(texts)), "tolerance": 1e-5}
 
-    # ---- số đo trên validation (tham chiếu; đã nằm trong phép so quyết định) ----
+    # số đo trên validation (tham chiếu; đã nằm trong phép so quyết định)
     flag = sv >= thr
     per = {}
     for name, m in (("all", np.ones(len(val), bool)), ("real", (val["source"] == "real").to_numpy()),

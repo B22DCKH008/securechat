@@ -1,4 +1,4 @@
-"""Nạp + làm sạch + chia tập dữ liệu URL (PhiUSIIL, PhishVN). Quy ước nội bộ: y = 1 là ĐỘC HẠI, y = 0 là hợp lệ."""
+"""Nạp + làm sạch + chia tập dữ liệu URL (PhiUSIIL, PhishVN). Quy ước nội bộ: y = 1 là độc hại, y = 0 là hợp lệ."""
 from __future__ import annotations
 
 import re
@@ -121,7 +121,7 @@ def build_url_splits(phiusiil: pd.DataFrame | None, phishvn: pd.DataFrame | None
         trt = pv.get("train_tiers") or []
         def tier_ok(df, tiers):  # tier 'unknown' (không có cột tier) thì cho qua
             return df[df["tier"].isin(tiers) | (df["tier"] == "unknown")] if tiers else df
-        vt = pv.get("val_tiers") or ev  # validation có thể rộng hơn test (vd thêm bronze) để đủ mẫu chọn ngưỡng; TEST luôn dùng eval_tiers
+        vt = pv.get("val_tiers") or ev  # validation có thể rộng hơn test (vd thêm bronze) để đủ mẫu chọn ngưỡng; test luôn dùng eval_tiers
         sets["val_cross"] = tier_ok(parts["val"], vt)
         sets["test_cross"] = tier_ok(parts["test"], ev)
         if cfg.get("use_phishvn_train", True):

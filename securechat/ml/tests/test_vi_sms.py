@@ -17,7 +17,7 @@ def _fill(text, seed="1", scam=False):
     return vi_sms.fill_tokens(text, random.Random(seed), scam=scam)
 
 
-# ---------------------------------------------------------------- gán nhãn
+# gán nhãn
 
 def test_fold_strips_diacritics_and_d():
     assert vi_sms.fold("Đăng ký ƯU ĐÃI") == "dang ky uu dai"
@@ -72,7 +72,7 @@ def test_qc_tag_wins_over_otp_but_otp_wins_over_promo_keywords():
     assert vi_sms.map_label("Ma OTP la 1234. Tang ban 10% uu dai", 0)[0] == "benign"
 
 
-# ---------------------------------------------------------------- thay token
+# thay token
 
 def test_fill_removes_all_anonymization_tokens_and_keeps_real_tags():
     t = "[TB] [MONEY]/[TIME] vao [DATE], [NAME] nhan [POINT] diem. LH [NUMBER] ([MONEY]) [URL] [KHAO SAT]"
@@ -219,7 +219,7 @@ def test_fill_scam_money_can_be_large():
     assert max(digits(s) for s in small) <= 100_000
 
 
-# ---------------------------------------------------------------- toàn bộ quy trình
+# toàn bộ quy trình
 
 def _df(rows):
     return pd.DataFrame(rows, columns=["message_id", "date", "message", "label"])

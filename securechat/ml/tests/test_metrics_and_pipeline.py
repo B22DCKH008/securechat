@@ -86,7 +86,7 @@ def test_end_to_end_demo_pipeline(demo_root):
     par = run_parity(paths)
     assert par["ok"], par
 
-    # vocab chỉ chứa feature thấy ở TRAIN (vectorizer không fit trên val/test)
+    # vocab chỉ chứa feature thấy ở train (vectorizer không fit trên val/test)
     mj = json.loads((paths.artifacts_dir("message") / "message_model.json").read_text(encoding="utf-8"))
     from securechat_ml.features.text import analyze
     seen = set()

@@ -1,4 +1,4 @@
-"""Vẽ hình cho kết quả test v2 CHỈ từ reports/test_v2_mot_lan.json (số tổng hợp đã lưu).
+"""Vẽ hình cho kết quả test v2 chỉ từ reports/test_v2_mot_lan.json (số tổng hợp đã lưu).
 
 Không đọc tập test, không nạp model. Chạy (trong ml/):  python scripts/make_test_v2_figures.py
 Ra: reports/figures/test_v2_confusion_risky.png, reports/figures/test_v2_so_sanh_ci.png

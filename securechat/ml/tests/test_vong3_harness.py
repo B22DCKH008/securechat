@@ -42,7 +42,7 @@ def test_cho_phep_du_lieu_tong_hop():
 def test_tin_cu_giu_ben_cu_tin_moi_khong_ro_ri():
     old_train = _rows(["anh oi chuyen tien giup em voi", "hen gap o quan ca phe luc 7h"], ["scam", "benign"], "synthetic", ["g_scam_a", "g_ben_a"])
     old_val = _rows(["khuyen mai lon cuoi tuan giam 50 phan tram"], ["spam"], "synthetic", ["g_spam_a"])
-    # tin mới gần giống tin cũ ở val => phải vào val; tin mới hoàn toàn mới => chia theo băm
+    # tin mới gần giống tin cũ ở val thì phải vào val; tin mới hoàn toàn mới thì chia theo băm
     new = _rows(["khuyen mai lon cuoi tuan giam 50 phan tram nhe", "bao hiem xa hoi hoan tien bam link nay", "toi nay an lau khong may"],
                 ["spam", "scam", "benign"], "synthetic", ["g_new_1", "g_new_2", "g_new_3"])
     rows, st = vong3.build_common_split(old_train, old_val, {"w1": new}, 0.85, 42, 0.2)
@@ -59,7 +59,7 @@ def test_tin_cu_giu_ben_cu_tin_moi_khong_ro_ri():
 def test_nhom_bac_cau_bo_tin_moi():
     old_train = _rows(["xac minh tai khoan ngan hang ngay"], ["scam"], "synthetic", ["g1"])
     old_val = _rows(["xac minh tai khoan ngan hang ngay hom nay"], ["scam"], "synthetic", ["g2"])
-    # tin mới giống cả hai => nối train cũ với val cũ
+    # tin mới giống cả hai thì nối train cũ với val cũ
     new = _rows(["xac minh tai khoan ngan hang ngay nhe"], ["scam"], "synthetic", ["g_new"])
     rows, st = vong3.build_common_split(old_train, old_val, {"w1": new}, 0.6, 42, 0.2)
     assert st["new_rows_dropped_bridging_old_train_and_val"] == 1
@@ -87,11 +87,11 @@ BASE = {"synthetic": {"scam_recall": 0.98, "benign_fpr": 0.10}, "synthetic_new":
 def test_verdict_ban_sua_do_tren_nhom_moi():
     good = {"synthetic": {"scam_recall": 0.98, "benign_fpr": 0.13}, "synthetic_new": {"scam_recall": 0.75, "scam_n": 100},
             "real": {"pr_auc": 0.988, "scam_recall": 0.94}}
-    # phần tổng hợp chung đứng yên (bão hòa) nhưng nhóm mới tăng +0,05 => đạt (a'); FPR tăng 0,03 nhưng bootstrap chưa chắc => đạt (d')
+    # phần tổng hợp chung đứng yên (bão hòa) nhưng nhóm mới tăng +0,05 thì đạt (a'); FPR tăng 0,03 nhưng bootstrap chưa chắc thì đạt (d')
     v = vong3.verdict(BASE, good, {"p_positive": 0.95}, {"p_exceed": 0.5}, CRIT)
     assert v["a_scam_recall_gain_new"] and v["b_bootstrap_new"] and v["c_real_no_regression"] and v["d_fpr_no_clear_increase"]
     assert v["ALL_PASS"]
-    # FPR tăng rõ (>0,02 ở 95% số lần bootstrap) => loại
+    # FPR tăng rõ (>0,02 ở 95% số lần bootstrap) thì loại
     assert not vong3.verdict(BASE, good, {"p_positive": 0.95}, {"p_exceed": 0.95}, CRIT)["ALL_PASS"]
     bad_real = {**good, "real": {"pr_auc": 0.98, "scam_recall": 0.95}}
     assert not vong3.verdict(BASE, bad_real, {"p_positive": 0.95}, {"p_exceed": 0.0}, CRIT)["c_real_no_regression"]

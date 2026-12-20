@@ -1,4 +1,4 @@
-"""featurize (tính 1 lần/URL), quy tắc chọn model theo VALIDATION, và val_tiers chỉ nới cho validation."""
+"""featurize (tính 1 lần/URL), quy tắc chọn model theo validation, và val_tiers chỉ nới cho validation."""
 import numpy as np
 import pandas as pd
 
@@ -19,7 +19,7 @@ URLS = [
 
 
 def _featurize_reference(urls, names):
-    """Bản gốc (chậm, tính lại 26 lần/URL) làm chuẩn so sánh. KHÔNG sửa hàm này."""
+    """Bản gốc (chậm, tính lại 26 lần/URL) làm chuẩn so sánh. Không sửa hàm này."""
     idx = [FEATURE_NAMES.index(n) for n in names]
     return np.array([[extract_features(u)[i] for i in idx] for u in urls], dtype=np.float64)
 
@@ -41,7 +41,7 @@ def _res(val, test):
 
 def test_select_model_uses_validation_not_test():
     order = ["lr", "gbdt", "rf"]
-    # lr đạt trên test nhưng KHÔNG đạt trên validation; gbdt đạt validation => chọn theo validation (gbdt), không theo test (lr)
+    # lr đạt trên test nhưng không đạt trên validation; gbdt đạt validation thì chọn theo validation (gbdt), không theo test (lr)
     r = {"lr": _res(False, True), "gbdt": _res(True, True), "rf": _res(True, True)}
     assert select_model(r, order) == ("gbdt", "gbdt")
 
@@ -53,7 +53,7 @@ def test_select_model_simplest_that_meets_validation():
 
 def test_select_model_requires_test_confirmation():
     r = {"lr": _res(True, False), "gbdt": _res(True, True)}
-    assert select_model(r, ["lr", "gbdt"]) == (None, "lr")  # validation chọn lr nhưng test không xác nhận => None (không đổi sang gbdt nhờ test)
+    assert select_model(r, ["lr", "gbdt"]) == (None, "lr")  # validation chọn lr nhưng test không xác nhận thì None (không đổi sang gbdt nhờ test)
 
 
 def test_select_model_none_when_validation_has_no_winner():
@@ -88,5 +88,5 @@ def test_val_tiers_default_keeps_validation_equal_to_eval_tiers():
 def test_val_tiers_widens_only_validation():
     sets, _ = build_url_splits(None, _pv(), _cfg(["gold", "silver", "bronze"]), 0)
     assert "bronze" in set(sets["val_cross"]["tier"])
-    assert set(sets["test_cross"]["tier"]) == {"gold", "silver"}  # test KHÔNG bao giờ có bronze
+    assert set(sets["test_cross"]["tier"]) == {"gold", "silver"}  # test không bao giờ có bronze
     assert set(sets["train"]["tier"]) <= {"gold", "silver"}

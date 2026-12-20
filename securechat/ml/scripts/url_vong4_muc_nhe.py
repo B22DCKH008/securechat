@@ -1,7 +1,7 @@
-"""Vòng 4: thêm NGƯỠNG MỨC NHẸ cho model URL (cảnh báo "liên kết lạ, hãy kiểm tra kỹ") bên cạnh ngưỡng mạnh hiện có.
+"""Vòng 4: thêm ngưỡng mức nhẹ cho model URL (cảnh báo "liên kết lạ, hãy kiểm tra kỹ") bên cạnh ngưỡng mạnh hiện có.
 
-Ngưỡng nhẹ chọn trên val_cross (chỉ-tên-miền) sao cho FPR <= 5%; ngưỡng mạnh giữ nguyên (FPR <= 1%). KHÔNG đọc test_in/test_cross,
-KHÔNG huấn luyện lại. Ghi trường `thresholdMild` (xác suất) và `thresholdMildZ` vào ba bản của url_lr_ngram.json bằng cách chèn chuỗi
+Ngưỡng nhẹ chọn trên val_cross (chỉ-tên-miền) sao cho FPR <= 5%; ngưỡng mạnh giữ nguyên (FPR <= 1%). Không đọc test_in/test_cross,
+Không huấn luyện lại. Ghi trường `thresholdMild` (xác suất) và `thresholdMildZ` vào ba bản của url_lr_ngram.json bằng cách chèn chuỗi
 (không đổi byte nào khác), và báo cáo vào reports/url_vong4_muc_nhe.json.
 
 Chạy từ ml/:  python -X utf8 scripts/url_vong4_muc_nhe.py

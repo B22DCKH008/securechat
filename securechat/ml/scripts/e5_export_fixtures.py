@@ -1,10 +1,10 @@
-"""Nấc 2 (THÍ NGHIỆM): xuất mẫu đối chiếu Python <-> TypeScript cho e5-small đã cắt từ vựng và nén int8.
+"""Nấc 2 (thí nghiệm): xuất mẫu đối chiếu Python <-> TypeScript cho e5-small đã cắt từ vựng và nén int8.
 
 Kiểm tra điều kiện 4 của model_card.md mục 7.4: bộ tách token TypeScript trùng 100% với Python trên >= 2.000 chuỗi (có chuỗi
 không dấu, teencode, emoji), xác suất lệch không quá 1e-3, quyết định trùng 100%.
 
-Chỉ dùng VĂN BẢN của tập train (và chuỗi tự tạo). Lớp phân loại đối chiếu (hồi quy logistic trên embedding) chỉ dùng để kiểm tra
-khớp số học giữa hai phía, KHÔNG phải model được chọn; nó huấn luyện trên tập train, không nhìn validation hay test.
+Chỉ dùng văn bản của tập train (và chuỗi tự tạo). Lớp phân loại đối chiếu (hồi quy logistic trên embedding) chỉ dùng để kiểm tra
+khớp số học giữa hai phía, không phải model được chọn; nó huấn luyện trên tập train, không nhìn validation hay test.
 
 Đầu ra (thư mục bị .gitignore): models/e5_work/out/parity_fixtures.json, tokenizer_config.json
 Chạy từ ml/ với .venv đang bật:  python -X utf8 scripts/e5_export_fixtures.py
@@ -41,7 +41,7 @@ def edge_cases(base: list[str]) -> list[str]:
     pick = [base[i] for i in rng.choice(len(base), 150, replace=False)]
     out = []
     out += [strip_marks(t) for t in pick]                                   # không dấu
-    out += [t.upper() for t in pick[:80]]                                   # VIẾT HOA
+    out += [t.upper() for t in pick[:80]]                                   # viết hoa
     out += [unicodedata.normalize("NFD", t) for t in pick[:60]]             # dấu tách rời (NFD)
     out += [t.replace(" ", "  ") for t in pick[:30]]                        # khoảng trắng đôi
     out += [t.replace(" ", "\t", 2) for t in pick[:20]]                     # tab

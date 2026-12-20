@@ -1,18 +1,15 @@
-"""KIỂM TRA ĐỘ NHẠY các quyết định chính của vòng 3 (phân tích SAU khi đã quyết định; không dùng để chọn lại). Chỉ validation.
+"""Kiểm tra độ nhạy các quyết định chính của vòng 3 (làm sau khi đã quyết định, không dùng để chọn lại). Chỉ validation.
 
-Mục đích: các ngưỡng và chỉ tiêu ở model_card.md mục 7 phần lớn là quy ước. Script này trả lời "kết luận có đổi không nếu con số khác đi
-một chút, hoặc nếu chia dữ liệu khác?". KHÔNG đọc tập test. Không ghi đè model.
+Các ngưỡng và chỉ tiêu ở model_card.md mục 7 phần lớn là quy ước; script hỏi kết luận có đổi không nếu con số khác đi
+một chút hoặc chia dữ liệu khác. Không đọc tập test, không ghi đè model.
 
-Các phần:
-  A. Bước D (thêm dữ liệu đợt 1): lặp lại với nhiều cách chia (seed băm) để xem mức tăng recall `scam` trên nhóm mới của validation
-     có phụ thuộc vào việc nhóm nào rơi vào validation không; và với precision mục tiêu 0,90 / 0,93 / 0,95 / 0,97.
-  B. Mức ngưỡng của tiêu chí (a'): kết luận đổi thế nào nếu ngưỡng là +0,01 ... +0,20 (suy ra từ A).
-  C. Nấc 2: e5 đơn và nhánh ghép so với Nấc 1 qua nhiều cách chia; thêm biến thể e5 12 tầng 64 token (biến thể kế tiếp theo tốc độ).
-  D. URL: recall tại các mức FPR khác nhau (mốc so với model đã chọn), mức FPR cần để đạt recall 0,40, trọng số PhishVN x5 / x20 / x50.
-  E. Tin nhắn: đánh đổi precision/recall khi đổi precision mục tiêu của ngưỡng (0,90 ... 0,98) trên validation.
+  A. Bước D qua nhiều cách chia (seed băm) và nhiều precision mục tiêu (0,90 đến 0,97).
+  B. Mức ngưỡng của tiêu chí (a') từ +0,01 đến +0,20 (suy ra từ A).
+  C. Nấc 2: e5 đơn và nhánh ghép so với Nấc 1, thêm biến thể e5 12 tầng.
+  D. URL: recall ở các mức FPR khác nhau và trọng số PhishVN x5 / x20 / x50.
+  E. Tin nhắn: đánh đổi precision/recall khi đổi precision mục tiêu (0,90 đến 0,98).
 
-Chạy từ ml/ với .venv đang bật:  python -X utf8 scripts/sensitivity_vong3.py   (mất khoảng 15 đến 25 phút; kết quả: reports/nhay_vong3.json)
-"""
+Chạy từ ml/:  python -X utf8 scripts/sensitivity_vong3.py  (khoảng 15 đến 25 phút, ra reports/nhay_vong3.json)"""
 from __future__ import annotations
 
 import glob
@@ -84,7 +81,7 @@ def compare(base, cand, val, n_boot=200):
             "new_val_scam_n": mc["synthetic_new"]["scam_n"]}
 
 
-# ------------------------------------------------------------------ A, B: Bước D qua nhiều cách chia
+# A, B: Bước D qua nhiều cách chia
 def section_a():
     rows = []
     for seed in (42, 1, 2, 3, 4, 5, 6, 7, 8, 9):
@@ -114,7 +111,7 @@ def section_a():
     OUT["A_theo_precision_muc_tieu"] = res
 
 
-# ------------------------------------------------------------------ C: Nấc 2
+# C: Nấc 2
 def set_e5(model: str, maxlen: int):
     v3.E5_MODEL, v3.E5_MAXLEN = model, maxlen
     v3._E5.clear()
@@ -140,7 +137,7 @@ def section_c():
     set_e5("model_int8_L6_fused.onnx", 64)
 
 
-# ------------------------------------------------------------------ D: URL
+# D: URL
 def section_d():
     import scipy.sparse as sp
     from sklearn.feature_extraction.text import TfidfVectorizer
@@ -151,7 +148,7 @@ def section_d():
     from securechat_ml.features.url_v2 import FEATURE_NAMES_V2
 
     d = ROOT / "data" / "splits" / "urls"
-    data = {n: pd.read_csv(d / f"{n}.csv", dtype={"url": str}, keep_default_na=False) for n in ("train", "val_in", "val_cross")}  # KHÔNG có test
+    data = {n: pd.read_csv(d / f"{n}.csv", dtype={"url": str}, keep_default_na=False) for n in ("train", "val_in", "val_cross")}  # Không có test
     cache = ROOT / "data" / "interim" / "url_v2_features"
     Xall = {n: np.load(cache / f"{n}.npy") for n in data}
     Y = {n: df["y"].astype(int).to_numpy() for n, df in data.items()}
@@ -204,7 +201,7 @@ def section_d():
     OUT["D_url"] = res
 
 
-# ------------------------------------------------------------------ E: đánh đổi precision mục tiêu của tin nhắn
+# E: đánh đổi precision mục tiêu của tin nhắn
 def section_e():
     import joblib
     train, val = split(42)

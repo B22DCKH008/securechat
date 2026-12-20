@@ -1,6 +1,6 @@
-"""Vòng 4, tin nhắn: lưới sáu cấu hình ứng viên, chọn ngưỡng và ứng viên trên test v2 (đã là tập PHÁT TRIỂN từ 09/12/2026, model_card.md 7.12).
+"""Vòng 4, tin nhắn: lưới sáu cấu hình ứng viên, chọn ngưỡng và ứng viên trên test v2 (đã là tập phát triển từ 09/12/2026, model_card.md 7.12).
 
-KHÔNG đọc test v3 và test cũ `messages_handlabeled.csv`. Quy tắc ngưỡng và chọn ứng viên đã ghi trước ở 7.12:
+Không đọc test v3 và test cũ `messages_handlabeled.csv`. Quy tắc ngưỡng và chọn ứng viên đã ghi trước ở 7.12:
   ngưỡng = điểm có recall rủi ro lớn nhất trên v2 với precision trên v2 >= 0,93; ứng viên = cấu hình có recall cao nhất theo quy tắc đó,
   hòa thì chọn cấu hình đơn giản hơn (không tăng cường, rồi C nhỏ hơn).
 Chạy từ ml/ bằng .venv:  .venv/Scripts/python.exe -X utf8 scripts/message_dev_v2_luoi.py

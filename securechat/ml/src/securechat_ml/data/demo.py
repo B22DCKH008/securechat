@@ -1,7 +1,7 @@
-"""Dữ liệu DEMO tự sinh: CHỈ để thử đường ống end-to-end. Số đo trên đây KHÔNG có ý nghĩa gì.
+"""Dữ liệu demo tự sinh: chỉ để thử đường ống end-to-end. Số đo trên đây không có ý nghĩa gì.
 
 Định dạng file khớp loader thật: PhiUSIIL (URL,label; 1 = hợp lệ) và một "PhishVN giả" (url,label,tier,split).
-Tập test gán tay demo dùng câu chữ KHÁC template train (kiểm chứng chốt chặn leakage).
+Tập test gán tay demo dùng câu chữ khác template train (kiểm chứng chốt chặn leakage).
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _scam(r: random.Random) -> list[tuple[str, str]]:
     ]
 
 
-_HAND = [  # test gán tay DEMO: câu chữ khác hẳn template train
+_HAND = [  # test gán tay demo: câu chữ khác hẳn template train
     ("Ngày mai bạn rảnh không, đi xem phim nhé", "benign", 0),
     ("Bố mẹ gửi quà cho con rồi nhé", "benign", 0),
     ("hom nay di hoc ve muon nhe", "benign", 1),

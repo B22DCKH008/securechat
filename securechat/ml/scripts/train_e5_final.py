@@ -1,7 +1,7 @@
-"""Huấn luyện nhánh e5 THAM KHẢO cho phép đo test v2 (model_card.md mục 7.10). CHỈ validation, KHÔNG đọc tập test nào.
+"""Huấn luyện nhánh e5 tham khảo cho phép đo test v2 (model_card.md mục 7.10). Chỉ validation, không đọc tập test nào.
 
 Cùng khung chia và cùng dữ liệu train với model chính `msg-29bd2d-90790e` (train_message_vong3.py), cấu hình e5 cố định
-(6 tầng, gộp đồ thị, 64 token, int8), lớp LR có C chọn bằng kiểm chứng chéo THEO NHÓM chỉ trên train, ngưỡng chọn trên
+(6 tầng, gộp đồ thị, 64 token, int8), lớp LR có C chọn bằng kiểm chứng chéo theo nhóm chỉ trên train, ngưỡng chọn trên
 validation với precision mục tiêu của configs/message.yaml (0,95). Ghi vào models/artifacts_v3/message_e5/ (gitignored).
 
 Chạy từ ml/:  python -X utf8 scripts/train_e5_final.py

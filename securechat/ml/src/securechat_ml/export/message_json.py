@@ -63,7 +63,7 @@ def export_message(paths: Paths) -> dict:
 
 
 def predict_message_json(model: dict, text: str) -> dict:
-    """Tham chiếu cho TS: dùng ĐÚNG cấu trúc JSON đã xuất (không dùng sklearn)."""
+    """Tham chiếu cho TS: dùng đúng cấu trúc JSON đã xuất (không dùng sklearn)."""
     f = model["featurizer"]
     feats = analyze(text, char_ngram=tuple(f["charNgram"]), word_ngram=tuple(f["wordNgram"]), strip_diacritics=f["stripDiacritics"])
     vocab = model.get("_vocab_index")

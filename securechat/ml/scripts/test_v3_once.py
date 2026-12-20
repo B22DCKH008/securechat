@@ -1,12 +1,12 @@
-"""Đo ba nhánh trên tập test v3 ĐÚNG MỘT LẦN (model_card.md mục 7.13).
+"""Đo ba nhánh trên tập test v3 đúng một lần (model_card.md mục 7.13).
 
 Nhánh A: 90790e @ ngưỡng đang dùng; B: 90790e @ ngưỡng 0,4315 (chỉ đổi ngưỡng); C: ứng viên 641c91-f66f3f @ 0,3988.
-Không chọn lại model/ngưỡng sau khi xem kết quả. Script TỪ CHỐI chạy lần hai và TỪ CHỐI nếu SHA-256 tệp test hoặc
+Không chọn lại model/ngưỡng sau khi xem kết quả. Script từ chối chạy lần hai và từ chối nếu SHA-256 tệp test hoặc
 SHA-256 hai tệp message_model.json không khớp giá trị đã ghi ở 7.13.
 
 Chạy từ ml/:
   .venv/Scripts/python -X utf8 scripts/test_v3_once.py --file data/raw/messages_handlabeled_v3.csv --sha256 <băm đã khóa>
-Chạy thử trên VALIDATION cũ (không đụng v3):  .venv/Scripts/python -X utf8 scripts/test_v3_once.py --smoke
+Chạy thử trên validation cũ (không đụng v3):  .venv/Scripts/python -X utf8 scripts/test_v3_once.py --smoke
 """
 from __future__ import annotations
 
