@@ -1,7 +1,7 @@
-"""Đo model URL vòng 3 trên `test_cross` và `test_in` ĐÚNG MỘT LẦN, SAU KHI đã chốt model và ngưỡng (model_card.md mục 7.5 và 7.9).
+"""Đo model URL vòng 3 trên `test_cross` và `test_in` đúng một lần, sau khi đã chốt model và ngưỡng (model_card.md mục 7.5 và 7.9).
 
-QUY TẮC: không dùng kết quả này để chọn hay chỉnh bất cứ thứ gì (model, ngưỡng, cấu hình đã chốt từ trước). `test_cross` đã bị xem nhiều
-lần ở các vòng trước, nên kết quả phải đi kèm ghi chú đó. Script TỪ CHỐI chạy lần thứ hai (có tệp kết quả thì dừng).
+Quy tắc: không dùng kết quả này để chọn hay chỉnh bất cứ thứ gì (model, ngưỡng, cấu hình đã chốt từ trước). `test_cross` đã bị xem nhiều
+lần ở các vòng trước, nên kết quả phải đi kèm ghi chú đó. Script từ chối chạy lần thứ hai (có tệp kết quả thì dừng).
 Ngưỡng là ngưỡng đã chọn trên val_cross (models/artifacts_v3/url/url_lr_ngram.json), không đổi.
 
 Chạy từ ml/:  python -X utf8 scripts/url_v3_test_once.py

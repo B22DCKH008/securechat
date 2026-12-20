@@ -1,12 +1,12 @@
-"""Đo ba nhánh trên tập test v2 ĐÚNG MỘT LẦN (model_card.md mục 7.10): 90790e (chính), f60d69 (mốc cũ, chỉ mô tả), e5 (tham khảo).
+"""Đo ba nhánh trên tập test v2 đúng một lần (model_card.md mục 7.10): 90790e (chính), f60d69 (mốc cũ, chỉ mô tả), e5 (tham khảo).
 
-QUY TẮC: không dùng kết quả để chọn lại model, ngưỡng hay cấu hình. Chỉ phép so e5 với model chính dùng để quyết định (điều kiện ở 7.10);
-phép so model chính với mốc cũ chỉ báo cáo. Script TỪ CHỐI chạy lần hai (có tệp kết quả thì dừng) và TỪ CHỐI nếu SHA-256 của tệp
+Quy tắc: không dùng kết quả để chọn lại model, ngưỡng hay cấu hình. Chỉ phép so e5 với model chính dùng để quyết định (điều kiện ở 7.10);
+phép so model chính với mốc cũ chỉ báo cáo. Script từ chối chạy lần hai (có tệp kết quả thì dừng) và từ chối nếu SHA-256 của tệp
 test không khớp giá trị bạn đưa vào (tệp phải đã khóa trước khi đo).
 
 Chạy từ ml/:
   python -X utf8 scripts/test_v2_once.py --file data/raw/messages_handlabeled_v2.csv --sha256 <băm đã khóa>
-Chạy thử mã trên VALIDATION (không đụng test, không khóa):  python -X utf8 scripts/test_v2_once.py --smoke
+Chạy thử mã trên validation (không đụng test, không khóa):  python -X utf8 scripts/test_v2_once.py --smoke
 """
 from __future__ import annotations
 

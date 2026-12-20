@@ -57,8 +57,8 @@ def test_val_by_source_only_when_two_sources_and_both_classes():
     real_only_benign = pd.DataFrame({"text": list("abcd"), "label": ["benign"] * 4, "source": "real"})
     syn = pd.DataFrame({"text": list("efgh"), "label": ["benign", "spam", "scam", "benign"], "source": "synthetic"})
     out = val_by_source(pd.concat([real_only_benign, syn], ignore_index=True), risky)
-    assert list(out) == ["val_synthetic"]  # nguồn real chỉ có benign => bỏ qua, không làm hỏng báo cáo
-    assert val_by_source(syn, risky) == {}  # một nguồn => không tách
+    assert list(out) == ["val_synthetic"]  # nguồn real chỉ có benign thì bỏ qua, không làm hỏng báo cáo
+    assert val_by_source(syn, risky) == {}  # một nguồn thì không tách
 
 
 @pytest.fixture()
@@ -66,7 +66,7 @@ def demo_root_with_target(tmp_path):
     shutil.copytree(ML_ROOT / "configs", tmp_path / "configs")
     p = tmp_path / "configs" / "message.yaml"
     cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
-    cfg["threshold"]["target_precision"] = 0.99  # mục tiêu CHỌN ngưỡng rất cao
+    cfg["threshold"]["target_precision"] = 0.99  # mục tiêu chọn ngưỡng rất cao
     p.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
     return tmp_path
 
@@ -85,7 +85,7 @@ def test_quality_bar_does_not_follow_threshold_target(demo_root_with_target):
     th = json.loads((paths.artifacts_dir("message") / "threshold.json").read_text(encoding="utf-8"))
     assert th["target_precision"] == 0.99 and th["selected_on"] == "val"
 
-    # eval-message đo lại model đã lưu: phải ra ĐÚNG số của lần train vừa rồi (cùng model, cùng ngưỡng)
+    # eval-message đo lại model đã lưu: phải ra đúng số của lần train vừa rồi (cùng model, cùng ngưỡng)
     from securechat_ml.models.message.train import evaluate_saved
 
     e = evaluate_saved(paths)

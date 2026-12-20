@@ -1,4 +1,4 @@
-"""group_split (bản numpy) phải cho kết quả GIỐNG HỆT bản tham chiếu dùng pandas Series, và đủ nhanh với số nhóm lớn."""
+"""group_split (bản numpy) phải cho kết quả giống hệt bản tham chiếu dùng pandas Series, và đủ nhanh với số nhóm lớn."""
 import time
 
 import numpy as np
@@ -9,7 +9,7 @@ from securechat_ml.data.splits import group_split
 
 
 def _reference_group_split(df, group_col, label_col, fractions, seed):
-    """Bản gốc (chậm) giữ nguyên làm chuẩn so sánh. KHÔNG sửa hàm này."""
+    """Bản gốc (chậm) giữ nguyên làm chuẩn so sánh. Không sửa hàm này."""
     names = list(fractions)
     classes = sorted(df[label_col].unique())
     cnt = pd.crosstab(df[group_col], df[label_col]).reindex(columns=classes, fill_value=0)

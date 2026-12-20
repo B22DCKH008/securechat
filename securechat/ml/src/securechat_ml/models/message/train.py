@@ -36,7 +36,7 @@ def fit_vectorizer_and_model(train_texts, train_y, fcfg: dict, mcfg: dict, seed:
         smooth_idf=True,
         dtype=np.float64,
     )
-    X = vec.fit_transform(train_texts)  # CHỈ fit trên train (AI7)
+    X = vec.fit_transform(train_texts)  # Chỉ fit trên train
     clf = LogisticRegression(C=mcfg["C"], class_weight=mcfg["class_weight"], max_iter=mcfg["max_iter"], random_state=seed)
     clf.fit(X, train_y)
     return vec, clf
@@ -118,10 +118,10 @@ def test_without_sender_context(te: pd.DataFrame | None) -> dict[str, pd.DataFra
 
 
 def evaluate_saved(paths: Paths) -> dict:
-    """Đo lại model ĐÃ LƯU (models/artifacts/message) trên các tập test hiện có, tại ngưỡng đã lưu. Không train lại.
+    """Đo lại model đã lưu (models/artifacts/message) trên các tập test hiện có, tại ngưỡng đã lưu. Không train lại.
 
     Dùng để bổ sung số đo đã khai báo trước cho một lần chạy cũ (vd: tập bỏ tin cần ngữ cảnh người gửi của lần 1),
-    với điều kiện chạy TRƯỚC khi train lần mới (train ghi đè model.joblib).
+    với điều kiện chạy trước khi train lần mới (train ghi đè model.joblib).
     """
     cfg = load_cfg(paths, "message.yaml")
     labels, risky = message_labels(paths), risky_labels(paths)
@@ -158,14 +158,14 @@ def train_message(paths: Paths) -> dict:
     vec, clf = fit_vectorizer_and_model(tr["text"].tolist(), tr["label"].tolist(), cfg["featurizer"], cfg["model"], seed)
     fit_s = time.perf_counter() - t0
 
-    # Hai con số KHÁC NHAU: `target_precision` chỉ để CHỌN ngưỡng trên validation (có thể đặt cao hơn để có biên an toàn);
-    # `quality_precision` là tiêu chí ĐẠT trên test, đặt trước khi xem kết quả và không đổi sau đó.
+    # Hai con số khác nhau: `target_precision` chỉ để chọn ngưỡng trên validation (có thể đặt cao hơn để có biên an toàn);
+    # `quality_precision` là tiêu chí đạt trên test, đặt trước khi xem kết quả và không đổi sau đó.
     th_cfg = cfg["threshold"]
     select_p = th_cfg["target_precision"]
     bar_p = th_cfg.get("quality_precision", select_p)
     bar_r = th_cfg["target_recall"]
 
-    # ---- chọn ngưỡng CHỈ trên validation ----
+    # chọn ngưỡng chỉ trên validation
     sv, _ = risky_score(vec, clf, va["text"].tolist(), risky)
     yv = va["label"].isin(risky).astype(int).to_numpy()
     th = threshold_for_precision(yv, sv, select_p)

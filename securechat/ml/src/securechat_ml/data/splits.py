@@ -1,4 +1,4 @@
-"""Chia tập THEO NHÓM (domain / template) có phân tầng theo lớp, và các "chốt chặn" leakage."""
+"""Chia tập theo nhóm (domain / template) có phân tầng theo lớp, và các "chốt chặn" leakage."""
 from __future__ import annotations
 
 import numpy as np
@@ -6,10 +6,10 @@ import pandas as pd
 
 
 def group_split(df: pd.DataFrame, group_col: str, label_col: str, fractions: dict[str, float], seed: int) -> dict[str, pd.DataFrame]:
-    """Mỗi nhóm nằm trọn trong MỘT tập. Greedy theo 'nhu cầu tương đối còn lại' của từng lớp => tỉ lệ gần đúng, xác định theo seed.
+    """Mỗi nhóm nằm trọn trong một tập. Greedy theo 'nhu cầu tương đối còn lại' của từng lớp, nên tỉ lệ gần đúng, xác định theo seed.
 
     Cài đặt bằng numpy thuần (vòng lặp qua từng nhóm chỉ làm phép tính trên mảng nhỏ S x K). Bản dùng pandas Series trong
-    vòng lặp mất ~1,6 ms/nhóm, tức vài phút với ~200 nghìn domain của PhiUSIIL; kết quả của hai bản GIỐNG HỆT
+    vòng lặp mất ~1,6 ms/nhóm, tức vài phút với ~200 nghìn domain của PhiUSIIL; kết quả của hai bản giống hệt
     (xem tests/test_group_split_equivalence.py).
     """
     names = list(fractions)
@@ -30,7 +30,7 @@ def group_split(df: pd.DataFrame, group_col: str, label_col: str, fractions: dic
         need = np.maximum(target - assigned, 0.0)
         rel = np.where(zero_target, 0.0, need / safe_target)
         score = (np.minimum(c, need) * rel).sum(axis=1) + eps
-        best = int(np.argmax(score))                         # hòa => lấy tập khai báo trước (như bản cũ)
+        best = int(np.argmax(score))                         # hòa thì lấy tập khai báo trước (như bản cũ)
         choice[idx] = best
         assigned[best] += c
     where = pd.Series(np.array(names, dtype=object)[choice], index=cnt.index)

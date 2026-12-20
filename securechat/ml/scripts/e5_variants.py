@@ -1,4 +1,4 @@
-"""Nấc 2 (THÍ NGHIỆM): tạo biến thể e5-small để ĐO TỐC ĐỘ (không xét chất lượng ở đây).
+"""Nấc 2 (thí nghiệm): tạo biến thể e5-small để đo tốc độ (không xét chất lượng ở đây).
 
   - gộp đồ thị (onnxruntime.transformers.optimizer: Attention, LayerNormalization, Gelu...): cùng phép toán, thường nhanh hơn;
   - giữ N tầng đầu (cắt đồ thị ở đầu ra của tầng thứ N): cấu hình phụ của model_card.md mục 7.4 (chỉ dùng nếu vẫn đạt chất lượng).

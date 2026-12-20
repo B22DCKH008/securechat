@@ -1,4 +1,4 @@
-"""Đầu vào CỐ ĐỊNH cho parity test Python <-> TypeScript (AI16). Thêm ca khó khi phát hiện lệch."""
+"""Đầu vào cố định cho parity test Python <-> TypeScript. Thêm ca khó khi phát hiện lệch."""
 
 MESSAGE_TEXTS = [
     "Chào bạn, tài khoản Vietcombank của bạn sẽ bị khóa. Truy cập https://vcb-xacminh.top/login để xác minh ngay!",

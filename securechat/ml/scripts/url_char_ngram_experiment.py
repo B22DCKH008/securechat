@@ -1,16 +1,10 @@
-"""THÍ NGHIỆM (không phải pipeline chính): URL -> TF-IDF n-gram ký tự + Logistic Regression.
+"""Thí nghiệm (không phải pipeline chính): URL thành TF-IDF n-gram ký tự + Logistic Regression.
 
-Mục đích: kiểm xem biểu diễn n-gram ký tự có vượt rõ rệt 26 đặc trưng thủ công không (model hiện tại chỉ đạt recall 10-19% tại FPR<=1%
-trên test_cross, và chỉ ~0.6-0.7 ngay cả trong miền PhiUSIIL). Dùng ĐÚNG giao thức của `train-url`:
-  - ngưỡng chọn trên VALIDATION (val_cross) sao cho FPR <= max_fpr; test chỉ đo ở ngưỡng đó;
-  - siêu tham số C chọn theo recall trên val_cross (KHÔNG nhìn test);
-  - cùng bộ chỉ số, CI bootstrap, và số "oracle" chỉ để tham khảo.
+Kiểm xem n-gram ký tự có vượt rõ rệt 26 đặc trưng thủ công không (model hiện tại chỉ đạt recall 10-19% tại FPR <= 1% trên test_cross).
+Dùng đúng giao thức của train-url: ngưỡng và siêu tham số C chọn trên val_cross, test chỉ đo ở ngưỡng đó.
+Quy tắc quyết định chốt trước khi chạy: chỉ port sang TypeScript nếu recall val_cross >= 0.40 (gần gấp đôi GBDT 0.193); con số 0.40 là quy ước.
 
-Quy tắc quyết định, chốt TRƯỚC khi chạy: chỉ đáng port sang TypeScript nếu recall trên val_cross (tại FPR<=1% chọn trên chính val_cross)
->= 0.40, tức khoảng gấp đôi tốt nhất hiện tại (GBDT 0.193). Con số 0.40 là quy ước, không có cơ sở lý thuyết đặc biệt.
-
-Chạy từ thư mục ml/:   python scripts/url_char_ngram_experiment.py
-"""
+Chạy từ ml/:  python scripts/url_char_ngram_experiment.py"""
 from __future__ import annotations
 
 import argparse
@@ -70,7 +64,7 @@ def main() -> None:
 
     t0 = time.perf_counter()
     vec = TfidfVectorizer(analyzer="char", ngram_range=(lo, hi), lowercase=False, sublinear_tf=True, max_features=a.max_features, dtype=np.float32)
-    X = {"train": vec.fit_transform(text["train"])}  # từ vựng/IDF chỉ học từ TRAIN
+    X = {"train": vec.fit_transform(text["train"])}  # từ vựng/IDF chỉ học từ train
     for k in sets:
         if k != "train":
             X[k] = vec.transform(text[k])
@@ -82,7 +76,7 @@ def main() -> None:
         clf = LogisticRegression(C=C, class_weight="balanced", solver="liblinear", max_iter=300, random_state=a.seed).fit(X["train"], y["train"])
         th = threshold_for_fpr(y[val_name], clf.predict_proba(X[val_name])[:, 1], a.max_fpr)
         print(f"  C={C:<5g} fit {time.perf_counter() - t1:5.1f}s  val recall@FPR<={a.max_fpr:.0%} = {th['val_recall']:.3f} (val FPR {th['val_fpr']:.4f})")
-        if best is None or th["val_recall"] > best[0] + 1e-12:  # hòa => giữ C nhỏ hơn (đơn giản hơn)
+        if best is None or th["val_recall"] > best[0] + 1e-12:  # hòa thì giữ C nhỏ hơn (đơn giản hơn)
             best = (th["val_recall"], C, clf, th)
     val_recall, C, clf, th = best
     print(f"\nChọn C={C:g} theo VALIDATION (recall {val_recall:.3f}). Ngưỡng {th['threshold']:.4f}\n")

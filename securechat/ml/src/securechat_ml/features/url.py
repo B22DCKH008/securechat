@@ -1,7 +1,7 @@
-"""Đặc trưng URL (chỉ từ chuỗi URL; KHÔNG WHOIS/tải trang/API ngoài).
+"""Đặc trưng URL (chỉ từ chuỗi URL; không WHOIS/tải trang/API ngoài).
 
 Parity với TypeScript: mọi bước dưới đây dùng thao tác chuỗi đơn giản (find/split/lastIndexOf, regex ASCII).
-Scheme (http/https) bị loại bỏ trước khi đo => không dùng is_https (artefact thu thập) và độ dài không phụ thuộc scheme.
+Scheme (http/https) bị loại bỏ trước khi đo, nên không dùng is_https (artefact thu thập) và độ dài không phụ thuộc scheme.
 """
 from __future__ import annotations
 

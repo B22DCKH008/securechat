@@ -6,7 +6,7 @@ export PYTHONPATH := src
 test:
 	$(PY) -m pytest -q
 
-# Chạy toàn bộ pipeline trên dữ liệu DEMO (chỉ để thử đường ống, số đo KHÔNG có ý nghĩa)
+# Chạy toàn bộ pipeline trên dữ liệu demo (chỉ để thử đường ống, số đo không có ý nghĩa)
 demo:
 	$(PY) -m securechat_ml.cli demo-data
 	$(PY) -m securechat_ml.cli --demo prepare-messages

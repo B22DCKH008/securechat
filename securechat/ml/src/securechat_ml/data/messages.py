@@ -1,10 +1,10 @@
-"""Nạp, kiểm tra, khử trùng lặp, gom nhóm template và chia tập dữ liệu TIN NHẮN.
+"""Nạp, kiểm tra, khử trùng lặp, gom nhóm template và chia tập dữ liệu tin nhắn.
 
-Quy tắc chống leakage (AI7):
-  * Tin gần giống nhau (cosine >= near_dup_cosine) hoặc cùng cột `group` => cùng nhóm => luôn nằm CÙNG một tập.
-  * Tin trong train bị loại nếu gần giống một tin trong TEST gán tay.
+Quy tắc chống leakage:
+  * Tin gần giống nhau (cosine >= near_dup_cosine) hoặc cùng cột `group` thì cùng nhóm nên luôn nằm cùng một tập.
+  * Tin trong train bị loại nếu gần giống một tin trong test gán tay.
   * Dữ liệu `synthetic` không bao giờ vào test. Chỉ vào validation khi thiếu tin `real`, hoặc khi cấu hình
-    `split.val_synthetic_fraction` > 0 (khi đó chọn theo NHÓM, validation = tin real + một phần nhóm tổng hợp).
+    `split.val_synthetic_fraction` > 0 (khi đó chọn theo nhóm, validation = tin real + một phần nhóm tổng hợp).
 """
 from __future__ import annotations
 
@@ -145,10 +145,10 @@ def drop_near_dups_of(pool: pd.DataFrame, ref: pd.DataFrame, near_cos: float) ->
 
 
 def _add_synthetic_to_validation(pool: pd.DataFrame, val: pd.DataFrame, cfg: dict, seed: int, manifest: dict) -> pd.DataFrame:
-    """Thêm một phần NHÓM tin tổng hợp vào validation (khi `split.val_synthetic_fraction` > 0).
+    """Thêm một phần nhóm tin tổng hợp vào validation (khi `split.val_synthetic_fraction` > 0).
 
     Lý do: tin thật hiện chỉ là SMS, nên validation toàn SMS không cho thấy lỗi trên tin chat (lần 1: FPR 25% trên
-    validation nhưng 55% trên test chat). Mỗi nhóm vẫn nằm trọn trong MỘT tập, nên train và val không chia sẻ nhóm.
+    validation nhưng 55% trên test chat). Mỗi nhóm vẫn nằm trọn trong một tập, nên train và val không chia sẻ nhóm.
     Phần tổng hợp của validation lạc quan hơn chat thật (cùng nguồn sinh với train), chỉ dùng để chọn ngưỡng.
     """
     vsf = float(cfg["split"].get("val_synthetic_fraction", 0.0) or 0.0)

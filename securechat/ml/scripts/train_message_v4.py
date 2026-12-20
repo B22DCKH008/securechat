@@ -1,7 +1,7 @@
-"""Vòng 4: xuất ỨNG VIÊN model tin nhắn (tăng cường bằng luật + C=8, ngưỡng theo quy tắc trên test v2; model_card.md 7.12).
+"""Vòng 4: xuất ứng viên model tin nhắn (tăng cường bằng luật + C=8, ngưỡng theo quy tắc trên test v2; model_card.md 7.12).
 
 Cấu hình và ngưỡng đã được chọn bởi scripts/message_dev_v2_luoi.py theo quy tắc ghi trước; script này chỉ huấn luyện lại đúng cấu hình đó
-và xuất JSON + kiểm khớp Python. KHÔNG đọc v3, KHÔNG ghi đè model đang dùng (ghi vào models/artifacts_v4/).
+và xuất JSON + kiểm khớp Python. Không đọc v3, không ghi đè model đang dùng (ghi vào models/artifacts_v4/).
 Chạy từ ml/ bằng .venv:  .venv/Scripts/python.exe -X utf8 scripts/train_message_v4.py
 """
 from __future__ import annotations

@@ -1,21 +1,13 @@
 """Chuyển bộ SMS tiếng Việt công khai sang định dạng train_pool của pipeline tin nhắn.
 
-Nguồn: trannguyenthaituan251209/vietnamese_sms_dataset (cột message_id,date,message,label; label 0/1).
-Bộ này chỉ có 2 nhãn (0 = tin hợp lệ, 1 = lừa đảo/spam) nên được ánh xạ sang 3 nhãn của dự án
-(benign/spam/scam) bằng luật. Các bước:
+Nguồn: trannguyenthaituan251209/vietnamese_sms_dataset (cột message_id, date, message, label; label 0/1).
+Bộ này chỉ có 2 nhãn nên được ánh xạ sang 3 nhãn của dự án (benign/spam/scam) bằng luật:
+  1. Loại tin không phải tiếng Việt, tin trùng sau chuẩn hóa (tin trùng khác nhãn bị loại hết), rồi che thông tin cá nhân còn sót.
+  2. Gán nhãn: label 1 là scam; label 0 là spam nếu là quảng cáo của nhà mạng, còn lại là benign.
+  3. Thay token ẩn danh ([MONEY], [NUMBER], [TIME]...) bằng giá trị giả, cố định theo message_id; để nguyên thì model sẽ học "có [NUMBER]".
+  4. Áp file overrides (message_id, label) nếu có, để sửa tay nhãn luật gán sai.
 
-  1. Loại tin không phải tiếng Việt (mã xác thực bằng tiếng Anh), tin trùng sau chuẩn hóa (giữ tin đầu;
-     tin trùng nhưng khác nhãn bị loại hết), rồi che các thông tin cá nhân còn sót (email, tên viết hoa
-     sau "Quy khach", mã tài khoản dịch vụ có chứa tên).
-  2. Gán nhãn: label 1 -> scam; label 0 -> spam nếu là tin quảng cáo của nhà mạng, ngược lại benign.
-  3. Thay token ẩn danh ([MONEY], [NUMBER], [TIME]...) bằng giá trị giả, sinh theo ngữ cảnh và
-     cố định theo message_id (chạy lại cho cùng kết quả). Nếu để nguyên, model sẽ học "có [NUMBER]"
-     thay vì học nội dung.
-  4. Áp file overrides (message_id,label) nếu có, để sửa tay các nhãn luật gán sai.
-
-Luật chỉ là xấp xỉ: ranh giới giữa tin quảng cáo và tin dịch vụ không rõ ràng. Hàm `review_sample`
-trích mẫu kèm tên luật để kiểm tra bằng mắt trước khi train.
-"""
+Luật chỉ là xấp xỉ vì ranh giới quảng cáo và tin dịch vụ không rõ. Hàm review_sample trích mẫu kèm tên luật để xem bằng mắt trước khi train."""
 from __future__ import annotations
 
 import random
@@ -44,7 +36,7 @@ def has_diacritics(s: str) -> bool:
     return fold(s) != s.lower()
 
 
-# --------------------------------------------------------------------------- gán nhãn
+# gán nhãn
 
 # Tin OTP / giao dịch ngân hàng / vận đơn: luôn benign, kể cả khi có từ khóa khuyến mại.
 _TXN_PATTERNS = [
@@ -149,7 +141,7 @@ def map_label(message: str, label: int | str) -> tuple[str, str]:
     return "benign", "mac_dinh"
 
 
-# --------------------------------------------------------------------------- thay token ẩn danh
+# thay token ẩn danh
 
 _HO = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý"]
 _DEM = ["Văn", "Thị", "Minh", "Hữu", "Ngọc", "Thanh", "Quốc", "Đức", "Anh", "Thu", "Hoài", "Gia"]
@@ -383,7 +375,7 @@ def fill_tokens(text: str, rng: random.Random, scam: bool = False) -> str:
     return "".join(out)
 
 
-# --------------------------------------------------------------------------- lọc ngôn ngữ và che thông tin cá nhân
+# lọc ngôn ngữ và che thông tin cá nhân
 
 _EN_RE = re.compile(r"\b(?:is your|your|verification|code|do not share|don't share|expires|activation|thank you|please|login|password)\b")
 _VI_RE = re.compile(r"\b(?:quy khach|ban|cua|va|de|khong|duoc|la|tai|cho|voi|nhan|goi|tin|thue bao|vui long|xin|cam on|trong|ma|xac|nhap)\b")
@@ -410,7 +402,7 @@ def scrub_pii(text: str, rng: random.Random) -> str:
     return text
 
 
-# --------------------------------------------------------------------------- toàn bộ quy trình
+# toàn bộ quy trình
 
 def clean_text(s: str) -> str:
     return _WS_RE.sub(" ", str(s)).strip()

@@ -1,4 +1,4 @@
-# Nấc 0 (rule-based). Pattern chạy trên văn bản ĐÃ CHUẨN HÓA (chữ thường, bỏ dấu, URL -> "urltoken",
+# Nấc 0 (rule-based). Pattern chạy trên văn bản đã chuẩn hóa (chữ thường, bỏ dấu, URL -> "urltoken",
 # số >= 6 chữ số -> "bignum"). Chỉ dùng cú pháp regex chung của Python và JavaScript (không lookbehind).
 # TS đọc lại file này (xuất sang JSON bởi `export-rules`) để chạy cùng bộ rule ở client.
 rules:

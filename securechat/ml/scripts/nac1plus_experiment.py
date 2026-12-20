@@ -1,20 +1,18 @@
-"""Nấc 1+ của model tin nhắn: thử các biến thể trên VALIDATION. Không đọc tập test, không ghi đè model đã lưu.
+"""Nấc 1+ của model tin nhắn: thử các biến thể trên validation. Không đọc tập test, không ghi đè model đã lưu.
 
-Chạy (trong ml/, đã bật .venv):  python -X utf8 scripts/nac1plus_experiment.py
+Biến thể (so với cấu hình hiện tại trong configs/message.yaml):
+  base      TF-IDF bỏ dấu + hồi quy logistic (model đang dùng)
+  keep      thêm kênh đặc trưng giữ dấu + LR
+  svm       LinearSVC hiệu chỉnh xác suất (Platt) trên đặc trưng của base
+  svm_keep  như svm nhưng trên đặc trưng của keep
+  w_scam    như base, nặng thêm lớp scam (x1,5)
+  keep_w    keep + nặng thêm lớp scam
+  ens       trung bình xác suất của keep và svm_keep
 
-Biến thể (so với baseline = cấu hình hiện tại trong configs/message.yaml):
-  base        TF-IDF (bỏ dấu) + hồi quy logistic                       (model đang dùng)
-  keep        thêm kênh đặc trưng GIỮ DẤU (hai TF-IDF nối với nhau) + LR
-  svm         LinearSVC có hiệu chỉnh xác suất (Platt) trên đặc trưng của base
-  svm_keep    như svm nhưng trên đặc trưng của keep
-  w_scam      như base nhưng nặng thêm lớp scam (x1,5 so với balanced)
-  keep_w      keep + nặng thêm lớp scam
-  ens         trung bình xác suất của keep (LR) và svm_keep
+So sánh trên validation cố định (571 tin) và kiểm chứng chéo 5 phần theo nhóm trên train + validation.
+Chỉ số: PR-AUC, recall tại precision >= 0,95, recall lớp scam và FPR tại cùng ngưỡng.
 
-Cách so sánh: (1) validation cố định (571 tin, như cách chọn ngưỡng của dự án); (2) kiểm chứng chéo 5 phần theo NHÓM
-trên train+validation để xem kết quả có ổn định không. Chỉ số: PR-AUC (rủi ro so với benign), recall tại precision >= 0,95
-(ngưỡng chọn trên chính tập đang đo, như dự án), recall của lớp scam tại cùng ngưỡng, FPR tại cùng ngưỡng.
-"""
+Chạy từ ml/:  python -X utf8 scripts/nac1plus_experiment.py"""
 
 from __future__ import annotations
 

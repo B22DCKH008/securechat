@@ -1,15 +1,10 @@
-"""Sinh hình và bảng cho báo cáo từ model tin nhắn ĐÃ LƯU. Chỉ đọc, không train lại, không đổi ngưỡng.
+"""Sinh hình và bảng cho báo cáo từ model tin nhắn đã lưu. Chỉ đọc, không train lại, không đổi ngưỡng.
 
-Chạy (trong ml/, đã bật .venv):  python scripts/make_report_figures.py
+Ra: reports/figures/*.png, reports/message_test_predictions.csv (dự đoán từng tin của tập test), reports/message_error_analysis.md.
+Ngưỡng lấy từ models/artifacts/message/threshold.json (chọn trên validation); đường cong theo ngưỡng chỉ vẽ trên validation,
+tập test chỉ dùng để báo cáo.
 
-Ra:
-  reports/figures/*.png                    hình cho báo cáo
-  reports/message_test_predictions.csv     dự đoán từng tin của tập test (để phân tích lỗi)
-  reports/message_error_analysis.md        bảng tin bị bỏ sót / cảnh báo nhầm
-
-Quy tắc giữ kết quả đáng tin: ngưỡng lấy từ models/artifacts/message/threshold.json (đã chọn trên validation).
-Đường cong theo ngưỡng chỉ vẽ trên VALIDATION. Tập test chỉ dùng để báo cáo, không dùng để chọn gì.
-"""
+Chạy từ ml/:  python scripts/make_report_figures.py"""
 
 from __future__ import annotations
 
@@ -73,7 +68,7 @@ def main() -> None:
     va = pd.read_csv(SPLITS / "val.csv")
     te = pd.read_csv(SPLITS / "test.csv")
 
-    # ------------------------------------------------ 1. thành phần dữ liệu
+    # 1. thành phần dữ liệu
     fig, ax = plt.subplots(1, 3, figsize=(11, 3.6), sharey=False)
     for a, (name, df) in zip(ax, [("Train", tr), ("Validation", va), ("Test (gán tay)", te)]):
         src = df["source"].fillna("?")
@@ -91,7 +86,7 @@ def main() -> None:
     ax[0].set_ylabel("số tin")
     save(fig, "message_data_composition.png")
 
-    # ------------------------------------------------ 2. điểm và dự đoán
+    # 2. điểm và dự đoán
     s_va, _, _ = risky_score(art, va["text"].tolist())
     s_te, P_te, cls = risky_score(art, te["text"].tolist())
     y_va = va["label"].isin(RISKY).to_numpy()
@@ -99,7 +94,7 @@ def main() -> None:
     pred_te = s_te >= thr
     pred3 = np.array(cls)[P_te.argmax(axis=1)]
 
-    # ------------------------------------------------ 3. ma trận nhầm lẫn (test)
+    # 3. ma trận nhầm lẫn (test)
     M = np.zeros((3, 3), dtype=int)
     for t, p in zip(te["label"], pred3):
         M[LABELS.index(t), LABELS.index(p)] += 1
@@ -133,7 +128,7 @@ def main() -> None:
     ax.set_title("Cảnh báo hay không, tập test")
     save(fig, "message_confusion_risky.png")
 
-    # ------------------------------------------------ 4. đường PR (test) + điểm vận hành
+    # 4. đường PR (test) + điểm vận hành
     p, r, _ = precision_recall_curve(y_te, s_te)
     fig, ax = plt.subplots(figsize=(5.2, 4.2))
     ax.plot(r, p, color="#1565c0", label=f"model (PR-AUC {average_precision_score(y_te, s_te):.3f})")
@@ -150,7 +145,7 @@ def main() -> None:
     ax.legend(fontsize=8, loc="lower left")
     save(fig, "message_pr_curve_test.png")
 
-    # ------------------------------------------------ 5. phân bố điểm theo nhãn (test)
+    # 5. phân bố điểm theo nhãn (test)
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     bins = np.linspace(0, 1, 26)
     for l in LABELS:
@@ -163,7 +158,7 @@ def main() -> None:
     ax.legend(fontsize=8)
     save(fig, "message_score_distribution_test.png")
 
-    # ------------------------------------------------ 6. đánh đổi theo ngưỡng, CHỈ validation
+    # 6. đánh đổi theo ngưỡng, chỉ validation
     grid = np.linspace(0.05, 0.95, 91)
     P_, R_, F_ = [], [], []
     for t in grid:
@@ -185,7 +180,7 @@ def main() -> None:
     ax.legend(fontsize=8, loc="center left")
     save(fig, "message_threshold_tradeoff_val.png")
 
-    # ------------------------------------------------ 7. dự đoán từng tin + phân tích lỗi
+    # 7. dự đoán từng tin + phân tích lỗi
     out = te.copy()
     out["risk_score"] = s_te.round(4)
     out["pred_label"] = pred3

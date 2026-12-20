@@ -1,15 +1,11 @@
-"""Huấn luyện model URL BẢN CHÍNH THỨC của vòng 3 (cấu hình U5 của scripts/url_nac2_experiment.py) và xuất JSON.
+"""Huấn luyện model URL bản chính thức của vòng 3 (cấu hình U5 của scripts/url_nac2_experiment.py) và xuất JSON.
 
-QUY TẮC CỨNG:
-  - CHỈ đọc train.csv, val_in.csv, val_cross.csv. Không đọc test_in.csv / test_cross.csv (đã bị xem nhiều lần). Ngưỡng chọn trên val_cross
-    sao cho FPR <= 1% (như model cũ), không dùng tập test.
-  - Không ghi đè model đang dùng: ghi vào models/artifacts_v3/url/ (bản sao của models/artifacts/url, thêm model mới).
-  - Cấu hình đúng U5: LR(C=1, balanced) trên [40 đặc trưng số chia độ lệch chuẩn + TF-IDF char 3-5 20.000], trọng số PhishVN x20.
+Cấu hình U5: LR(C=1, balanced) trên 40 đặc trưng số chuẩn hóa + TF-IDF ký tự 3-5 (20.000), trọng số PhishVN x20.
+Chỉ đọc train, val_in, val_cross; ngưỡng chọn trên val_cross sao cho FPR <= 1%. Không đọc test_in/test_cross.
+Không ghi đè model đang dùng: ghi vào models/artifacts_v3/url/.
+Điều kiện đưa vào ứng dụng (model_card.md mục 7.9): JSON khớp sklearn <= 1e-5 và bản TypeScript khớp bộ tham chiếu JSON.
 
-Điều kiện đưa vào ứng dụng (model_card.md mục 7.9): khớp Python JSON với sklearn <= 1e-5 (xác suất), khớp TypeScript với bộ tham chiếu JSON.
-
-Chạy từ ml/ với .venv đang bật:  python -X utf8 scripts/train_url_vong3.py
-"""
+Chạy từ ml/:  python -X utf8 scripts/train_url_vong3.py"""
 from __future__ import annotations
 
 import hashlib
@@ -111,7 +107,7 @@ def main() -> None:
     version = f"url-{spec_hash[:6]}-{data_hash[:6]}"
     model = ng.build_model_json(scaler, vec, clf, version, thr_p, thr_z)
 
-    # ---- khớp: bộ tham chiếu JSON (float64) so với sklearn, trên TOÀN BỘ val_in và val_cross ----
+    # khớp: bộ tham chiếu JSON (float64) so với sklearn, trên toàn bộ val_in và val_cross
     full = {}
     max_dz = max_dp = 0.0
     dec_ok = n_all = 0
@@ -131,7 +127,7 @@ def main() -> None:
               "ok": bool(max_dp <= 1e-5 and dec_ok == n_all), "tolerance_prob": 1e-5}
     print("khớp JSON so với sklearn:", parity, flush=True)
 
-    # ---- fixtures nhỏ để commit (đối chiếu TypeScript) ----
+    # fixtures nhỏ để commit (đối chiếu TypeScript)
     pick = []
     for n, k in (("val_cross", 150), ("val_in", 100)):
         idx = np.random.default_rng(1).choice(len(data[n]), k, replace=False)
@@ -144,7 +140,7 @@ def main() -> None:
     fixtures = {"note": "TS phải khớp: features (|diff| <= 1e-9), z (|diff| <= 1e-6), quyết định trùng 100% (prob >= threshold).",
                 "modelVersion": version, "threshold": thr_p, "numericFeatureNames": names, "cases": cases}
 
-    # ---- ghi ra thư mục riêng ----
+    # ghi ra thư mục riêng
     out_dir = ROOT / "models" / "artifacts_v3" / "url"
     out_dir.mkdir(parents=True, exist_ok=True)
     if not (ROOT / "models" / "artifacts_v3" / "message").exists():

@@ -1,4 +1,4 @@
-"""Metrics (AI8) + chọn ngưỡng CHỈ trên validation (AI25) + bootstrap CI."""
+"""Metrics + chọn ngưỡng chỉ trên validation + bootstrap CI."""
 from __future__ import annotations
 
 import numpy as np
@@ -26,8 +26,8 @@ def binary_report(y: np.ndarray, score: np.ndarray, threshold: float) -> dict:
 
 
 def robust_threshold(score: np.ndarray, thr: float) -> float:
-    """Dời ngưỡng về GIỮA điểm số được chọn và điểm số thấp liền kề: giữ nguyên quyết định trên tập chọn ngưỡng,
-    nhưng không còn nằm đúng trên một giá trị điểm => bền với sai số float32/float64 giữa Python, ONNX và TypeScript."""
+    """Dời ngưỡng về giữa điểm số được chọn và điểm số thấp liền kề: giữ nguyên quyết định trên tập chọn ngưỡng,
+    nhưng không còn nằm đúng trên một giá trị điểm, nên bền với sai số float32/float64 giữa Python, ONNX và TypeScript."""
     score = np.asarray(score, dtype=float)
     if not np.isfinite(thr):
         return float(thr)
@@ -36,7 +36,7 @@ def robust_threshold(score: np.ndarray, thr: float) -> float:
 
 
 def threshold_for_precision(y: np.ndarray, score: np.ndarray, target_precision: float) -> dict:
-    """Ngưỡng cho recall LỚN NHẤT với precision >= target. Không đạt được => trả ngưỡng precision cao nhất, reached=False."""
+    """Ngưỡng cho recall lớn nhất với precision >= target. Không đạt được thì trả ngưỡng precision cao nhất, reached=False."""
     y = np.asarray(y).astype(int)
     p, r, t = precision_recall_curve(y, score)
     p, r = p[:-1], r[:-1]  # khớp với t
@@ -49,7 +49,7 @@ def threshold_for_precision(y: np.ndarray, score: np.ndarray, target_precision: 
 
 
 def threshold_for_fpr(y: np.ndarray, score: np.ndarray, max_fpr: float) -> dict:
-    """Ngưỡng cho recall LỚN NHẤT với FPR <= max_fpr."""
+    """Ngưỡng cho recall lớn nhất với FPR <= max_fpr."""
     y = np.asarray(y).astype(int)
     fpr, tpr, t = roc_curve(y, score)
     ok = fpr <= max_fpr
@@ -60,7 +60,7 @@ def threshold_for_fpr(y: np.ndarray, score: np.ndarray, max_fpr: float) -> dict:
 
 
 def recall_at_fpr_oracle(y: np.ndarray, score: np.ndarray, max_fpr: float) -> float:
-    """CẬN TRÊN (ngưỡng chọn ngay trên tập này) — chỉ để tham khảo, KHÔNG phải số báo cáo chính."""
+    """Cận trên (ngưỡng chọn ngay trên tập này): chỉ để tham khảo, không phải số báo cáo chính."""
     return threshold_for_fpr(y, score, max_fpr)["val_recall"]
 
 

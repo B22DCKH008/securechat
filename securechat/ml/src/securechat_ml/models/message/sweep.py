@@ -1,6 +1,6 @@
-"""AI11: tối ưu có số đo = tỉa từ vựng (max_features). Báo cáo kích thước JSON, F1/precision/recall và độ trễ tham chiếu Python.
+"""tối ưu có số đo = tỉa từ vựng (max_features). Báo cáo kích thước JSON, F1/precision/recall và độ trễ tham chiếu Python.
 
-Lưu ý: độ trễ ở đây chỉ để so sánh tương đối giữa các cấu hình. Độ trễ thật (cold/warm, AI18) phải đo trong browser.
+Lưu ý: độ trễ ở đây chỉ để so sánh tương đối giữa các cấu hình. Độ trễ thật (cold/warm) phải đo trong browser.
 """
 from __future__ import annotations
 

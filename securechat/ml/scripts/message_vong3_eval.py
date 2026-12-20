@@ -1,36 +1,17 @@
-"""Khung đo CHỈ TRÊN VALIDATION cho vòng 3 của model tin nhắn (Bước D: thêm dữ liệu; Nấc 2: bộ mã hóa e5).
+"""Khung đo vòng 3 của model tin nhắn (Bước D: thêm dữ liệu; Nấc 2: bộ mã hóa e5). Chỉ đo trên validation.
 
-Tiêu chí giữ/bỏ nằm ở `model_card.md`, mục 7.3 và 7.4. Script này chỉ DỰNG phép so sánh cho đúng quy tắc, không tự quyết định
-thay người thực hiện; kết luận vẫn là "đối chiếu với mục 7".
+Tiêu chí giữ/bỏ nằm ở model_card.md mục 7.3 và 7.4; script chỉ dựng phép so sánh đúng quy tắc, không tự kết luận.
+Không đọc tập test (đường dẫn chứa "handlabeled" hoặc "test" bị từ chối), không ghi đè model đang dùng,
+chỉ ghi reports/nac_cao_message_<tag>.json.
 
-QUY TẮC CỨNG:
-  - Chỉ đọc `data/splits/messages/{train,val}.csv` và các tệp dữ liệu tổng hợp mới được truyền vào. KHÔNG đọc tập test gán tay
-    (`messages_handlabeled.csv`, `test.csv`, `test_hard.csv`) và không đọc tập test v2. Đường dẫn chứa "handlabeled" hoặc "test" bị từ chối.
-  - Không ghi đè model đang dùng, không xuất model. Chỉ ghi `reports/nac_cao_message_<tag>.json`.
+Cách chia: tin cũ giữ bên chia cũ; tin mới gom nhóm gần giống với tin cũ (cosine >= dedupe.near_dup_cosine).
+Nhóm có tin cũ thì theo bên của tin cũ, nhóm toàn tin mới thì chia theo băm cố định (20% vào validation).
+Nhánh (arm) viết dạng --arm tên=MÔ_HÌNH:BỘ1,BỘ2; nhánh đầu là mốc, các nhánh sau so với mốc.
+Tiêu chí (a') đến (d') xem mục 7.3 của model card.
 
-CÁCH CHIA (đúng mục 7.3):
-  - Tin cũ giữ nguyên bên chia cũ (train hay val theo `data/splits/messages`).
-  - Tin mới: gom nhóm gần-giống cùng với tin cũ (cosine >= `dedupe.near_dup_cosine`). Nhóm có chứa tin cũ thì thừa hưởng bên của tin cũ
-    (nếu một nhóm bắc cầu giữa tin cũ train và tin cũ val thì bỏ phần tin mới của nhóm đó); nhóm chỉ có tin mới thì chia theo BĂM CỐ ĐỊNH
-    (SHA-1 của khóa nhóm + seed): `val_fraction` (mặc định 20%) vào validation, còn lại vào train.
-  - Validation CHUNG cho mọi nhánh = validation cũ + nhóm mới rơi vào validation. Các nhóm này không bao giờ nằm trong train của nhánh nào.
-
-NHÁNH (arm): `--arm TÊN=MÔ_HÌNH:BỘ1,BỘ2` với MÔ_HÌNH là một khóa trong ARMS (hiện có `tfidf_lr`: cấu hình của model đang dùng), BỘ là tên
-các bộ dữ liệu mới (`--new-set TÊN=đường_dẫn_hoặc_glob`). Nhánh đầu tiên là mốc để so; mọi nhánh sau được so với mốc.
-
-CHỈ SỐ (mục 7.3, bản sửa ngày 01/12/2026), ngưỡng của MỖI nhánh chọn trên toàn bộ validation chung với precision của nhóm
-rủi ro >= 0,95:
-  (a') recall `scam` CHỈ trên các nhóm mới rơi vào validation tăng >= `--min-delta` (mặc định 0,03)
-  (b') bootstrap ghép cặp theo nhóm (500 lần) trên cùng các nhóm mới: chênh lệch dương ở >= `--p-positive` (mặc định 0,90) số lần
-  (c)  val_real không thoái lui: PR-AUC real giảm <= 0,005 và recall `scam` real giảm <= 0,02
-  (d') cảnh báo nhầm `benign` trên toàn bộ phần tổng hợp: chỉ loại khi bootstrap cho thấy mức tăng > 0,02 ở >= 90% số lần
-
-Chạy từ ml/ với .venv đang bật, ví dụ (Bước D, sau khi có dữ liệu mới):
-  python -X utf8 scripts/message_vong3_eval.py --tag buoc_d \\
-      --new-set w1="data/raw/messages_ai_synthetic_v2_*.csv" \\
-      --arm cu=tfidf_lr: --arm moi=tfidf_lr:w1
-Kiểm tra khung bằng dữ liệu hiện có (KHÔNG dùng để quyết định): thêm `--smoke-holdout 4`, báo cáo ghi với tag `smoke_*`.
-"""
+Chạy từ ml/:
+  python -X utf8 scripts/message_vong3_eval.py --tag buoc_d --new-set w1="data/raw/messages_ai_synthetic_v2_*.csv" --arm cu=tfidf_lr: --arm moi=tfidf_lr:w1
+Thêm --smoke-holdout 4 để thử khung bằng dữ liệu sẵn có (kết quả ghi với tag smoke_*, không dùng để quyết định)."""
 from __future__ import annotations
 
 import argparse
@@ -57,14 +38,14 @@ LABELS = ["benign", "scam", "spam"]  # thứ tự lớp của sklearn (alphabet)
 FORBIDDEN = ("handlabeled", "test")
 
 
-# ---------------------------------------------------------------- an toàn: không đọc tập test
+# an toàn: không đọc tập test
 def assert_not_test(path: str | Path) -> None:
     name = Path(path).name.lower()
     if any(w in name for w in FORBIDDEN):
         raise SystemExit(f"TỪ CHỐI đọc '{path}': tên tệp chứa 'handlabeled' hoặc 'test'. Vòng 3 chỉ đo trên validation.")
 
 
-# ---------------------------------------------------------------- chia dữ liệu
+# chia dữ liệu
 def hash_side(key: str, seed: int, val_fraction: float) -> str:
     """Băm cố định: cùng khóa nhóm và seed luôn cho cùng bên, không phụ thuộc thứ tự hay các nhóm khác."""
     h = int(hashlib.sha1(f"{seed}:{key}".encode("utf-8")).hexdigest()[:8], 16) / 0x100000000
@@ -109,7 +90,7 @@ def build_common_split(old_train: pd.DataFrame, old_val: pd.DataFrame, new_sets:
     clean = clean[keep].reset_index(drop=True)
     stats["new_rows_dropped_bridging_old_train_and_val"] = bridged_dropped
     # Tin cũ luôn giữ bên của lần chia chính thức (gom nhóm lại trên tập gộp có thể nối hai tin cũ ở hai bên vì trọng số TF-IDF
-    # tính lại; khi đó vẫn tôn trọng lần chia cũ). Kiểm tra rò rỉ: nhóm nào có tin MỚI thì chỉ được nằm ở một bên.
+    # tính lại; khi đó vẫn tôn trọng lần chia cũ). Kiểm tra rò rỉ: nhóm nào có tin mới thì chỉ được nằm ở một bên.
     has_new = clean.groupby("group_id")["new_set"].apply(lambda s: (s != "").any())
     both = clean.groupby("group_id")["side"].nunique()
     assert (both[has_new[has_new].index] == 1).all(), "rò rỉ: có nhóm chứa tin mới nằm ở cả train và val"
@@ -117,7 +98,7 @@ def build_common_split(old_train: pd.DataFrame, old_val: pd.DataFrame, new_sets:
     return clean, stats
 
 
-# ---------------------------------------------------------------- nhánh mô hình
+# nhánh mô hình
 class TfidfLR:
     """Cấu hình của model đang dùng (configs/message.yaml): TF-IDF bỏ dấu + hồi quy logistic, dùng đúng hàm của pipeline chính."""
 
@@ -136,7 +117,7 @@ class TfidfLR:
 class EncoderLR:
     """Bộ mã hóa câu (vd. multilingual-e5-small) + hồi quy logistic trên embedding. `encode(texts) -> ndarray (n, d)`.
 
-    Hệ số C chọn bằng kiểm chứng chéo 5 phần THEO NHÓM CHỈ TRÊN TẬP TRAIN (PR-AUC rủi ro so với benign), không nhìn validation."""
+    Hệ số C chọn bằng kiểm chứng chéo 5 phần theo nhóm, chỉ trên tập train (PR-AUC rủi ro so với benign), không nhìn validation."""
 
     C_GRID = (0.3, 1.0, 3.0, 10.0, 30.0)
 
@@ -176,7 +157,7 @@ E5_MAXLEN = 64
 
 
 def e5_encoder():
-    """Embedding e5 tính bằng onnxruntime-web + @huggingface/tokenizers trong NODE (frontend/e2e/e5-embed.mjs): cùng mã, cùng
+    """Embedding e5 tính bằng onnxruntime-web + @huggingface/tokenizers trong Node (frontend/e2e/e5-embed.mjs): cùng mã, cùng
     WebAssembly với trình duyệt (đã kiểm: trùng từng bit với Chrome). Không dùng onnxruntime của Python, vì nén int8 động cho
     kết quả khác giữa bản C++ và bản WebAssembly. Có bộ nhớ đệm trên đĩa theo SHA-1 của văn bản."""
     if "encode" not in _E5:
@@ -238,7 +219,7 @@ ARMS = {
 }
 
 
-# ---------------------------------------------------------------- chỉ số
+# chỉ số
 def risk_score(P: np.ndarray) -> np.ndarray:
     return 1.0 - P[:, LABELS.index("benign")]
 
@@ -269,7 +250,7 @@ def arm_metrics(P: np.ndarray, val: pd.DataFrame, target_precision: float, risky
 def paired_bootstrap_scam(flag_a: np.ndarray, flag_b: np.ndarray, groups: np.ndarray, is_scam: np.ndarray,
                           n: int, seed: int, exceed: float | None = None) -> dict:
     """Chênh lệch tỉ lệ cờ (B trừ A) trên các dòng của mặt nạ `is_scam` (dùng được cho mặt nạ bất kỳ, vd. dòng benign để đo
-    cảnh báo nhầm) khi lấy mẫu lại THEO NHÓM; hai nhánh dùng chung các mẫu nên là phép so ghép cặp.
+    cảnh báo nhầm) khi lấy mẫu lại theo nhóm; hai nhánh dùng chung các mẫu nên là phép so ghép cặp.
     `exceed`: nếu có, trả thêm `p_exceed` = tỉ lệ số lần chênh lệch lớn hơn `exceed`."""
     rng = np.random.default_rng(seed)
     ug = np.unique(groups)
@@ -309,7 +290,7 @@ def verdict(base: dict, cand: dict, boot_new: dict, boot_fpr: dict, crit: dict) 
             "b_bootstrap_new": b, "c_real_no_regression": c, "d_fpr_no_clear_increase": d, "ALL_PASS": bool(a and b and c and d)}
 
 
-# ---------------------------------------------------------------- chạy
+# chạy
 def read_new_sets(specs: list[str]) -> dict[str, pd.DataFrame]:
     out = {}
     for sp in specs:
