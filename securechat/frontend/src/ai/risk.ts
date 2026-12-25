@@ -7,7 +7,7 @@
  *  - 'none'    : đã quét và không thấy dấu hiệu (không đồng nghĩa với đảm bảo an toàn)
  */
 import type { MessageAnalysis, RiskAnalyzer, UrlAnalysis } from './contract';
-import { extractUrls } from './features/text';
+import { extractUrls, wordsOutsideUrls } from './features/text';
 import { checkSensitive, type SensitiveFinding } from './rules/sensitive';
 
 export type RiskLevel = 'none' | 'warn' | 'unknown';
@@ -30,6 +30,12 @@ export interface AssessOptions {
   maxUrls?: number;
 }
 
+/**
+ * Tin chỉ có liên kết (kèm tối đa chừng này từ) thì không dùng nhãn của model tin nhắn: model thấy mọi
+ * liên kết đều là "urltoken" nên báo lừa đảo cả với https://google.com. Liên kết vẫn được model URL chấm.
+ */
+const LINK_ONLY_MAX_WORDS = 1;
+
 export async function assessRisk(
   analyzer: RiskAnalyzer,
   text: string,
@@ -38,10 +44,16 @@ export async function assessRisk(
   const sensitive = outgoing ? checkSensitive(text) : [];
   const allUrls = extractUrls(text);
   const urlList = allUrls.slice(0, maxUrls);
-  const [message, urls] = await Promise.all([
+  const [rawMessage, urls] = await Promise.all([
     analyzer.analyzeMessage(text),
     Promise.all(urlList.map((u) => analyzer.analyzeUrl(u))),
   ]);
+
+  const linkOnly = allUrls.length > 0 && wordsOutsideUrls(text) <= LINK_ONLY_MAX_WORDS;
+  const message: MessageAnalysis =
+    linkOnly && rawMessage.status === 'ok'
+      ? { status: 'ok', label: 'benign', modelVersion: rawMessage.modelVersion }
+      : rawMessage;
 
   const warn =
     sensitive.length > 0 ||

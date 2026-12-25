@@ -41,6 +41,39 @@ describe('checkSensitive', () => {
       kinds('seed phrase: apple banana cat dog elephant fish goat hat ice jam kite lamp'),
     ).toContain('seed_phrase');
   });
+  it('mật khẩu/PIN: bắt giá trị thật, bỏ qua câu nói thường', () => {
+    for (const t of [
+      'mật khẩu: abcxyz',
+      'mật khẩu là hoanganh',
+      'mat khau 123456',
+      'mật khẩu wifi là abc12345',
+      'mật khẩu wifi nhà mình là abc12345',
+      'mật khẩu wifi 12345678',
+      'password facebook: Abc12345',
+      'mã pin 1234',
+      'mã pin là 4829',
+      'pin thẻ atm của mình là 4829',
+    ])
+      expect(kinds(t), t).toContain('password');
+    for (const t of [
+      'điện thoại này pin trâu lắm',
+      'pin điện thoại yếu quá',
+      'sạc pin chưa',
+      'pin 5000mAh dùng cả ngày',
+      'pin 5000 mAh',
+      'mật khẩu không đúng',
+      'mật khẩu wifi là gì',
+      'đổi mật khẩu thường xuyên nhé',
+      'password nhiều quá không nhớ',
+    ])
+      expect(kinds(t), t).toEqual([]);
+  });
+  it('số trong liên kết không phải số thẻ hay số tài khoản', () => {
+    expect(kinds('https://www.facebook.com/photo?fbid=4111111111111111')).toEqual([]);
+    expect(kinds('https://acb.com.vn/tin/123456789')).toEqual([]);
+    expect(kinds('4111111111111111 xem https://a.vn')).toContain('card_number');
+    expect(kinds('https://a.vn stk 0123456789')).toContain('bank_account');
+  });
   it('câu bình thường dễ nhầm KHÔNG bị bắt (luật này chặn hỏi lại nên báo nhầm rất phiền)', () => {
     for (const t of [
       'alo',

@@ -58,6 +58,7 @@ export function notesForStored(
     }
   }
   if (!r) return notes;
+  const strongLabel = r.label === 'scam' || r.label === 'spam';
   // Tin có liên kết đáng ngờ: chỉ hiện dòng về liên kết (gọn hơn, và liên kết là điều cần tránh bấm).
   if (r.label && LABEL_VI[r.label] && !r.badUrls?.length) {
     notes.push({
@@ -70,11 +71,12 @@ export function notesForStored(
       kind: 'danger',
       text: 'Có liên kết đáng ngờ — đừng bấm nếu chưa chắc chắn.',
     });
-  else if (r.cautionMessage && !r.label?.match(/^(scam|spam)$/) && !r.context?.length)
+  else if (r.cautionMessage && !strongLabel && !r.context?.length)
     // Nhắc nhẹ chỉ một dòng: gộp cả tin lẫn liên kết lạ; không hiện khi đã có cảnh báo mạnh
     // hoặc cờ ngữ cảnh (cờ ngữ cảnh đã dặn xác nhận rồi).
     notes.push({ kind: 'warning', text: CAUTION_MESSAGE_TEXT });
-  else if (r.cautionUrls?.length)
+  else if (r.cautionUrls?.length && !strongLabel)
+    // Tin đã có cảnh báo lừa đảo/spam thì không thêm dòng nhắc nhẹ về liên kết.
     notes.push({
       kind: 'warning',
       text: 'Liên kết này lạ, hãy kiểm tra kỹ địa chỉ trước khi bấm.',

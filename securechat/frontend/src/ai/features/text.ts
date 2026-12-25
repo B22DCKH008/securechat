@@ -88,6 +88,18 @@ export function tfidfSparse(
   return vec;
 }
 
+/** Thay mỗi liên kết bằng một khoảng trắng. */
+export function stripUrls(text: string): string {
+  return text.replace(new RegExp(URL_RE.source, 'gi'), ' ');
+}
+
+/** Số từ (có chữ hoặc số) còn lại sau khi bỏ hết liên kết. */
+export function wordsOutsideUrls(text: string): number {
+  return stripUrls(text)
+    .split(/\s+/)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
 /** Trích URL trong tin nhắn bằng đúng regex của featurizer (để chạy model URL). */
 export function extractUrls(text: string): string[] {
   const out: string[] = [];

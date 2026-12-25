@@ -3,6 +3,8 @@
  * Chỉ trả về LOẠI phát hiện (không trả/ghi giá trị) để không làm lộ dữ liệu qua log.
  * Đây là cảnh báo cho người dùng, không phải rào chắn: người dùng vẫn có thể chọn gửi.
  */
+import { stripUrls } from '../features/text';
+
 export type SensitiveKind =
   | 'card_number'
   | 'card_cvv'
@@ -57,10 +59,21 @@ const OTP_RE =
   /\b(otp|2fa|ma xac thuc|ma xac nhan|ma bao mat|ma dang nhap)[^0-9]{0,20}[0-9]{4,8}(?![0-9])/;
 // "mã xác thực 6 số: 482913": bỏ cụm đếm chữ số để nó không cắt khoảng giữa từ khóa và mã.
 const DIGIT_COUNT_RE = /\b[0-9]{1,2}\s*(?:chu\s+)?so\b/g;
-const PASSWORD_RE = /\b(mat khau|password|passcode|pin)\s*(?:la|is)?\s*[:=]?\s*\S{4,}/;
 // Từ viết tắt dễ trùng nghĩa khác ("pass bài", "mk" = mình) nên đòi dấu phân cách rõ ràng và
 // giá trị có ít nhất một chữ số, như mật khẩu thật.
 const PASSWORD_VALUE = String.raw`(?=\S*[0-9])\S{4,}`;
+// "mật khẩu" đứng trước từ thường ("mật khẩu không đúng") thì bỏ qua. Bắt khi có ":" / "là" ngay sau,
+// hoặc giá trị có chữ số; cho chen vài từ ("mật khẩu wifi nhà mình là abc12345").
+const PASSWORD_RE = new RegExp(
+  String.raw`\b(?:mat khau|password|passcode)\b(?:` +
+    String.raw`\s*(?:(?:la|is)\b\s*[:=]?|[:=])\s*\S{4,}` +
+    String.raw`|\s+${PASSWORD_VALUE}` +
+    String.raw`|\s+[^\s:=]+\s+(?=\S*[0-9])\S{6,}` +
+    String.raw`|(?:\s+[^\s:=]+){1,4}\s*(?:\b(?:la|is)\b\s*[:=]?|[:=])\s*${PASSWORD_VALUE})`,
+);
+// "pin" còn là pin điện thoại: phải đi với mã 4-8 chữ số, và không phải dung lượng ("pin 5000 mAh").
+const PIN_RE =
+  /\bpin\b(?:(?:\s+[^\s:=]+){0,4}\s*(?:\b(?:la|is)\b\s*[:=]?|[:=]))?\s*[0-9]{4,8}(?![0-9a-z])(?!\s*mah)/;
 const PASSWORD_SHORT_RE = new RegExp(
   String.raw`\b(?:pass|pw|pwd|mat ma)\b(?:\s+cua\s+\S+)?\s*(?:la|is|:|=)\s*${PASSWORD_VALUE}|\bmk\b\s*[:=]\s*${PASSWORD_VALUE}`,
 );
@@ -86,21 +99,23 @@ const SEED_RE =
 
 export function checkSensitive(text: string): SensitiveFinding[] {
   const s = fold(text);
+  // Mã số trong đường dẫn (ID bài viết, sản phẩm) không phải số thẻ hay số tài khoản.
+  const noUrl = stripUrls(s);
   const found = new Set<SensitiveKind>();
 
-  for (const m of s.matchAll(CARD_RE)) {
+  for (const m of noUrl.matchAll(CARD_RE)) {
     const digits = m[0].replace(/[^0-9]/g, '');
     if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits)) found.add('card_number');
   }
   if (NATIONAL_ID_RE.test(s)) found.add('national_id');
   if (CVV_RE.test(s)) found.add('card_cvv');
   if (OTP_RE.test(s.replace(DIGIT_COUNT_RE, ' '))) found.add('otp');
-  if (PASSWORD_RE.test(s) || PASSWORD_SHORT_RE.test(s)) found.add('password');
+  if (PASSWORD_RE.test(s) || PASSWORD_SHORT_RE.test(s) || PIN_RE.test(s)) found.add('password');
   if (
-    BANK_ACCOUNT_RE.test(s) ||
-    BANK_TK_RE.test(s) ||
-    BANK_NAME_BEFORE_RE.test(s) ||
-    BANK_NAME_AFTER_RE.test(s)
+    BANK_ACCOUNT_RE.test(noUrl) ||
+    BANK_TK_RE.test(noUrl) ||
+    BANK_NAME_BEFORE_RE.test(noUrl) ||
+    BANK_NAME_AFTER_RE.test(noUrl)
   )
     found.add('bank_account');
   if (PRIVATE_KEY_RE.test(s)) found.add('private_key');
