@@ -456,7 +456,7 @@ describe('AI trên tin nhận', () => {
 
   it('lưu kết quả cảnh báo kèm tin nhận', async () => {
     const { ws, storage } = await started({ analyzer: analyzer() });
-    ws.fire('message', wsMessage(1));
+    ws.fire('message', wsMessage(1, { ciphertext: btoa('ban da trung thuong') }));
     await settle();
     expect((await storage.listMessages(CONV))[0]!.risk).toMatchObject({
       level: 'warn',

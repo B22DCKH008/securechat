@@ -237,9 +237,13 @@ describe('assessRisk', () => {
     expect(r.incomplete).toBe(true);
   });
   it('nhãn scam => warn', async () => {
-    const r = await assessRisk(analyzerWith({ analyzeMessage: async () => okMsg('scam') }), 'x', {
-      outgoing: false,
-    });
+    const r = await assessRisk(
+      analyzerWith({ analyzeMessage: async () => okMsg('scam') }),
+      'bạn đã trúng thưởng',
+      {
+        outgoing: false,
+      },
+    );
     expect(r.level).toBe('warn');
   });
   it('URL độc hại => warn, chạy model URL cho từng link', async () => {
@@ -252,15 +256,21 @@ describe('assessRisk', () => {
     expect(r.level).toBe('warn');
     expect(analyzeUrl).toHaveBeenCalledTimes(2);
   });
-  it.each(['https://google.com', 'https://google.com nhé', 'https://a.vn/x https://b.vn/y'])(
-    'tin chỉ có liên kết: bỏ nhãn của model tin nhắn (%s)',
-    async (text) => {
-      const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
-      const r = await assessRisk(a, text, { outgoing: false });
-      expect(r.level).toBe('none');
-      expect(r.message.label).toBe('benign');
-    },
-  );
+  it.each([
+    'alo',
+    'Hello!',
+    'chào bạn',
+    'alo alo!',
+    '???',
+    'https://google.com',
+    'https://google.com nhé',
+    'https://a.vn/x https://b.vn/y',
+  ])('tin quá ngắn: bỏ nhãn của model tin nhắn (%s)', async (text) => {
+    const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
+    const r = await assessRisk(a, text, { outgoing: false });
+    expect(r.level).toBe('none');
+    expect(r.message.label).toBe('benign');
+  });
   it('tin chỉ có liên kết: liên kết xấu vẫn cảnh báo, model lỗi vẫn là unknown', async () => {
     const bad = analyzerWith({
       analyzeMessage: async () => okMsg('scam'),
@@ -274,6 +284,18 @@ describe('assessRisk', () => {
     });
     expect((await assessRisk(broken, 'https://a.vn', { outgoing: false })).level).toBe('unknown');
   });
+  it('tin một từ: bỏ cả mức nhắc nhẹ', async () => {
+    const a = analyzerWith({ analyzeMessage: async () => ({ ...okMsg('benign'), caution: true }) });
+    const r = await assessRisk(a, 'hello', { outgoing: false });
+    expect(r.message.caution).toBeUndefined();
+  });
+  it.each(['chuyển tiền ngay', 'vietcombank.vip/login', 'vào vietcombank.vip'])(
+    'ba từ trở lên hoặc tên miền viết trần: vẫn dùng nhãn của model tin nhắn (%s)',
+    async (text) => {
+      const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
+      expect((await assessRisk(a, text, { outgoing: false })).level).toBe('warn');
+    },
+  );
   it('liên kết kèm từ hai từ trở lên: vẫn dùng nhãn của model tin nhắn', async () => {
     const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
     const r = await assessRisk(a, 'nhận quà https://a.vn', { outgoing: false });
