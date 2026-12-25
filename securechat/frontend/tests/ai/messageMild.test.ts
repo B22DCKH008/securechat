@@ -54,6 +54,12 @@ describe('nhắc nhẹ cho tin nhắn (hai ngưỡng)', () => {
     expect(ctx.map((x) => x.text)).not.toContain(CAUTION_MESSAGE_TEXT);
   });
 
+  it.each(['scam', 'spam'] as const)('tin %s kèm link lạ: chỉ một dòng cảnh báo mạnh', (label) => {
+    const n = notesForStored({ level: 'warn', label, cautionUrls: ['http://a.top'] });
+    expect(n).toHaveLength(1);
+    expect(n[0]?.text).toMatch(/^Tin nhắn có dấu hiệu/);
+  });
+
   it('phía người gửi không hiện gì', () => {
     expect(notesForSent({ level: 'none', cautionMessage: true })).toHaveLength(0);
   });

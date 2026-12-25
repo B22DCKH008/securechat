@@ -174,6 +174,36 @@ describe('createRiskAnalyzer', () => {
   });
 });
 
+describe('tắt cảnh báo lúc model đang nạp', () => {
+  /** Engine mà mỗi lần init treo tới khi bị reset, như WorkerEngine. */
+  const hanging = () => {
+    const rejects: Array<(e: Error) => void> = [];
+    const reset = vi.fn(() => rejects.splice(0).forEach((r) => r(new Error('reset'))));
+    const init = () => new Promise<never>((_, reject) => rejects.push(reject));
+    return { engine: fakeEngine({ init, reset }), reset };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+
+  it('vẫn là "disabled", không chuyển thành "failed"', async () => {
+    const a = createRiskAnalyzer(hanging().engine, { timeoutMs: 50 });
+    void a.init();
+    a.setEnabled(false);
+    await settle();
+    expect(a.getState().phase).toBe('disabled');
+  });
+  it('bật lại ngay: lần nạp cũ không phá lần nạp mới', async () => {
+    const { engine, reset } = hanging();
+    const a = createRiskAnalyzer(engine, { timeoutMs: 50 });
+    void a.init();
+    a.setEnabled(false);
+    a.setEnabled(true);
+    void a.init();
+    await settle();
+    expect(a.getState().phase).toBe('loading');
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('assessRisk', () => {
   const analyzerWith = (e: Partial<InferenceEngine>) =>
     createRiskAnalyzer(fakeEngine(e), { timeoutMs: 500 });
@@ -221,6 +251,33 @@ describe('assessRisk', () => {
     );
     expect(r.level).toBe('warn');
     expect(analyzeUrl).toHaveBeenCalledTimes(2);
+  });
+  it.each(['https://google.com', 'https://google.com nhé', 'https://a.vn/x https://b.vn/y'])(
+    'tin chỉ có liên kết: bỏ nhãn của model tin nhắn (%s)',
+    async (text) => {
+      const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
+      const r = await assessRisk(a, text, { outgoing: false });
+      expect(r.level).toBe('none');
+      expect(r.message.label).toBe('benign');
+    },
+  );
+  it('tin chỉ có liên kết: liên kết xấu vẫn cảnh báo, model lỗi vẫn là unknown', async () => {
+    const bad = analyzerWith({
+      analyzeMessage: async () => okMsg('scam'),
+      analyzeUrl: async () => okUrl('malicious'),
+    });
+    expect((await assessRisk(bad, 'https://a.top/x', { outgoing: false })).level).toBe('warn');
+    const broken = analyzerWith({
+      analyzeMessage: async () => {
+        throw new Error('x');
+      },
+    });
+    expect((await assessRisk(broken, 'https://a.vn', { outgoing: false })).level).toBe('unknown');
+  });
+  it('liên kết kèm từ hai từ trở lên: vẫn dùng nhãn của model tin nhắn', async () => {
+    const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
+    const r = await assessRisk(a, 'nhận quà https://a.vn', { outgoing: false });
+    expect(r.level).toBe('warn');
   });
   it('dữ liệu nhạy cảm khi gửi đi => warn (kể cả AI tắt)', async () => {
     const a = createRiskAnalyzer(fakeEngine(), { timeoutMs: 500, enabled: false });

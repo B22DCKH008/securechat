@@ -78,6 +78,8 @@ export function createRiskAnalyzer(
   let enabled = options.enabled ?? true;
   let state: AnalyzerState = { phase: enabled ? 'idle' : 'disabled' };
   let initPromise: Promise<void> | null = null;
+  /** Tăng mỗi lần nạp mới hoặc bị tắt: lần nạp cũ kết thúc muộn không được ghi đè trạng thái. */
+  let initSeq = 0;
   const subs = new Set<(s: AnalyzerState) => void>();
 
   const setState = (s: AnalyzerState) => {
@@ -86,11 +88,14 @@ export function createRiskAnalyzer(
   };
 
   async function doInit(): Promise<void> {
+    const seq = ++initSeq;
     setState({ phase: 'loading' });
     try {
       const info = await withTimeout(engine.init(), Math.max(options.timeoutMs, 15000));
+      if (seq !== initSeq) return;
       setState({ phase: 'ready', info });
     } catch (e) {
+      if (seq !== initSeq) return;
       engine.reset();
       setState({ phase: 'failed', reason: (e as Error).message });
     }
@@ -177,6 +182,7 @@ export function createRiskAnalyzer(
       if (v === enabled) return;
       enabled = v;
       if (!v) {
+        initSeq++;
         engine.reset();
         initPromise = null;
         setState({ phase: 'disabled' });
