@@ -7,7 +7,7 @@
  *  - 'none'    : đã quét và không thấy dấu hiệu (không đồng nghĩa với đảm bảo an toàn)
  */
 import type { MessageAnalysis, RiskAnalyzer, UrlAnalysis } from './contract';
-import { extractUrls, wordsOutsideUrls } from './features/text';
+import { extractUrls, stripUrls, wordsOutsideUrls } from './features/text';
 import { checkSensitive, type SensitiveFinding } from './rules/sensitive';
 
 export type RiskLevel = 'none' | 'warn' | 'unknown';
@@ -31,10 +31,14 @@ export interface AssessOptions {
 }
 
 /**
- * Tin chỉ có liên kết (kèm tối đa chừng này từ) thì không dùng nhãn của model tin nhắn: model thấy mọi
- * liên kết đều là "urltoken" nên báo lừa đảo cả với https://google.com. Liên kết vẫn được model URL chấm.
+ * Tin có tối đa chừng này từ thì không dùng nhãn của model tin nhắn: quá ít chữ nên model đoán sai, báo
+ * lừa đảo cả với "alo bạn" hay https://google.com. Liên kết vẫn được model URL chấm.
+ * Tin có liên kết (không tính liên kết) chặt hơn, để "nhận quà <link>" vẫn được xét.
  */
-const LINK_ONLY_MAX_WORDS = 1;
+const TOO_SHORT_MAX_WORDS = 2;
+const TOO_SHORT_MAX_WORDS_WITH_URL = 1;
+/** Tên miền viết trần ("a.vip/login") không được model URL chấm, nên vẫn để model tin nhắn xét. */
+const BARE_DOMAIN_RE = /[\p{L}\p{N}]\.\p{L}{2,}/u;
 
 export async function assessRisk(
   analyzer: RiskAnalyzer,
@@ -49,9 +53,10 @@ export async function assessRisk(
     Promise.all(urlList.map((u) => analyzer.analyzeUrl(u))),
   ]);
 
-  const linkOnly = allUrls.length > 0 && wordsOutsideUrls(text) <= LINK_ONLY_MAX_WORDS;
+  const maxWords = allUrls.length > 0 ? TOO_SHORT_MAX_WORDS_WITH_URL : TOO_SHORT_MAX_WORDS;
+  const tooShort = wordsOutsideUrls(text) <= maxWords && !BARE_DOMAIN_RE.test(stripUrls(text));
   const message: MessageAnalysis =
-    linkOnly && rawMessage.status === 'ok'
+    tooShort && rawMessage.status === 'ok'
       ? { status: 'ok', label: 'benign', modelVersion: rawMessage.modelVersion }
       : rawMessage;
 
