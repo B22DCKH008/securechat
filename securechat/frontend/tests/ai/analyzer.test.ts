@@ -284,6 +284,41 @@ describe('assessRisk', () => {
     });
     expect((await assessRisk(broken, 'https://a.vn', { outgoing: false })).level).toBe('unknown');
   });
+  it('mọi liên kết đều tin cậy: chỉ chấm phần chữ, bỏ mức nhắc nhẹ, vẫn giữ cảnh báo mạnh', async () => {
+    const mild = vi.fn(async () => ({ ...okMsg('benign'), caution: true }));
+    const text = 'gửi bạn nha https://www.google.com';
+    const r = await assessRisk(analyzerWith({ analyzeMessage: mild }), text, { outgoing: false });
+    expect(mild).toHaveBeenCalledWith('gửi bạn nha  ');
+    expect(r.message.caution).toBeUndefined();
+    const strong = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
+    expect((await assessRisk(strong, text, { outgoing: false })).level).toBe('warn');
+  });
+  it.each([
+    'xem link này nhé https://www.google.com https://a.top',
+    'xem link này nhé http://www.google.com',
+    'xem link này nhé https://google.com.a.top',
+    'xem link này nhé https://www.google.com hoặc a.vip/login',
+  ])('có liên kết không tin cậy: vẫn chấm nguyên tin (%s)', async (text) => {
+    const analyzeMessage = vi.fn(async () => ({ ...okMsg('benign'), caution: true }));
+    const r = await assessRisk(analyzerWith({ analyzeMessage }), text, { outgoing: false });
+    expect(analyzeMessage).toHaveBeenCalledWith(text);
+    expect(r.message.caution).toBe(true);
+  });
+  it('tin chỉ là lời chào: bỏ nhãn; chào kèm nội dung khác thì vẫn xét', async () => {
+    const a = analyzerWith({ analyzeMessage: async () => okMsg('scam') });
+    const level = async (t: string) => (await assessRisk(a, t, { outgoing: false })).level;
+    for (const t of ['em chào cô ạ', 'Chào mọi người!', 'alo bạn ơi 👋', 'chào buổi sáng cả nhà'])
+      expect(await level(t), t).toBe('none');
+    for (const t of [
+      'chào bạn nhận quà nhé',
+      'chào bạn, chuyển tiền',
+      'chào em 0912345678 nhé',
+      'chào cả nhà https://a.top',
+      'chào bạn нажми сюда',
+      'mình con bạn mẹ',
+    ])
+      expect(await level(t), t).toBe('warn');
+  });
   it('tin một từ: bỏ cả mức nhắc nhẹ', async () => {
     const a = analyzerWith({ analyzeMessage: async () => ({ ...okMsg('benign'), caution: true }) });
     const r = await assessRisk(a, 'hello', { outgoing: false });
